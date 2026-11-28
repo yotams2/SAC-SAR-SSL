@@ -84,6 +84,22 @@
 	Validation pairs: --val-pairing fixed (default) draws each validation target's partners from its own seed, so every
 	validation pass sees the same triplets; Pilot C seed 1 ran with 'random' (new partners every pass).
 
+	P2 (--clip-target-lambda > 0, Yotam 11-28; Phase 0 D2): the same swap target at clip resolution too. Per frequency
+	band (the 16 patch rows of 16 bins) of the target x(s, r): the time-mean of the standardised ILD channel; from the
+	clip-averaged cross-spectrum per bin, mean_t L R*: cos / sin of its angle (clip-level IPD) and its magnitude over
+	sqrt(mean_t |L|^2 mean_t |R|^2) (interaural coherence); each per-bin value then averaged over the band's 16 bins.
+	(B, 16 bands, 4) values, z-scored per (band, component) with training-set statistics (computed once at the start
+	from the input-statistics loader, 50 batches; buffers clip_mean / clip_std in the state dict). Predicted by one
+	linear head (512 -> 4) on the decoder's final hidden states mean-pooled over the 16 time columns of each band.
+	--clip-target-variant (amendment 11-28, decided by d2b_coherence.py): v4 = the four above; v2 = Re / Im of the band's
+	complex coherence gamma_b = C_b / sqrt(P_L,b P_R,b) (C_b = mean over t and f in b of L R*, P = mean |X|^2);
+	v3 = v2 + the ILD time-mean; v3pb (11-28, chosen) = Re / Im of the per-bin coherence gamma_f = C_f / sqrt(P_L,f P_R,f)
+	(C_f = mean_t L R*), averaged over the band's 16 bins, + the ILD time-mean. Loss swap_clip = mean of the component MSEs; total += swap_lambda * clip_target_lambda * swap_clip. Logged:
+	swap_clip and swap_clip_<ILD|cosIPD|sinIPD|IC> (+ _shuf<k> at validation). The per-frame target is unchanged.
+	P3 (--dec-spat-bandpool, Yotam 11-28; Phase 0 D3): the decoder's cross-attention sees 16 spatial tokens, the
+	time-mean of the spatial encoder's patch tokens in each frequency row (cls dropped), instead of all 257. Applied
+	inside SwapDecoder only: the encoders, the SAC terms and what the probes read are unchanged.
+
 	Outputs in --exp-dir as joint_pretrain.py: latest.pth, log.jsonl, args.json, spat_encoder_*.pth, spec_encoder_*.pth,
 	joint_{best,final}.pth (encoders + decoder).
 """
@@ -107,6 +123,9 @@ from ssamba_spatial_pretrain import (NFFT, NT, WIN_LEN, WIN_SHIFT_RATIO, FRE_RAN
 									 save_atomic, FS, SAC_FEATURES, sac_feature_stats)
 
 CH_NAMES = ('logL', 'ILD', 'cosIPD', 'sinIPD')
+CLIP_NAMES = ('ILD', 'cosIPD', 'sinIPD', 'IC')  # P2 clip-resolution components (variant v4)
+CLIP_VARIANTS = {'v4': CLIP_NAMES, 'v2': ('Re', 'Im'), 'v3': ('Re', 'Im', 'ILD'), 'v3pb': ('Re', 'Im', 'ILD')}  # amendment 11-28 (d2b_coherence.py)
+N_BANDS = 16
 
 
 # ---------------------------------------------------------------- data
@@ -152,8 +171,9 @@ class PairedDataset(torch.utils.data.Dataset):
 
 # ---------------------------------------------------------------- model
 class SwapDecoder(nn.Module):
-	def __init__(self, n_queries, out_dim, d_enc=768, d=512, layers=4, heads=8):
+	def __init__(self, n_queries, out_dim, d_enc=768, d=512, layers=4, heads=8, spat_bandpool=0):
 		super().__init__()
+		self.spat_bandpool = spat_bandpool  # P3: n_rows of the spatial grid (0 = off, all tokens)
 		self.queries = nn.Parameter(torch.randn(1, n_queries, d) * 0.02)
 		self.proj = nn.ModuleDict({k: nn.Linear(d_enc, d) for k in ('spec', 'spat')})
 		self.stream_emb = nn.ParameterDict({k: nn.Parameter(torch.zeros(1, 1, d)) for k in ('spec', 'spat')})
@@ -161,16 +181,31 @@ class SwapDecoder(nn.Module):
 		self.dec = nn.TransformerDecoder(layer, layers)
 		self.norm, self.head = nn.LayerNorm(d), nn.Linear(d, out_dim)
 
-	def forward(self, toks):
-		mem = torch.cat([self.proj[k](toks[k].float()) + self.stream_emb[k] for k in ('spec', 'spat')], dim=1)
+	def memory_tokens(self, toks):
+		t = dict(toks)
+		if self.spat_bandpool:  # P3: time-mean of the patch tokens per frequency row (frequency-major), cls dropped
+			x = t['spat'][:, 1:]
+			B, N, D = x.shape
+			assert N % self.spat_bandpool == 0, (N, self.spat_bandpool)
+			t['spat'] = x.reshape(B, self.spat_bandpool, N // self.spat_bandpool, D).mean(dim=2)
+		return t
+
+	def hidden(self, toks):
+		t = self.memory_tokens(toks)
+		mem = torch.cat([self.proj[k](t[k].float()) + self.stream_emb[k] for k in ('spec', 'spat')], dim=1)
 		q = self.queries.expand(mem.shape[0], -1, -1)
-		return self.head(self.norm(self.dec(q, mem)))
+		return self.norm(self.dec(q, mem))
+
+	def forward(self, toks, return_hidden=False):
+		h = self.hidden(toks)
+		return (self.head(h), h) if return_hidden else self.head(h)
 
 
 class SwapPretrain(jp.JointPretrain):
 	def __init__(self, mask_cols, recon_lambda, classif_lambda, swap_lambda, own_scale, use_checkpointing=True,
 				 ctr_lambda=0.0, ctr_temp=0.1, spat_mpg_no_logL=False, align_lambda=0.0,
-				 sac_lambda=0.0, sac_sigma=0.613, sac_temp=0.15, cka_lambda=0.0, ctr_head=False, lat_lambda=0.0, tsac=None, d_rir=384):
+				 sac_lambda=0.0, sac_sigma=0.613, sac_temp=0.15, cka_lambda=0.0, ctr_head=False, lat_lambda=0.0, tsac=None, d_rir=384,
+				 clip_target_lambda=0.0, dec_spat_bandpool=False, clip_target_variant='v4'):
 		super().__init__('joint', False, 0.0, mask_cols, recon_lambda, classif_lambda, use_checkpointing)
 		self.swap_lambda, self.own_scale = swap_lambda, own_scale
 		self.ctr_lambda, self.ctr_temp, self.spat_mpg_no_logL = ctr_lambda, ctr_temp, spat_mpg_no_logL
@@ -179,7 +214,15 @@ class SwapPretrain(jp.JointPretrain):
 									   for k in ('spec', 'spat')}) if ctr_head else None
 		self.cka_lambda = cka_lambda
 		self.P = 16 * 16  # values per patch per channel
-		self.decoder = SwapDecoder(n_queries=16 * 16, out_dim=4 * self.P)
+		self.decoder = SwapDecoder(n_queries=16 * 16, out_dim=4 * self.P,
+								   spat_bandpool=self.streams['spat'].n_rows if dec_spat_bandpool else 0)
+		self.clip_target_lambda, self.clip_variant = clip_target_lambda, clip_target_variant
+		self.clip_names = CLIP_VARIANTS[clip_target_variant]
+		if clip_target_lambda > 0:  # P2 (built only when on, so older checkpoints load unchanged)
+			self.clip_head = nn.Linear(512, len(self.clip_names))
+			self.register_buffer('clip_mean', torch.zeros(N_BANDS, len(self.clip_names)))
+			self.register_buffer('clip_std', torch.ones(N_BANDS, len(self.clip_names)))
+		self._clip_raw = None
 		self.sac_lambda, self.sac_sigma, self.sac_temp = sac_lambda, sac_sigma, sac_temp
 		D = 768
 		self.feat_sim_proj = nn.Sequential(nn.Linear(D, D), nn.BatchNorm1d(D), nn.ReLU(), nn.Linear(D, 128)) if sac_lambda > 0 else None
@@ -261,6 +304,8 @@ class SwapPretrain(jp.JointPretrain):
 	def term_weights(self):
 		""" {term: (output key(s), weight)} of the loss, for the gradient-share diagnostic. """
 		w = {'swap': (['swap'], self.swap_lambda)}
+		if self.clip_target_lambda > 0:
+			w['swap_clip'] = (['swap_clip'], self.swap_lambda * self.clip_target_lambda)
 		if self.lat_lambda > 0:
 			w['lat'] = (['lat_spec', 'lat_spat'], self.lat_lambda)
 		for k, (lam, _, _) in self.tsac.items():
@@ -280,9 +325,45 @@ class SwapPretrain(jp.JointPretrain):
 		self._stft_spat = stft[:, 2][:, :, FRE_RANGE] if self.sac_lambda > 0 else None  # SAC features of the spatial input
 		mag = jp.fit_frames((stft[:, 0, :, FRE_RANGE].abs().prod(dim=1)).sqrt()[:, None])  # (B, 1, 256, 256)
 		w = (mag / mag.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-8)).clamp(max=5.0)
+		self._clip_raw = self.clip_features(stft[:, 0], tgt) if self.clip_target_lambda > 0 else None
 		if not extra:
 			return spec, spat, tgt, w, None, None
 		return spec, spat, tgt, w, {'spec': sp_in(0), 'spat': tgt}, {'spec': sp_in(2), 'spat': sa_in(1)}  # anchors, hard negs
+
+	def clip_features(self, stft0, tgt, eps=1e-8):
+		""" P2: stft0 (B, 2, 257, nt) complex STFT of the target, tgt (B, 4, 256, 256) its standardised ipd16 ->
+			(B, 16 bands, 4) raw clip-resolution values: ILD time-mean, cos / sin IPD and IC of the clip-averaged
+			cross-spectrum (per bin), each averaged over the band's 16 bins. """
+		S = jp.fit_frames(stft0[:, :, FRE_RANGE])  # (B, 2, 256, 256), zero frames past the clip add nothing
+		L, R = S[:, 0], S[:, 1]
+		cr = (L * R.conj()).mean(dim=-1)  # (B, 256)
+		pL, pR = (L.abs() ** 2).mean(dim=-1), (R.abs() ** 2).mean(dim=-1)
+		band = lambda x: x.reshape(x.shape[0], N_BANDS, -1).mean(dim=-1)
+		if self.clip_variant in ('v2', 'v3'):  # complex coherence per band: mean over t and f in b of L R*, / sqrt(P_L,b P_R,b)
+			g = band(cr) / torch.sqrt(band(pL) * band(pR) + eps)  # (B, 16) complex
+			f = [g.real, g.imag] + ([band(tgt[:, 1].float().mean(dim=-1))] if self.clip_variant == 'v3' else [])
+			return torch.stack(f, dim=-1).float()
+		if self.clip_variant == 'v3pb':  # per-bin complex coherence gamma_f = C_f / sqrt(P_L,f P_R,f), band-averaged, + ILD
+			g = cr / torch.sqrt(pL * pR + eps)  # (B, 256) complex
+			return torch.stack([band(g.real), band(g.imag), band(tgt[:, 1].float().mean(dim=-1))], dim=-1).float()
+		ang = torch.angle(cr)
+		f = torch.stack([tgt[:, 1].float().mean(dim=-1), torch.cos(ang), torch.sin(ang),
+						 cr.abs() / torch.sqrt(pL * pR + eps)], dim=-1)  # (B, 256, 4)
+		return f.reshape(f.shape[0], N_BANDS, -1, f.shape[-1]).mean(dim=2).float()
+
+	@torch.no_grad()
+	def clip_target_stats(self, stft_mod, loader, device, n_batches=50):
+		""" P2: per (band, component) mean / std of the raw clip values over training targets -> clip_mean / clip_std. """
+		xs = []
+		for i, sig in enumerate(loader):
+			if i >= n_batches:
+				break
+			stft = jp.shared_stft(stft_mod, sig.to(device).float())
+			tgt = self.streams['spat'].norm_input(self.inputs.spat(stft))
+			xs.append(self.clip_features(stft, tgt))
+		x = torch.cat(xs)
+		self.clip_mean.copy_(x.mean(dim=0)); self.clip_std.copy_(x.std(dim=0).clamp_min(1e-6))
+		return len(x)
 
 	def mpg_no_logL(self, Xn, out_final, cmask):
 		""" spatial stream MPG as JointStream.losses('mpg') without the log|L| channel (patches are channel-major). """
@@ -354,13 +435,21 @@ class SwapPretrain(jp.JointPretrain):
 		return self.streams['spat'].enc.unfold(X).transpose(1, 2)  # (B, 256 patches, C * 256), channel-major
 
 	def swap_losses(self, toks, tgt, w):
-		pred = self.decoder(toks).float()
+		pred, h = self.decoder(toks, return_hidden=True)
+		pred = pred.float()
 		T, W = self.patchify(tgt).float(), self.patchify(w).float()
 		out = {}
 		for c, name in enumerate(CH_NAMES):
 			e = (pred[..., c * self.P:(c + 1) * self.P] - T[..., c * self.P:(c + 1) * self.P]) ** 2
 			out[f'swap_{name}'] = (e * W).mean() if c >= 2 else e.mean()
 		out['swap'] = sum(out[f'swap_{n}'] for n in CH_NAMES) / len(CH_NAMES)
+		if self.clip_target_lambda > 0:  # P2: queries are patches, row-major (band, time column)
+			hb = h.float().reshape(h.shape[0], N_BANDS, -1, h.shape[-1]).mean(dim=2)  # (B, 16, 512)
+			z = (self._clip_raw - self.clip_mean) / self.clip_std
+			e = (self.clip_head(hb).float() - z) ** 2  # (B, 16, 4)
+			for c, name in enumerate(self.clip_names):
+				out[f'swap_clip_{name}'] = e[..., c].mean()
+			out['swap_clip'] = e.mean()
 		return out
 
 	def forward(self, sig3, stft_mod, diag=False, ids=None):
@@ -386,6 +475,8 @@ class SwapPretrain(jp.JointPretrain):
 		sw = self.swap_losses(toks, tgt, w)
 		out.update(sw)
 		loss = loss + self.swap_lambda * sw['swap']
+		if self.clip_target_lambda > 0:
+			loss = loss + self.swap_lambda * self.clip_target_lambda * sw['swap_clip']
 		if self.sac_lambda > 0:  # as ssamba_spatial_pretrain.SSAMBASpatialPretrain.forward
 			import model as at_model
 			z_proj = self.feat_sim_proj(toks['spat'][:, 1:].float().mean(dim=1))
@@ -526,6 +617,13 @@ def main():
 	ap.add_argument('--v3-stage-local', action='store_true', help='V3: copy the unpaired tar + WPE shards to $TMPDIR at start')
 	ap.add_argument('--v3-no-eq', action='store_true', help='V3: no random EQ on the spectral input')
 	ap.add_argument('--grad-share-every', type=int, default=0, help='log each term\'s share of each encoder\'s gradient every N steps')
+	ap.add_argument('--clip-target-lambda', type=float, default=0.0,
+					help='P2: weight of the clip-resolution swap target, relative to the per-frame swap loss (0 = off)')
+	ap.add_argument('--clip-target-variant', choices=['v2', 'v3', 'v3pb', 'v4'], default='v4',
+					help='P2 components: v4 = ILD, cos / sin IPD, IC (per bin, band-averaged); v2 = Re / Im of the band complex '
+						 'coherence; v3 = v2 + ILD; v3pb = Re / Im of the per-bin coherence, band-averaged, + ILD')
+	ap.add_argument('--dec-spat-bandpool', action='store_true',
+					help='P3: the decoder sees 16 per-band time-mean spatial tokens instead of all spatial tokens')
 	ap.add_argument('--spat-mpg-no-logL', action='store_true', help='spatial own MPG target without the log|L| channel')
 	ap.add_argument('--val-pairing', choices=['fixed', 'random'], default='fixed',
 					help='fixed: same validation triplets every pass (Pilot C seed 1 ran with random)')
@@ -572,7 +670,9 @@ def main():
 						 tsac={'spec': (args.tsac_lambda_spec, args.tsac_sigma_spec, args.tsac_temp_spec),
 							   'spat': (args.tsac_lambda_spat, args.tsac_sigma_spat, args.tsac_temp_spat)},
 						 d_rir=(np.load(os.path.join(args.v1_rir_dir, 'emb_paired_v2.npy'), mmap_mode='r').shape[1]
-								if args.v1_rir_dir else 384)).to(device)  # 11-24: A′ embeddings are 768-d (the RIR MAEs were 384)
+								if args.v1_rir_dir else 384),
+						 clip_target_lambda=args.clip_target_lambda, dec_spat_bandpool=args.dec_spat_bandpool,
+						 clip_target_variant=args.clip_target_variant).to(device)  # 11-24: A′ embeddings are 768-d (the RIR MAEs were 384)
 	if model.v1_on:
 		for k in ('spec', 'spat'):
 			lam, sg, tp = model.tsac[k]
@@ -592,6 +692,8 @@ def main():
 		  f'SAC x{args.sac_lambda} (sigma {args.sac_sigma}, temp {args.sac_temp}), CKA x{args.cka_lambda}, '
 		  f'lr schedule {args.lr_schedule}' + (f' (warmup {args.warmup_frac}, min ratio {args.min_lr_ratio})'
 		                                       if args.lr_schedule == 'cosine' else ''), flush=True)
+	print(f'[model] P2 clip target x{args.clip_target_lambda} (of the swap weight; variant {args.clip_target_variant} = {model.clip_names}), P3 decoder spatial band-pool '
+		  f'{model.decoder.spat_bandpool or "off"}', flush=True)
 	print(f'[model] swap x{args.swap_lambda}, own x{args.own_scale} (MPG {args.recon_lambda}, MPC {args.classif_lambda}, '
 		  f'mask {args.mask_cols}/{jp.N_COLS}), params (M) { {k: round(v, 1) for k, v in n_par.items()} }', flush=True)
 	opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
@@ -635,6 +737,9 @@ def main():
 				mean, std = mean.mean().view(1), std.mean().view(1)
 			s.in_mean.copy_(mean.view_as(s.in_mean)); s.in_std.copy_(std.view_as(s.in_std))
 			print(f'[stats] {k} input mean {mean.tolist()} std {std.tolist()}', flush=True)
+		if args.clip_target_lambda > 0:
+			n = model.clip_target_stats(stft_mod, stat_loader, device)
+			print(f'[stats] P2 clip target ({n} clips) mean {model.clip_mean.mean(0).tolist()} std {model.clip_std.mean(0).tolist()} (band-averaged)', flush=True)
 		if args.sac_lambda > 0:
 			model.feature_stats = sac_feature_stats(stft_mod, stat_loader, device)
 			for k in SAC_FEATURES:

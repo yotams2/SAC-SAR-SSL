@@ -19,6 +19,11 @@
 	  read        cost of shuffling encoder k = its ratio minus normal's, in units of bin-centred variance; compare
 	              with check 3's scene / utterance shares.
 
+	Phase 1 (11-28): runs trained with the V1 trainer's --dec-spat-bandpool (P3) or --clip-target-lambda (P2) are built
+	with _swap_pretrain_v1.SwapPretrain (same flags), so the decoder sees what it was trained on. For P2 the clip-resolution
+	components (ILD, cos IPD, sin IPD, IC per band, z-scored) get the same conditions: 'clip' = per component sum (pred - z)^2
+	/ sum (z - mu_band)^2 (1.0 = the per-band mean), per band group (bands 0-3 / 4-7 / 8-11 / 12-15 = 0-2 / ... / 6-8 kHz) and all.
+
 	Usage: python swap_shufdiag.py <out json> <label>=<exp dir>:<joint ckpt file> [...]
 """
 import json
@@ -65,6 +70,9 @@ def run(model, loader, stft_mod, dev, k):
 	sw, swx, swx2, n_el = z(), z(), z(), 0
 	moved = {c: 0 for c in CONDS}
 	logged = {c: z().sum(1) for c in ('normal',)}
+	clip_on = getattr(model, 'clip_target_lambda', 0) > 0
+	zc = lambda: torch.zeros(len(getattr(model, 'clip_names', ())) or 4, 16, dtype=torch.float64, device=dev)
+	cerr, cs, cs2, cn = {c: zc() for c in CONDS}, zc(), zc(), 0
 	for sig3, ids in loader:
 		sig3, ids = sig3.to(dev), ids.to(dev)
 		spec, spat, tgt, w, _, _ = model.views(sig3, stft_mod)
@@ -85,7 +93,14 @@ def run(model, loader, stft_mod, dev, k):
 				'both_shuf': (d_spec, d_spat2), 'spec_roll1': (roll, ar.cpu()), 'spat_roll1': (ar.cpu(), roll)}
 		for c, (i_spec, i_spat) in plan.items():
 			t2 = {'spec': toks['spec'][i_spec.to(dev)], 'spat': toks['spat'][i_spat.to(dev)]}
-			pred = model.decoder(t2).float()  # (B, 256 patches, 4 * 256), channel-major per patch
+			if clip_on:
+				pred, h = model.decoder(t2, return_hidden=True)
+				pred = pred.float()
+				hb = h.float().reshape(B, 16, -1, h.shape[-1]).mean(dim=2)
+				zt = ((model._clip_raw - model.clip_mean) / model.clip_std).double()  # (B, 16, 4)
+				cerr[c] += ((model.clip_head(hb).double() - zt) ** 2).sum(0).T
+			else:
+				pred = model.decoder(t2).float()  # (B, 256 patches, 4 * 256), channel-major per patch
 			img = F.fold(pred.transpose(1, 2), output_size=(256, 256), kernel_size=16, stride=16).double()
 			err[c] += (W * (img - T) ** 2).sum(dim=(0, 3))
 			if c == 'normal':  # the loss as swap_losses computes it, for the cross-check
@@ -93,6 +108,9 @@ def run(model, loader, stft_mod, dev, k):
 				logged['normal'] += torch.tensor([float(ref[f'swap_{n}']) * B for n in sp.CH_NAMES], device=dev, dtype=torch.float64)
 		assert torch.allclose(F.fold(model.patchify(tgt).transpose(1, 2), (256, 256), kernel_size=16, stride=16), tgt)
 		sw += W.sum(dim=(0, 3)); swx += (W * T).sum(dim=(0, 3)); swx2 += (W * T ** 2).sum(dim=(0, 3))
+		if clip_on:
+			zt = ((model._clip_raw - model.clip_mean) / model.clip_std).double()
+			cs += zt.sum(0).T; cs2 += (zt ** 2).sum(0).T; cn += B
 		n_el += B * 256  # elements per (channel, bin) = clips x frames
 	n_clips = n_el // 256
 	var_f = swx2 - swx ** 2 / sw.clamp_min(1e-12)  # (4, 256): sum W (T - mu_f)^2
@@ -107,6 +125,13 @@ def run(model, loader, stft_mod, dev, k):
 				  'globalc': [float(err[c][ch].sum() / var_g[ch]) for ch in range(4)],
 				  'raw': [float(err[c][ch].sum() / raw_norm) for ch in range(4)]}
 	res['binc_var_over_global_var'] = [float(var_f[ch].sum() / var_g[ch]) for ch in range(4)]
+	if clip_on:
+		import _swap_pretrain_v1 as spv
+		var_c = cs2 - cs ** 2 / cn  # (components, 16 bands): sum (z - mu_band)^2
+		G = [(0, 4), (4, 8), (8, 12), (12, 16), (0, 16)]
+		res['clip_components'] = list(model.clip_names)
+		for c in CONDS:
+			res[c]['clip'] = [[float(cerr[c][i, lo:hi].sum() / var_c[i, lo:hi].sum()) for lo, hi in G] for i in range(len(model.clip_names))]
 	return res
 
 
@@ -119,8 +144,15 @@ def main():
 		label, rest = s.split('=', 1)
 		exp, ck = rest.split(':', 1)
 		a = json.load(open(os.path.join(exp, 'args.json')))
-		model = sp.SwapPretrain(a['mask_cols'], a['recon_lambda'], a['classif_lambda'], a['swap_lambda'], a['own_scale'],
-								sac_lambda=a.get('sac_lambda', 0.0), ctr_head=a.get('ctr_head', False)).to(dev)  # SAC / ctr heads present in C + SAC / C2-head checkpoints
+		if a.get('clip_target_lambda', 0) > 0 or a.get('dec_spat_bandpool'):  # Phase 1 P2 / P3: the V1 trainer's model, same flags
+			import _swap_pretrain_v1 as spv
+			model = spv.SwapPretrain(a['mask_cols'], a['recon_lambda'], a['classif_lambda'], a['swap_lambda'], a['own_scale'],
+									 clip_target_lambda=a.get('clip_target_lambda', 0.0), dec_spat_bandpool=a.get('dec_spat_bandpool', False),
+									 clip_target_variant=a.get('clip_target_variant', 'v4')).to(dev)
+			print(f'[load] {label}: _swap_pretrain_v1 model, clip target x{model.clip_target_lambda}, decoder spatial band-pool {model.decoder.spat_bandpool}', flush=True)
+		else:
+			model = sp.SwapPretrain(a['mask_cols'], a['recon_lambda'], a['classif_lambda'], a['swap_lambda'], a['own_scale'],
+									sac_lambda=a.get('sac_lambda', 0.0), ctr_head=a.get('ctr_head', False)).to(dev)  # SAC / ctr heads present in C + SAC / C2-head checkpoints
 		sd = torch.load(os.path.join(exp, ck), map_location='cpu', weights_only=False)['model']
 		# V1a checkpoints carry latent predictors (lat_pred.*) that SwapPretrain does not build and check 4a does not use:
 		# drop exactly those (logged), strict load for everything else (11-25).
@@ -150,6 +182,11 @@ def main():
 		for c in CONDS:
 			print(f'| {c} | ' + ' | '.join('%.3f (%.3f, %.3f)' % (r[c]['binc'][ch][-1], r[c]['globalc'][ch], r[c]['raw'][ch])
 										  for ch in range(4)) + ' |')
+		if 'clip_components' in r:
+			print('\nP2 clip-resolution components, error / per-band variance (all bands); per band group 0-2 / 2-4 / 4-6 / 6-8 kHz')
+			print('| condition | ' + ' | '.join(r['clip_components']) + ' |'); print('|---|' + '---|' * len(r['clip_components']))
+			for c in CONDS:
+				print(f'| {c} | ' + ' | '.join('%.3f (%s)' % (r[c]['clip'][i][-1], '/'.join('%.2f' % x for x in r[c]['clip'][i][:4])) for i in range(len(r['clip_components']))) + ' |')
 		print('\nCost of shuffling (ratio - normal, bin-centred), per band ' + ' / '.join(BAND_NAMES))
 		print('| channel | spec_shuf | spat_shuf | both_shuf | spat_roll1 (old) |'); print('|---|---|---|---|---|')
 		for ch, n in enumerate(sp.CH_NAMES):
