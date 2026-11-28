@@ -67,3 +67,20 @@ Per component (all bands, from the main table): V2pb Re 0.967, Im 0.958, clip IL
 **Why half:** the clip term is the same reconstruction target at a coarser time resolution. It should give the spatial encoder a gradient it can satisfy without replacing the per-frame term, which is what the method is built around. At W·r = 0.5, the clip term is about a third of the spatial encoder's swap gradient: large enough not to vanish, too small to dominate.
 
 **Reported with the launch:** r, W, and the spectral encoder's share of the clip-term gradient.
+
+**Measured (dry-run smoke 23824689, V3pb at W = 1, reference config, 2,560 targets):**
+- |∇ clip| / |∇ per-frame swap| on the spatial encoder: 23.07 / 22.77 / 14.01 / 20.34 at steps 0 / 10 / 20 / 30.
+- **r = 21.6** (median), so 0.5 / r = 0.023, **clipped to W = 0.1**.
+- **The lower bound binds.** At W = 0.1, the clip gradient is about 2.2× the per-frame gradient on the spatial encoder (rule target 0.5×), so the clip term carries about 70% of the spatial encoder's swap gradient at the start.
+- **Spectral encoder:** the clip term's share of its gradient at W = 1 is 0.97–1.00 (clip / swap ratio 15.5–23.5, the same order as the spatial side). The clip term is just as large there, although the clip components are 0% speech-determined (D2). **Watch the spectral-encoder leakage (spectral-on-T60 / DRR) in P2.**
+- These ratios come from the first 30 steps of a fresh model in LR warm-up. The training log's `grad_share` every 500 steps shows how they evolve.
+- **Launched 11-29 00:15:** `pilotc_p2v3pb_w01` (`launch_phase1.sh P2 0.1 v3pb`; config diff: only clip_target_lambda 0.1 and clip_target_variant v3pb) and `pilotc_p3_bandpool` (only dec_spat_bandpool).
+
+## Dry-run checks (job 23824689; code/_phase1_check.py), all passed
+- **Flags off:** identical to the pre-edit trainer. Same 940 state-dict keys, 24 loss terms, max |diff| 0.
+- **P3:** strict load of the reference weights. Decoder memory = 129 spectral + 16 spatial tokens (was 257 spatial). The probe embedding (mean of the encoder's patch tokens, joint_spatial.patches) is identical to flags off.
+- **P2 (v3pb):**
+  - New keys are only clip_head.* and clip_mean / clip_std.
+  - z-scored targets on a batch: mean 0.05 / −0.04 / −0.07, std 1.00 / 1.04 / 0.98.
+  - The per-frame swap terms are unchanged (max |diff| 0).
+- **40-step smokes** of both configs trained and saved normally.

@@ -237,3 +237,20 @@ pilotc_v1bHC_noanc_l01_s2	-	cancelled	V1b-HC-noanc seed 2 (post-sprint step 2). 
 a1m_w1	-	cancelled	RIR teacher arm 1c: A′-metric NT-Xent w1 + tail crop (rir_encoder.py). CANCELLED 11-28 before it started (job 23817320).
 a1m_w01_nocrop	-	cancelled	RIR teacher arm 1c: A′-metric NT-Xent w0.1, no crop. CANCELLED 11-28 before it started (job 23817322).
 a1m_w01	-	ok	RIR teacher arm 1c: A′-metric NT-Xent w0.1 + tail crop (max(4096, 0.8 rir_len)), padded RIRs; exp/rir_encoder/a1m_w01. Fails gate 1 (see analysis/rir_teacher_gate).
+# ---- Phase 1 pilots (Yotam 11-28; one change each on V1b-A′-noanc 10 ep = pilotc_v1bA_noanc_l01; pass rule in decisions.md)
+pilotc_p2v3pb_w01	-	ok	P2: V1b-A′-noanc 10 ep + clip-resolution swap target, variant v3pb (16 bands: Re / Im of the per-bin complex coherence band-averaged, clip ILD), W 0.1 (rule 0.5/r clipped, r = 21.6), scripts/launch_phase1.sh. Compare with V1b-A′-noanc 10 ep.
+pilotc_p3_bandpool	-	ok	P3: V1b-A′-noanc 10 ep + decoder sees 16 per-band time-mean spatial tokens (--dec-spat-bandpool), scripts/launch_phase1.sh. Compare with V1b-A′-noanc 10 ep.
+jointcp2v3pbw01_spat	-	ok	P2 (clip target v3pb, W 0.1), 10 ep paired v2: spatial encoder alone, frozen (TDOA / T60 / DRR + C50 / ABS).
+jointcp2v3pbw01_concat	-	ok	P2 (clip target v3pb, W 0.1): concat (appendix only).
+jointcp2v3pbw01_spec_on_spatial	-	ok	Leakage: P2 (clip target v3pb, W 0.1), spectral encoder on the spatial tasks.
+jointcp2v3pbw01_spec_probe	-	ok	P2 (clip target v3pb, W 0.1): spectral encoder on SC2/SID.
+jointcp2v3pbw01_spat_probe	-	ok	Leakage: P2 (clip target v3pb, W 0.1), spatial encoder on SC2/SID.
+jointcp2v3pbw01_concat_probe	-	ok	P2 (clip target v3pb, W 0.1): concat on SC2/SID (appendix only).
+jointcp2v3pbw01_spec_er	-	ok	P2 (clip target v3pb, W 0.1): spectral encoder on binaural IEMOCAP ER (fold 1).
+jointcp3bandpool_spat	-	ok	P3 (decoder band-pooled spatial tokens), 10 ep paired v2: spatial encoder alone, frozen (TDOA / T60 / DRR + C50 / ABS).
+jointcp3bandpool_concat	-	ok	P3 (decoder band-pooled spatial tokens): concat (appendix only).
+jointcp3bandpool_spec_on_spatial	-	ok	Leakage: P3 (decoder band-pooled spatial tokens), spectral encoder on the spatial tasks.
+jointcp3bandpool_spec_probe	-	ok	P3 (decoder band-pooled spatial tokens): spectral encoder on SC2/SID.
+jointcp3bandpool_spat_probe	-	ok	Leakage: P3 (decoder band-pooled spatial tokens), spatial encoder on SC2/SID.
+jointcp3bandpool_concat_probe	-	ok	P3 (decoder band-pooled spatial tokens): concat on SC2/SID (appendix only).
+jointcp3bandpool_spec_er	-	ok	P3 (decoder band-pooled spatial tokens): spectral encoder on binaural IEMOCAP ER (fold 1).
