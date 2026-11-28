@@ -67,6 +67,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| jointcv1bAnoancl01_spat | ok | pilotc_v1bA_noanc_l01 | paired v2 | frz 1.31 | frz 0.088 | frz 1.47 | frz 0.56 |  | V1b-A′-noanc (V1b A′ λ0.1, --own-scale 0), 10 ep paired v2: spatial encoder alone, frozen. |
 | jointCv2r_spat | ok | pilotC_v2r | paired v2 | frz 2.38 | frz 0.067 | frz 1.40 | frz 0.45 |  | C 10 ep v2 + new recipe: spatial encoder alone, frozen. |
 | jointcv1bAl01_spat | ok | pilotc_v1bA_l01 | paired v2 | frz 1.49 | frz 0.090 | frz 1.43 | frz 0.56 | frz 0.08 | V1b A′ λ0.1 (learned RIR teacher, the method), 10 ep paired v2: spatial encoder alone, frozen. |
 | jointcv1bA30noancl01s2_spat | ok | pilotc_v1bA30noanc_l01_s2 | paired v2 | frz 1.38 | frz 0.086 | frz 1.39 | frz 0.60 | frz 0.07 | FINAL V1b A′ λ0.1 anchors off (--own-scale 0), 30 ep, seed 2: spatial encoder alone, frozen. |
@@ -87,7 +88,6 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | jointcv1bAl01_spat_chkfull | smoke | pilotc_v1bA_l01 | paired v2 |  | frz 0.090 |  |  |  | Code check 11-27 (not a result): same T60 rerun on the old full-checkpoint path (SARSSL_FULL_EPOCH_CKPT=1), control for GPU nondeterminism; 0.0895. |
 | jointcv1bAl01_spat_chklight | smoke | pilotc_v1bA_l01 | paired v2 |  | frz 0.090 |  |  |  | Code check 11-27 (not a result): V1b A′ λ0.1 T60 rerun with light per-epoch checkpoints + node-local staging (SAC-SAR-SSL 7402a06); 0.0895 = original. |
 | jointcv1bHCl1_spec_on_spatial | ok | pilotc_v1bHC_l1 | paired v2 | frz 2.92 | frz 0.162 | frz 2.16 |  |  | Leakage: V1b-HC λ1 (matched control: V1b A′ with hand-crafted spatial cues), spectral encoder on the spatial tasks. |
-| jointcv1bAnoancl01_spat | ok | pilotc_v1bA_noanc_l01 | paired v2 | frz 1.31 | frz 0.088 | frz 1.47 |  |  | V1b-A′-noanc (V1b A′ λ0.1, --own-scale 0), 10 ep paired v2: spatial encoder alone, frozen. |
 | jointcv3_concat | ok | pilotc_v3 | unpaired-8s v2 | frz 2.55 |  |  |  |  | V3 unpaired swap: concat (appendix only). |
 | jointcv1bHCl1_spat | ok | pilotc_v1bHC_l1 | paired v2 | frz 1.70 | frz 0.125 | frz 1.86 |  |  | V1b-HC λ1 (matched control: V1b A′ with hand-crafted spatial cues), 10 ep paired v2: spatial encoder alone, frozen. |
 | jointcv1bHCl1_concat | ok | pilotc_v1bHC_l1 | paired v2 | frz 1.70 | frz 0.113 | frz 1.71 |  |  | V1b-HC λ1 (matched control: V1b A′ with hand-crafted spatial cues): concat (appendix only). |
