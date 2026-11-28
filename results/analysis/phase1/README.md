@@ -38,25 +38,32 @@ Room-main share, mean over bands and components:
 | clip ILD alone | 0.876 | 0.890 | 0.889 | 0.840 |
 | V2pb | 0.963 | 0.907 | 0.961 | 0.981 |
 
-**Decision, by the rule:**
+**First decision, by the rule:**
 - V2 (0.925) ≥ V4 (0.894) − 0.02, and V2 is not worse in the low-IC tercile (0.797 vs 0.727) → use V2.
-- Clip ILD alone is 0.876 ≥ 0.5 room-determined → add it.
-- **Choice: V3 = (Re γ_b, Im γ_b, clip ILD_b), 16 bands × 3.** The trainer flag is `--clip-target-variant v3`.
+- Clip ILD alone is 0.876 ≥ 0.5 room-determined → add it: V3 = (Re γ_b, Im γ_b, clip ILD_b).
 
-**Per band**, in the top band (7.5–8 kHz) and the bottom band (0–0.5 kHz):
-- the band-pooled γ loses a little against the per-bin version: band 15 Re 0.86 vs 0.88, Im 0.82 vs 0.85;
-- this is the expected cross-bin phase cancellation, and it is small.
+**Second check (Yotam 11-28, chosen after the table above was seen):** V3pb = V2pb + clip ILD, i.e. per-bin γ, time-averaged, then averaged over the band's bins; 16 bands × 3.
+- Rule: use V3pb if its room share (all) ≥ V3's and it is not worse in the low-IC tercile.
+- The criterion uses no downstream labels, only how much of each target the room determines, so choosing after the fact is legitimate. It is recorded here as a post-hoc choice.
+- Scored from the same two-render job (23821470), by the same combination of per-component shares that gave V3 (V2pb's Re / Im + clip ILD):
 
-V2pb (per-bin γ, then band-averaged) is the most room-determined in every column. It was not in the pre-set rule, so it is reported and not used.
+| variant | room, all | low IC | mid IC | high IC | noise | interaction |
+|---|---|---|---|---|---|---|
+| V3 | 0.909 | 0.828 | 0.900 | 0.919 | 0.009 | 0.081 |
+| **V3pb** | **0.934** | **0.901** | **0.937** | **0.934** | 0.009 | 0.057 |
 
-## P2 weight (rule fixed before the measurement)
+Per component (all bands, from the main table): V2pb Re 0.967, Im 0.958, clip ILD 0.876.
 
-**Choice:** W (`--clip-target-lambda`, relative to the per-frame swap weight) ∈ {0.3, 1}.
+**Final choice: V3pb (`--clip-target-variant v3pb`).** It is above V3 overall (0.934 vs 0.909) and in the low-IC tercile (0.901 vs 0.828).
 
-**Measurement:** from the dry-run smoke (job 23821515), with variant V3 at W = 1 on the reference config:
-- r = |∇ clip term| / |∇ per-frame swap term| on the spatial encoder's parameters (the `--grad-share-every` diagnostic: share = |g_term| / |g_total|, so r = share_clip / share_swap);
-- median over steps 0, 10, 20, 30.
+## P2 weight (rule fixed before the measurement; revised 11-28 by Yotam to a continuous rule)
 
-**Rule:** pick the W that puts W·r closest, in log ratio, to 0.5. That gives **W = 0.3 if r > 0.91, else W = 1.**
+**Measurement:** from the dry-run smoke (job 23824481), with variant V3pb at weight 1 on the reference config:
+- r = median over steps 0, 10, 20, 30 of |∇ clip term| / |∇ per-frame swap term| on the spatial encoder's parameters;
+- from the `--grad-share-every` diagnostic: share = |g_term| / |g_total|, so r = share_clip / share_swap.
 
-**Why 0.5:** the clip term is the same reconstruction target at a coarser time resolution. It should give the spatial encoder a gradient it can satisfy without replacing the per-frame term, which is what the method is built around. At W·r ≈ 0.5, the clip term is about a third of the spatial encoder's swap gradient: large enough not to vanish, too small to dominate. The spectral encoder's share of the clip term is reported too (expected small; the clip components are 0% speech main).
+**Rule:** **W = 0.5 / r, clipped to [0.1, 3]** (`--clip-target-lambda`, relative to the per-frame swap weight). This replaces the earlier choice between 0.3 and 1, with the same target: the clip gradient about half the per-frame gradient.
+
+**Why half:** the clip term is the same reconstruction target at a coarser time resolution. It should give the spatial encoder a gradient it can satisfy without replacing the per-frame term, which is what the method is built around. At W·r = 0.5, the clip term is about a third of the spatial encoder's swap gradient: large enough not to vanish, too small to dominate.
+
+**Reported with the launch:** r, W, and the spectral encoder's share of the clip-term gradient.
