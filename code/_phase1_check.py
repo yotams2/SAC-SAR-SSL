@@ -67,6 +67,7 @@ del m_ref
 # 2
 m3 = build(new, dec_spat_bandpool=True)
 m3.load_state_dict(sd)  # strict: P3 adds no parameters
+m3.eval()  # as m_off (eval since check 1): stochastic layers off for the embedding comparison
 with torch.no_grad():
 	spec, spat, tgt, w, _, _ = m3.views(sig3, stft_mod)
 	toks = m3.encode({'spec': spec, 'spat': spat}, None, fusion=False)
@@ -104,7 +105,7 @@ print(f'[check 3] P2 variant {m2.clip_variant} {m2.clip_names}: new keys {sorted
 	  + '; '.join(f'{c} ' + '/'.join(f'{float(m2.clip_mean[b, i]):.3f}' for b in (0, 5, 10, 15)) for i, c in enumerate(m2.clip_names))
 	  + ' | std ' + '; '.join(f'{c} ' + '/'.join(f'{float(m2.clip_std[b, i]):.3f}' for b in (0, 5, 10, 15)) for i, c in enumerate(m2.clip_names)), flush=True)
 print(f'[check 3] held-out batch z: mean {z.mean(dim=(0, 1)).tolist()} std {z.std(dim=(0, 1)).tolist()}; '
-	  f'swap_clip at an untrained head {l2["swap_clip"]:.3f} ({", ".join(f"{c} {l2[f"swap_clip_{c}"]:.3f}" for c in m2.clip_names)}); '
+	  f'swap_clip at an untrained head {l2["swap_clip"]:.3f} (' + ', '.join('%s %.3f' % (c, l2['swap_clip_' + c]) for c in m2.clip_names) + '); '
 	  f'shuf spat {l2["swap_clip_shufspat"]:.3f}', flush=True)
 dsw = max(abs(l2[f'swap_{c}'] - lo_[f'swap_{c}']) for c in new.CH_NAMES)
 assert dsw < 1e-5, dsw

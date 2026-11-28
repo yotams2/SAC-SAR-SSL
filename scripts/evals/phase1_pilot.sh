@@ -5,11 +5,13 @@
 #   (spatial TDOA / T60 / DRR, SC2 / SID, concat, leakage incl. spectral-on-T60 / DRR).
 set -euo pipefail
 RUN=${RUN:?}; L=${L:?}
+export NICE=${NICE:-100}  # Yotam 11-28: pilot evals at nice 100 (common.sh, phase1_cov.sh)
+N=(--nice=$NICE)
 J=${JOINT_EXP:-/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain}
 D=$J/$RUN
 R=/scratch200/yotams2/SAC-SAR-SSL/exp/ridge
-sbatch --parsable scripts/swap_shufdiag.sbatch /scratch200/yotams2/SAC-SAR-SSL/exp/shufdiag/$RUN.json ${L}_final=$D:joint_final.pth
-rd=$(sbatch --parsable --job-name=ridge_dump_$L scripts/ridge_dump.sbatch $D/spec_encoder_final.pth $D/spat_encoder_final.pth $R/$L.npz)
-sbatch --parsable --dependency=afterok:$rd scripts/ridge_probe.sbatch $R/ridge_$L.json jointCv2r=$R/jointCv2r.npz jointcv1bAnoancl01=$R/jointcv1bAnoancl01.npz $L=$R/$L.npz
+sbatch --parsable "${N[@]}" scripts/swap_shufdiag.sbatch /scratch200/yotams2/SAC-SAR-SSL/exp/shufdiag/$RUN.json ${L}_final=$D:joint_final.pth
+rd=$(sbatch --parsable "${N[@]}" --job-name=ridge_dump_$L scripts/ridge_dump.sbatch $D/spec_encoder_final.pth $D/spat_encoder_final.pth $R/$L.npz)
+sbatch --parsable "${N[@]}" --dependency=afterok:$rd scripts/ridge_probe.sbatch $R/ridge_$L.json jointCv2r=$R/jointCv2r.npz jointcv1bAnoancl01=$R/jointcv1bAnoancl01.npz $L=$R/$L.npz
 bash scripts/evals/phase1_cov.sh $L $D
 PC_RUN=$RUN PC_LABEL=$L exec bash scripts/evals/pilotC.sh
