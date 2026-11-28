@@ -67,6 +67,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| jointCv2r_spat | ok | pilotC_v2r | paired v2 | frz 2.38 | frz 0.067 | frz 1.40 | frz 0.45 |  | C 10 ep v2 + new recipe: spatial encoder alone, frozen. |
 | jointcv1bAl01_spat | ok | pilotc_v1bA_l01 | paired v2 | frz 1.49 | frz 0.090 | frz 1.43 | frz 0.56 | frz 0.08 | V1b A′ λ0.1 (learned RIR teacher, the method), 10 ep paired v2: spatial encoder alone, frozen. |
 | jointcv1bA30noancl01s2_spat | ok | pilotc_v1bA30noanc_l01_s2 | paired v2 | frz 1.38 | frz 0.086 | frz 1.39 | frz 0.60 | frz 0.07 | FINAL V1b A′ λ0.1 anchors off (--own-scale 0), 30 ep, seed 2: spatial encoder alone, frozen. |
 | jointcv1bA30noancl01s1_spat | ok | pilotc_v1bA30noanc_l01_s1 | paired v2 | frz 1.33 | frz 0.092 | frz 1.42 | frz 0.53 | frz 0.08 | FINAL V1b A′ λ0.1 anchors off (--own-scale 0), 30 ep, seed 1: spatial encoder alone, frozen. |
@@ -109,7 +110,6 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | jointC2head_spec_on_spatial | ok | pilotC2_head | paired v1 | frz 2.93 | frz 0.086 | frz 1.94 |  |  | Leakage: C2 + head, spectral encoder on the spatial tasks. |
 | jointC2head_spat | ok | pilotC2_head | paired v1 | frz 1.55 | frz 0.101 | frz 1.62 |  |  | C2 + head: spatial encoder alone, frozen. |
 | jointCv2r_concat | ok | pilotC_v2r | paired v2 | frz 2.41 | frz 0.065 | frz 1.37 |  |  | C 10 ep v2 + new recipe: concat (appendix only; concat settled 11-23). |
-| jointCv2r_spat | ok | pilotC_v2r | paired v2 | frz 2.38 | frz 0.067 | frz 1.40 |  |  | C 10 ep v2 + new recipe: spatial encoder alone, frozen. |
 | jointCv2r_spec_on_spatial | ok | pilotC_v2r | paired v2 | frz 2.92 | frz 0.064 | frz 1.77 |  |  | Leakage: C 10 ep v2 + new recipe, spectral encoder on the spatial tasks. |
 | jointCswapv2r_spat | ok | pilotCswap_v2r | paired v2 | frz 2.28 | frz 0.074 | frz 1.46 |  |  | C swap-only (own-scale 0) 10 ep v2: spatial encoder alone, frozen. |
 | jointCswapv2r_concat | ok | pilotCswap_v2r | paired v2 | frz 2.37 | frz 0.069 | frz 1.40 |  |  | C swap-only (own-scale 0) 10 ep v2: concat (appendix only; concat settled 11-23). |
