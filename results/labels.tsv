@@ -262,3 +262,8 @@ jointcp2v3pbw0023_spec_probe	-	ok	P2 (clip target v3pb, W 0.023): spectral encod
 jointcp2v3pbw0023_spat_probe	-	ok	Leakage: P2 (clip target v3pb, W 0.023), spatial encoder on SC2/SID.
 jointcp2v3pbw0023_concat_probe	-	ok	P2 (clip target v3pb, W 0.023): concat on SC2/SID (appendix only).
 jointcp2v3pbw0023_spec_er	-	ok	P2 (clip target v3pb, W 0.023): spectral encoder on binaural IEMOCAP ER (fold 1).
+# ---- spectral diagnostics (Yotam 11-29; eval only; sac-ssamba src/binaural_dual_stream_sac/spectral_diag.py; analysis/spectral_diag/README.md)
+spectral_diag_a	-	ok	Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA.
+spectral_diag_meanstd	-	ok	Spectral diag, readout mean+std over the last layer's active tokens (same rows as spectral_diag_a).
+spectral_diag_attn	-	ok	Spectral diag, readout one-query attention pooling over the last layer's active tokens + linear head (same rows).
+spectral_diag_bestlayer	-	ok	Spectral diag, best single layer (mean over active tokens) per task; layer index in <task>_best_layer (same rows).
