@@ -1,0 +1,228 @@
+{
+ "protocol": " Invariance evals for a public HF speech model (WavLM Base+ by default), same clips / splits / probes as invariance_eval.py\n(Yotam 11-29, for the 11-30 Bracha page). Only the embedding differs:\n  mid channel = mean of L and R (as pretrain_probe audio='binaural_mid'), raw 16-kHz waveform of the first 4.112 s,\n  hidden_states[layer] mean over frames (768-d), for each requested layer (default 5 = WavLM's best SID layer in\n  spectral_diag, 12 = last). Probes and splits: invariance_eval.evaluate, unchanged. The model is put in both slots\n  ('spec' and 'spat') of evaluate(); only the 'spec' entries are meaningful (the 'spat' ones are identical copies).\n",
+ "model": "microsoft/wavlm-base-plus",
+ "n_U": 12000,
+ "n_P": 2000,
+ "layers": {
+  "L5": {
+   "cross_room_sid": {
+    "T60 lo->hi": {
+     "cross": 90.71666666666667,
+     "random": 95.36666666666666,
+     "gap": -4.6499999999999915,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "T60 hi->lo": {
+     "cross": 94.98333333333333,
+     "random": 95.68333333333334,
+     "gap": -0.7000000000000028,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "DRR lo->hi": {
+     "cross": 95.58774558774559,
+     "random": 95.05494505494505,
+     "gap": 0.5328005328005361,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "DRR hi->lo": {
+     "cross": 94.31097764431098,
+     "random": 96.09609609609609,
+     "gap": -1.7851184517851095,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "gap_mean": -1.650579479746142,
+    "cross_mean": 93.89968080801414,
+    "random_mean": 95.5502602877603
+   },
+   "paired_room_sid": {
+    "seen_room": 74.3,
+    "unseen_room": 69.0,
+    "gap": -5.299999999999997,
+    "dropped_test": [
+     0,
+     0
+    ]
+   },
+   "cross_speaker_room": {
+    "TDOA": {
+     "cross": [
+      2.8531519664684746,
+      2.8772341694941104
+     ],
+     "random": [
+      2.871918019961233,
+      2.854620709952908
+     ],
+     "cross_mean": 2.8651930679812923,
+     "random_mean": 2.8632693649570706,
+     "gap": 0.0019237030242216235,
+     "gap_rel": 0.0006718554138724908
+    },
+    "T60": {
+     "cross": [
+      0.06111495484811036,
+      0.060882533246416654
+     ],
+     "random": [
+      0.059443637666744376,
+      0.05965347336044955
+     ],
+     "cross_mean": 0.060998744047263506,
+     "random_mean": 0.05954855551359696,
+     "gap": 0.0014501885336665465,
+     "gap_rel": 0.024353043011016817
+    },
+    "DRR": {
+     "cross": [
+      1.4027554267193174,
+      1.415491223260784
+     ],
+     "random": [
+      1.3918646236052425,
+      1.391594968423026
+     ],
+     "cross_mean": 1.4091233249900506,
+     "random_mean": 1.3917297960141344,
+     "gap": 0.017393528975916173,
+     "gap_rel": 0.012497777245073394
+    },
+    "C50": {
+     "cross": [
+      0.5388335093387925,
+      0.5511595920941544
+     ],
+     "random": [
+      0.5261524270895562,
+      0.5367127113200877
+     ],
+     "cross_mean": 0.5449965507164735,
+     "random_mean": 0.531432569204822,
+     "gap": 0.013563981511651502,
+     "gap_rel": 0.02552342911904537
+    }
+   }
+  },
+  "L12": {
+   "cross_room_sid": {
+    "T60 lo->hi": {
+     "cross": 58.78333333333333,
+     "random": 68.96666666666667,
+     "gap": -10.183333333333337,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "T60 hi->lo": {
+     "cross": 64.63333333333333,
+     "random": 69.38333333333333,
+     "gap": -4.75,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "DRR lo->hi": {
+     "cross": 66.05061605061606,
+     "random": 66.5834165834166,
+     "gap": -0.5328005328005361,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "DRR hi->lo": {
+     "cross": 64.5311978645312,
+     "random": 69.36936936936937,
+     "gap": -4.838171504838172,
+     "dropped_test": [
+      0,
+      0
+     ]
+    },
+    "gap_mean": -5.076076342743011,
+    "cross_mean": 63.49962014545348,
+    "random_mean": 68.57569648819648
+   },
+   "paired_room_sid": {
+    "seen_room": 32.1,
+    "unseen_room": 29.7,
+    "gap": -2.400000000000002,
+    "dropped_test": [
+     0,
+     0
+    ]
+   },
+   "cross_speaker_room": {
+    "TDOA": {
+     "cross": [
+      2.856926888403071,
+      2.87554574699274
+     ],
+     "random": [
+      2.8683951173664677,
+      2.856735453110412
+     ],
+     "cross_mean": 2.8662363176979055,
+     "random_mean": 2.86256528523844,
+     "gap": 0.0036710324594655397,
+     "gap_rel": 0.001282427505984396
+    },
+    "T60": {
+     "cross": [
+      0.07405720261718264,
+      0.07235788721427754
+     ],
+     "random": [
+      0.07183068829969642,
+      0.07068698021592905
+     ],
+     "cross_mean": 0.07320754491573009,
+     "random_mean": 0.07125883425781274,
+     "gap": 0.0019487106579173519,
+     "gap_rel": 0.027346934288413394
+    },
+    "DRR": {
+     "cross": [
+      1.7204209605193328,
+      1.7250373129723053
+     ],
+     "random": [
+      1.6991023936502285,
+      1.696898915903495
+     ],
+     "cross_mean": 1.722729136745819,
+     "random_mean": 1.6980006547768618,
+     "gap": 0.024728481968957272,
+     "gap_rel": 0.01456329354137198
+    },
+    "C50": {
+     "cross": [
+      0.6381507264894954,
+      0.6208372402922151
+     ],
+     "random": [
+      0.6115421361819526,
+      0.6129809154134668
+     ],
+     "cross_mean": 0.6294939833908553,
+     "random_mean": 0.6122615257977098,
+     "gap": 0.01723245759314551,
+     "gap_rel": 0.028145583001795593
+    }
+   }
+  }
+ }
+}

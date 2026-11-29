@@ -75,7 +75,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| gramt_bf_r1129 | ok | labhamlet/gramt-binaural-frame |  |  |  | frz 1.40 |  |  | GRAM-T binaural-frame (public), frozen lineareval rerun on TDOA / T60 / DRR / C50 / ABS with the current eval code (light checkpoints), for the 11-30 Bracha page; compare with gramt_bf (11-17). |
+| gramt_bf_r1129 | ok | labhamlet/gramt-binaural-frame |  | frz 2.94 |  | frz 1.40 |  |  | GRAM-T binaural-frame (public), frozen lineareval rerun on TDOA / T60 / DRR / C50 / ABS with the current eval code (light checkpoints), for the 11-30 Bracha page; compare with gramt_bf (11-17). |
 | jointcp2v3pbw0023_spec_on_spatial | ok | pilotc_p2v3pb_w0023 | paired v2 | frz 2.92 | frz 0.152 | frz 2.02 |  |  | Leakage: P2 (clip target v3pb, W 0.023), spectral encoder on the spatial tasks. |
 | jointcp2v3pbw0023_spat | ok | pilotc_p2v3pb_w0023 | paired v2 | frz 1.35 | frz 0.088 | frz 1.50 | frz 0.56 | frz 0.08 | P2 (clip target v3pb, W 0.023), 10 ep paired v2: spatial encoder alone, frozen (TDOA / T60 / DRR + C50 / ABS). |
 | jointcp2v3pbw0023_concat | ok | pilotc_p2v3pb_w0023 | paired v2 | frz 1.31 | frz 0.106 | frz 1.56 |  |  | P2 (clip target v3pb, W 0.023): concat (appendix only). |
