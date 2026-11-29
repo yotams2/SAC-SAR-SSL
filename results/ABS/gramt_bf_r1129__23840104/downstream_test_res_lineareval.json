@@ -1,0 +1,11 @@
+[
+    {
+        "task": "ABS",
+        "trial_idx": 0,
+        "lr_idx": 1,
+        "bs_idx": 0,
+        "loss_test": 0.006949512468650937,
+        "metric_test": 0.06659992039203644,
+        "metric_test_std": 0.050139449536800385
+    }
+]
