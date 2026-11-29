@@ -1,0 +1,32 @@
+{
+  "task": "T60",
+  "experiment": "jointcp2v3pbw0023_spat",
+  "model": "upstream ssamba_spatial\nssamba_ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p2v3pb_w0023/spat_encoder_final.pth\nfill none\ntoken all\ninput ipd\npatch 16x16\nstem False\nnframes None",
+  "job_id": "23833248",
+  "status": "done",
+  "date": "2026-11-29T15:34:38+02:00",
+  "collected_at": "2026-11-29T15:34:40+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23833248/exp/T60/jointcp2v3pbw0023_spat",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.08777268975973129,
+      "mean": 0.08777268975973129,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.06677725166082382,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.08777268975973129,
+          "loss_test": 0.012163245829287916
+        }
+      ]
+    }
+  }
+}
