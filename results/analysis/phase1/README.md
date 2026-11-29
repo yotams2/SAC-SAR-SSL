@@ -62,7 +62,7 @@ Per component (all bands, from the main table): V2pb Re 0.967, Im 0.958, clip IL
 - r = median over steps 0, 10, 20, 30 of |∇ clip term| / |∇ per-frame swap term| on the spatial encoder's parameters;
 - from the `--grad-share-every` diagnostic: share = |g_term| / |g_total|, so r = share_clip / share_swap.
 
-**Rule:** **W = 0.5 / r, clipped to [0.1, 3]** (`--clip-target-lambda`, relative to the per-frame swap weight). This replaces the earlier choice between 0.3 and 1, with the same target: the clip gradient about half the per-frame gradient.
+**Rule:** **W = 0.5 / r** (first written with a clip to [0.1, 3]; Yotam dropped the bound 11-29, see below) (`--clip-target-lambda`, relative to the per-frame swap weight). This replaces the earlier choice between 0.3 and 1, with the same target: the clip gradient about half the per-frame gradient.
 
 **Why half:** the clip term is the same reconstruction target at a coarser time resolution. It should give the spatial encoder a gradient it can satisfy without replacing the per-frame term, which is what the method is built around. At W·r = 0.5, the clip term is about a third of the spatial encoder's swap gradient: large enough not to vanish, too small to dominate.
 
@@ -84,3 +84,45 @@ Per component (all bands, from the main table): V2pb Re 0.967, Im 0.958, clip IL
   - z-scored targets on a batch: mean 0.05 / −0.04 / −0.07, std 1.00 / 1.04 / 0.98.
   - The per-frame swap terms are unchanged (max |diff| 0).
 - **40-step smokes** of both configs trained and saved normally.
+
+## Results, 11-29 (single seed each; frozen; vs V1b-A′-noanc 10 ep; pass rule in decisions.md)
+
+**Spatial encoder, test MAE (lower is better):**
+
+| run | TDOA | T60 | DRR | C50 | ABS |
+|---|---|---|---|---|---|
+| V1b-A′-noanc 10 ep (reference) | 1.313 | 0.0878 | 1.471 | 0.562 | 0.0719 |
+| P2 v3pb, W 0.1 (`jointcp2v3pbw01`) | 1.662 (+27%) | 0.0980 (+12%) | 1.577 (+7%) | 0.578 (+3%) | 0.0817 (+14%) |
+| P3 band-pool (`jointcp3bandpool`) | 1.551 (+18%) | 0.0939 (+7%) | 1.522 (+3%) | 0.596 (+6%) | 0.0725 (+1%) |
+
+**Speech probes (linear accuracy, %) and leakage** (the spectral encoder on the spatial tasks; a higher MAE means less room information leaks into it):
+
+| run | SC2 | SID | ER (UA) | spec-on-T60 | spec-on-DRR | spat-on-SID |
+|---|---|---|---|---|---|---|
+| reference | 24.7 | 45.1 | 56.5 | 0.129 | 2.016 | 2.4 |
+| P2, W 0.1 | 24.0 (−0.7) | 46.8 (+1.7) | 55.9 | 0.142 | 2.052 | 3.4 |
+| P3 | 22.4 (**−2.3**) | 45.4 (+0.3) | 55.6 | 0.129 | 2.011 | 3.5 |
+
+**Mechanism check** (cross-scene donors, swap_shufdiag.py):
+- **P2:** error on the clip components, true inputs → spatial shuffled: Re 0.055 → 1.97, Im 0.067 → 2.00, ILD 0.20 → 1.87, so the cost is about 1.8 (rule ≥ 0.30). **Pass.** The spatial encoder supplies the clip target almost perfectly.
+- **P3:** per-frame cos / sin IPD cost 0.328 / 0.250, mean 0.289 (rule ≥ 0.25). **Pass.**
+- The per-frame target fit is unchanged in both, within 0.01 of the reference.
+
+**Pass rule:**
+- **P2 at W = 0.1 fails** (1) and (2): TDOA, T60, DRR and ABS are more than 5% worse, and nothing is ≥ 5% better. Speech (3) and the mechanism (4) pass.
+- **P3 fails** (1), (2) and (3): TDOA, T60 and C50 are more than 5% worse, nothing is better, and SC2 is 2.3 points down. The mechanism (4) passes.
+
+**Reading:**
+- P2's encoder learned to reproduce the clip coherence and ILD of the room it sees, but its frozen TDOA / T60 / DRR probes got worse. The clip term (≈ 2× the per-frame gradient at this W) pulled the spatial representation toward reproducing band-averaged statistics. Those statistics are not the probes' targets.
+- Seed noise is not measured for these 10-ep runs. Between C's two seeds, TDOA differed by 7% and T60 by 19%, so the T60 / DRR differences here are within noise, while P2's TDOA +27% and P3's TDOA +18% are not.
+- P2 at the intended W = 0.023 (the pre-registered weight) is running: `pilotc_p2v3pb_w0023`.
+
+**W = 0.1 run, clip / per-frame gradient ratio every 500 steps:**
+
+| step | 0 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 | 3500 |
+|---|---|---|---|---|---|---|---|---|
+| spatial encoder | 2.04 | 2.86 | 1.51 | 1.35 | 1.52 | 0.78 | 1.21 | 1.01 |
+| spectral encoder | 2.14 | 0.07 | 0.12 | 0.12 | 0.14 | 0.11 | 0.25 | 0.23 |
+
+- The spectral encoder's large clip gradient at initialisation was transient.
+- At W = 0.023 the spatial ratio should be about 0.2–0.35.
