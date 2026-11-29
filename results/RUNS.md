@@ -71,6 +71,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| jointcp2v3pbw01_concat | ok | pilotc_p2v3pb_w01 | paired v2 | frz 1.77 |  |  |  |  | P2 (clip target v3pb, W 0.1): concat (appendix only). |
 | jointcp2v3pbw01_spat | ok | pilotc_p2v3pb_w01 | paired v2 |  |  |  | frz 0.58 |  | P2 (clip target v3pb, W 0.1), 10 ep paired v2: spatial encoder alone, frozen (TDOA / T60 / DRR + C50 / ABS). |
 | jointcv1bAnoancl01_spat | ok | pilotc_v1bA_noanc_l01 | paired v2 | frz 1.31 | frz 0.088 | frz 1.47 | frz 0.56 | frz 0.07 | V1b-A′-noanc (V1b A′ λ0.1, --own-scale 0), 10 ep paired v2: spatial encoder alone, frozen. |
 | jointCv2r_spat | ok | pilotC_v2r | paired v2 | frz 2.38 | frz 0.067 | frz 1.40 | frz 0.45 | frz 0.07 | C 10 ep v2 + new recipe: spatial encoder alone, frozen. |
@@ -231,7 +232,10 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | jointcp2v3pbw01_spat_probe | ok | pilotc_p2v3pb_w01 | paired v2 | 7.9 | 3.4 |  | Leakage: P2 (clip target v3pb, W 0.1), spatial encoder on SC2/SID. |
 | jointcp2v3pbw01_spec_er | ok | pilotc_p2v3pb_w01 | paired v2 |  |  | 55.9 | P2 (clip target v3pb, W 0.1): spectral encoder on binaural IEMOCAP ER (fold 1). |
 | jointcp2v3pbw01_spec_probe | ok | pilotc_p2v3pb_w01 | paired v2 | 24.0 | 46.8 |  | P2 (clip target v3pb, W 0.1): spectral encoder on SC2/SID. |
+| jointcp3bandpool_concat_probe | ok | pilotc_p3_bandpool | paired v2 | 17.6 | 17.4 |  | P3 (decoder band-pooled spatial tokens): concat on SC2/SID (appendix only). |
+| jointcp3bandpool_spat_probe | ok | pilotc_p3_bandpool | paired v2 | 6.3 | 3.5 |  | Leakage: P3 (decoder band-pooled spatial tokens), spatial encoder on SC2/SID. |
 | jointcp3bandpool_spec_er | ok | pilotc_p3_bandpool | paired v2 |  |  | 55.6 | P3 (decoder band-pooled spatial tokens): spectral encoder on binaural IEMOCAP ER (fold 1). |
+| jointcp3bandpool_spec_probe | ok | pilotc_p3_bandpool | paired v2 | 22.4 | 45.4 |  | P3 (decoder band-pooled spatial tokens): spectral encoder on SC2/SID. |
 | jointcv1al1_concat_probe | ok | pilotc_v1a_l1 | paired v2 | 18.9 | 17.6 |  | V1a λ1 (latent prediction): concat on SC2/SID (appendix only). |
 | jointcv1al1_spat_probe | ok | pilotc_v1a_l1 | paired v2 | 7.1 | 1.8 |  | Leakage: V1a λ1 (latent prediction), spatial encoder on SC2/SID. |
 | jointcv1al1_spec_probe | ok | pilotc_v1a_l1 | paired v2 | 26.0 | 48.7 |  | V1a λ1 (latent prediction): spectral encoder on SC2/SID. |
