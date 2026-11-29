@@ -1,0 +1,32 @@
+{
+  "task": "T60",
+  "experiment": "jointcp3bandpool_concat",
+  "model": "upstream joint\nmode concat\nckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p3_bandpool/spec_encoder_final.pth,/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p3_bandpool/spat_encoder_final.pth\nhead_norm joint",
+  "job_id": "23827710",
+  "status": "done",
+  "date": "2026-11-29T06:33:44+02:00",
+  "collected_at": "2026-11-29T06:33:46+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/T60/jointcp3bandpool_concat",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.10794146358966827,
+      "mean": 0.10794146358966827,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.08055673539638519,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 1,
+          "bs_idx": 0,
+          "metric_test": 0.10794146358966827,
+          "loss_test": 0.018140749968588353
+        }
+      ]
+    }
+  }
+}
