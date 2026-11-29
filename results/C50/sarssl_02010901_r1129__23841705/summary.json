@@ -1,0 +1,32 @@
+{
+  "task": "C50",
+  "experiment": "sarssl_02010901_r1129",
+  "model": "new version of feature_sim_loss w minus sim_max, 5 features (coherences, gcc max, tdoa), BN in projection head, temp 0.15, sigma 1, gen_metrics, CCSR mode, 50000 training samples",
+  "job_id": "23841705",
+  "status": "done",
+  "date": "2026-11-29T23:10:21+02:00",
+  "collected_at": "2026-11-29T23:10:23+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/C50/sarssl_02010901_r1129",
+  "metrics": {
+    "lineareval": {
+      "lowest": 1.0052779912948608,
+      "mean": 1.0052779912948608,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.7114636301994324,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 1.0052779912948608,
+          "loss_test": 1.5167640342116355
+        }
+      ]
+    }
+  }
+}
