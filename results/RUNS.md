@@ -73,6 +73,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| jointcp2v3pbw0023_spec_on_spatial | ok | pilotc_p2v3pb_w0023 | paired v2 | frz 2.92 |  |  |  |  | Leakage: P2 (clip target v3pb, W 0.023), spectral encoder on the spatial tasks. |
 | jointcp2v3pbw0023_spat | ok | pilotc_p2v3pb_w0023 | paired v2 | frz 1.35 | frz 0.088 |  |  |  | P2 (clip target v3pb, W 0.023), 10 ep paired v2: spatial encoder alone, frozen (TDOA / T60 / DRR + C50 / ABS). |
 | jointcp2v3pbw0023_concat | ok | pilotc_p2v3pb_w0023 | paired v2 | frz 1.31 |  |  |  |  | P2 (clip target v3pb, W 0.023): concat (appendix only). |
 | jointcp3bandpool_concat | ok | pilotc_p3_bandpool | paired v2 | frz 1.47 | frz 0.108 | frz 1.52 |  |  | P3 (decoder band-pooled spatial tokens): concat (appendix only). |
@@ -236,6 +237,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | jointCv2r_spat_probe | ok | pilotC_v2r | paired v2 | 10.1 | 4.1 |  | Leakage: C 10 ep v2 + new recipe, spatial encoder on SC2/SID. |
 | jointCv2r_spec_er | ok | pilotC_v2r | paired v2 |  |  | 54.1 | UNDESCRIBED |
 | jointCv2r_spec_probe | ok | pilotC_v2r | paired v2 | 19.4 | 43.6 |  | C 10 ep v2 + new recipe: spectral encoder on SC2/SID. |
+| jointcp2v3pbw0023_concat_probe | ok | pilotc_p2v3pb_w0023 | paired v2 | 19.7 | 18.4 |  | P2 (clip target v3pb, W 0.023): concat on SC2/SID (appendix only). |
 | jointcp2v3pbw0023_spat_probe | ok | pilotc_p2v3pb_w0023 | paired v2 | 9.7 | 2.9 |  | Leakage: P2 (clip target v3pb, W 0.023), spatial encoder on SC2/SID. |
 | jointcp2v3pbw0023_spec_er | ok | pilotc_p2v3pb_w0023 | paired v2 |  |  | 53.4 | P2 (clip target v3pb, W 0.023): spectral encoder on binaural IEMOCAP ER (fold 1). |
 | jointcp2v3pbw0023_spec_probe | ok | pilotc_p2v3pb_w0023 | paired v2 | 20.9 | 45.6 |  | P2 (clip target v3pb, W 0.023): spectral encoder on SC2/SID. |

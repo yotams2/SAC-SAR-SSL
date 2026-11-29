@@ -1,0 +1,32 @@
+{
+  "task": "TDOA",
+  "experiment": "jointcp2v3pbw0023_spec_on_spatial",
+  "model": "upstream joint\nmode spec\nckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p2v3pb_w0023/spec_encoder_final.pth\nhead_norm joint",
+  "job_id": "23833252",
+  "status": "done",
+  "date": "2026-11-29T15:44:46+02:00",
+  "collected_at": "2026-11-29T15:44:50+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23833252/exp/TDOA/jointcp2v3pbw0023_spec_on_spatial",
+  "metrics": {
+    "lineareval": {
+      "lowest": 2.91947340965271,
+      "mean": 2.91947340965271,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 2.1463623046875,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 2.91947340965271,
+          "loss_test": 13.130192068576813
+        }
+      ]
+    }
+  }
+}
