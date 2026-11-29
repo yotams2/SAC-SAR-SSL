@@ -1,0 +1,32 @@
+{
+  "task": "T60",
+  "experiment": "jointcp2v3pbw0023_concat",
+  "model": "upstream joint\nmode concat\nckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p2v3pb_w0023/spec_encoder_final.pth,/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p2v3pb_w0023/spat_encoder_final.pth\nhead_norm joint",
+  "job_id": "23833250",
+  "status": "done",
+  "date": "2026-11-29T15:49:09+02:00",
+  "collected_at": "2026-11-29T15:49:10+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23833250/exp/T60/jointcp2v3pbw0023_concat",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.1055414006114006,
+      "mean": 0.1055414006114006,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.07801292091608047,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 1,
+          "bs_idx": 0,
+          "metric_test": 0.1055414006114006,
+          "loss_test": 0.01722499798145145
+        }
+      ]
+    }
+  }
+}
