@@ -71,9 +71,9 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| jointcp3bandpool_spec_on_spatial | ok | pilotc_p3_bandpool | paired v2 | frz 2.92 | frz 0.129 | frz 2.01 |  |  | Leakage: P3 (decoder band-pooled spatial tokens), spectral encoder on the spatial tasks. |
 | jointcp3bandpool_spat | ok | pilotc_p3_bandpool | paired v2 | frz 1.55 | frz 0.094 |  | frz 0.60 | frz 0.07 | P3 (decoder band-pooled spatial tokens), 10 ep paired v2: spatial encoder alone, frozen (TDOA / T60 / DRR + C50 / ABS). |
 | jointcp2v3pbw01_spec_on_spatial | ok | pilotc_p2v3pb_w01 | paired v2 | frz 2.93 | frz 0.142 |  |  |  | Leakage: P2 (clip target v3pb, W 0.1), spectral encoder on the spatial tasks. |
-| jointcp3bandpool_spec_on_spatial | ok | pilotc_p3_bandpool | paired v2 | frz 2.92 | frz 0.129 |  |  |  | Leakage: P3 (decoder band-pooled spatial tokens), spectral encoder on the spatial tasks. |
 | jointcp3bandpool_concat | ok | pilotc_p3_bandpool | paired v2 | frz 1.47 |  |  |  |  | P3 (decoder band-pooled spatial tokens): concat (appendix only). |
 | jointcp2v3pbw01_concat | ok | pilotc_p2v3pb_w01 | paired v2 | frz 1.77 | frz 0.115 | frz 1.63 |  |  | P2 (clip target v3pb, W 0.1): concat (appendix only). |
 | jointcp2v3pbw01_spat | ok | pilotc_p2v3pb_w01 | paired v2 | frz 1.66 | frz 0.098 |  | frz 0.58 | frz 0.08 | P2 (clip target v3pb, W 0.1), 10 ep paired v2: spatial encoder alone, frozen (TDOA / T60 / DRR + C50 / ABS). |
