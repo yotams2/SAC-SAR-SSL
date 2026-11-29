@@ -1,0 +1,1 @@
+{"model": "/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p2v3pb_w01/spec_encoder_final.pth", "emo/knn20_ua": 0.5265915989875793, "emo/ncm_ua": 0.5324008464813232, "emo/linear_ua": 0.5590035915374756, "emo/linear_acc": 0.5105990767478943, "probe_sec": 137.8097803592682}

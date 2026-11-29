@@ -1,0 +1,1 @@
+{"model": "/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_p2v3pb_w01/spat_encoder_final.pth", "sc2/knn20_acc": 0.046666666865348816, "sc2/ncm_acc": 0.04571428522467613, "sc2/linear_acc": 0.07904762029647827, "sid/ncm_acc": 0.00624999962747097, "sid/linear_acc": 0.03374999761581421, "sid/eer": 0.47241050004959106, "probe_sec": 177.3050513267517}
