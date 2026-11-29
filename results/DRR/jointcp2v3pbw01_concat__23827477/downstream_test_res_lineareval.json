@@ -1,0 +1,11 @@
+[
+    {
+        "task": "DRR",
+        "trial_idx": 0,
+        "lr_idx": 0,
+        "bs_idx": 0,
+        "loss_test": 4.265626998901367,
+        "metric_test": 1.626787543296814,
+        "metric_test_std": 1.2724740505218506
+    }
+]
