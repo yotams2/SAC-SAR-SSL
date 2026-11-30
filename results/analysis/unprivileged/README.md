@@ -55,5 +55,5 @@ Facts, not interpretation:
 
 ## Stage 2: spectral encoder next to the frozen stage-1 encoder
 
-Launched 11-30 17:05 (S2a 23854974; S2b via the weight gate 23854976). Design, dry run, pass rule and baselines:
+Launched 11-30 17:05 (S2a 23854974; S2b via the weight gate 23856123). Design, dry run, pass rule and baselines:
 card EXP-20261130-stage2. Results here when the evals land.

@@ -1,5 +1,5 @@
 # EXP-20261130-stage1profile
-State: results in, awaiting conclusion
+State: concluded
 RQ: RQ1
 
 ## Technical (Claude)
@@ -75,3 +75,6 @@ reproduces the 11-17 numbers to the printed digit (the fp32 fix did not change t
 Spatial tasks unchanged (table above; no rerun, Yotam 11-30).
 
 ## Conclusion (Yotam)
+- The so-called spatial encoder has spectral information leaking into it (SC2 19.4, above Pilot A's spectral encoder), so it isn't spatial-only. HSIC against it would penalise the spectral encoder for doing its job, so stage 2 was stopped.
+
+(Research-journal process discontinued 11-30 evening (Yotam); this card is kept as a record.)
