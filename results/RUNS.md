@@ -75,6 +75,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| jointcv1bAnoancl01s2_concat | ok | pilotc_v1bA_noanc_l01_s2 | paired v2 | frz 1.24 |  |  |  |  | V1b-A′-noanc seed 2 (post-sprint step 2, scripts/launch_seed2.sh): concat (appendix only). Rerun from scratch 11-29 (resume not bit-exact; Yotam B4), evals nice 100. |
 | jointcv1bAnoancl01s2_spec_on_spatial | ok | pilotc_v1bA_noanc_l01_s2 | paired v2 | frz 2.92 | frz 0.133 | frz 2.00 |  |  | Leakage: V1b-A′-noanc seed 2 (post-sprint step 2, scripts/launch_seed2.sh), spectral encoder on the spatial tasks. Rerun from scratch 11-29 (resume not bit-exact; Yotam B4), evals nice 100. |
 | jointcv1bAnoancl01s2_spat | ok | pilotc_v1bA_noanc_l01_s2 | paired v2 | frz 1.27 |  |  |  |  | V1b-A′-noanc seed 2 (post-sprint step 2, scripts/launch_seed2.sh), 10 ep paired v2: spatial encoder alone, frozen. Rerun from scratch 11-29 (resume not bit-exact; Yotam B4), evals nice 100. |
 | sarssl_02010901_r1129 | ok | ? |  | frz 1.13 | frz 0.214 | frz 1.82 | frz 1.01 | frz 0.06 | B3 (11-29): RunAI run 02010901 (SAC feature_sim_loss, 5 features, temp 0.15, sigma 1, CCSR mode, 50k samples), frozen lineareval TDOA / T60 / DRR / C50 / ABS with the current eval code. |
