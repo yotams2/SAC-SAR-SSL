@@ -1,0 +1,32 @@
+{
+  "task": "T60",
+  "experiment": "jointcv1bAnoancl01s2_spec_on_spatial",
+  "model": "upstream joint\nmode spec\nckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_v1bA_noanc_l01_s2/spec_encoder_final.pth\nhead_norm joint",
+  "job_id": "23843245",
+  "status": "done",
+  "date": "2026-11-30T07:47:52+02:00",
+  "collected_at": "2026-11-30T07:47:53+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/T60/jointcv1bAnoancl01s2_spec_on_spatial",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.1331910341978073,
+      "mean": 0.1331910341978073,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.1018512025475502,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.1331910341978073,
+          "loss_test": 0.028113512763753533
+        }
+      ]
+    }
+  }
+}
