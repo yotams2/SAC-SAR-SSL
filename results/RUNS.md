@@ -75,8 +75,8 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| sarssl_02010901_r1129 | ok | ? |  | frz 1.13 | frz 0.214 | frz 1.82 | frz 1.01 | frz 0.06 | B3 (11-29): RunAI run 02010901 (SAC feature_sim_loss, 5 features, temp 0.15, sigma 1, CCSR mode, 50k samples), frozen lineareval TDOA / T60 / DRR / C50 / ABS with the current eval code. |
 | jointcv1bAnoancl01s2_spec_on_spatial | ok | pilotc_v1bA_noanc_l01_s2 | paired v2 | frz 2.92 |  |  |  |  | Leakage: V1b-A′-noanc seed 2 (post-sprint step 2, scripts/launch_seed2.sh), spectral encoder on the spatial tasks. Rerun from scratch 11-29 (resume not bit-exact; Yotam B4), evals nice 100. |
-| sarssl_02010901_r1129 | ok | ? |  | frz 1.13 |  | frz 1.82 | frz 1.01 | frz 0.06 | B3 (11-29): RunAI run 02010901 (SAC feature_sim_loss, 5 features, temp 0.15, sigma 1, CCSR mode, 50k samples), frozen lineareval TDOA / T60 / DRR / C50 / ABS with the current eval code. |
 | sarssl_02041034_r1129 | ok | ? |  | frz 2.27 | frz 0.192 | frz 2.66 | frz 1.53 | frz 0.07 | B3 (11-29): native SAR-SSL, RunAI run 02041034 ("RETRY original architecture", CCSR objective, 50k samples), frozen lineareval TDOA / T60 / DRR / C50 / ABS with the current eval code on the cluster simu_ds R8. |
 | gramt_bf_r1129 | ok | labhamlet/gramt-binaural-frame |  | frz 2.94 | frz 0.070 | frz 1.40 | frz 0.40 | frz 0.07 | GRAM-T binaural-frame (public), frozen lineareval rerun on TDOA / T60 / DRR / C50 / ABS with the current eval code (light checkpoints), for the 11-30 Bracha page; compare with gramt_bf (11-17). |
 | jointcp2v3pbw0023_spec_on_spatial | ok | pilotc_p2v3pb_w0023 | paired v2 | frz 2.92 | frz 0.152 | frz 2.02 |  |  | Leakage: P2 (clip target v3pb, W 0.023), spectral encoder on the spatial tasks. |
