@@ -198,6 +198,8 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | ipd16_probe_2026-11-17 | ok | ipd16_nosac | unpaired-4s v1 | 19.1 | 15.7 | 49.5 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
 | ipd16_probe_2026-11-17 | ok | random init |  | 3.1 | 9.1 | 46.8 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
 | ipd16_probe_2026-11-17 | ok | gramt |  | 71.2 | 62.4 | 62.9 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
+| ipd16sac_probe_2026-11-30 | ok | ipd16_sac | unpaired-4s v1 | 19.4 | 13.0 | 51.3 | Stage 1 (card EXP-20261130-stage1profile): ipd16_sac (+ random init) on binaural SC2/SID/ER, current probe code (fp32); replaces ipd16_probe_2026-11-17 (pre-fp32-fix) for this encoder. Readout: SC2 mean over patches, SID/ER 16 row means concatenated. |
+| ipd16sac_probe_2026-11-30 | ok | random init |  | 3.1 | 9.1 | 46.8 | Stage 1 (card EXP-20261130-stage1profile): ipd16_sac (+ random init) on binaural SC2/SID/ER, current probe code (fp32); replaces ipd16_probe_2026-11-17 (pre-fp32-fix) for this encoder. Readout: SC2 mean over patches, SID/ER 16 row means concatenated. |
 | jointA_concat_probe | ok | pilotA_spec+pilotA_spat | unpaired-4s v1 | 14.0 | 18.9 |  | Pilot A concat on SC2/SID (SID with 16 rows of concat is unreliable). PROVISIONAL: concat probe under check (11-23). |
 | jointA_spat_probe | ok | pilotA_spat | unpaired-4s v1 | 10.9 | 8.5 |  | Leakage probe: Pilot A spatial encoder on SC2/SID (random ipd16 = 3.1 / 9.1). |
 | jointA_spat_probe_2026-11-18_VOID_flippair_bug | void | pilotA_spat | unpaired-4s v1 | 5.9 | 1.8 | 39.8 | Void: flip-pair layer-order bug (fixed 11-18). |
