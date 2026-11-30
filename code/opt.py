@@ -285,7 +285,7 @@ class opt_downstream():
         parser.add_argument('--gramt-model', type=str, default='labhamlet/gramt-binaural-frame', help='gramt: HF model id or local dir (code/gramt_spatial.py)')
         parser.add_argument('--ssamba-ckpt', type=str, default='', help='ssamba_spatial: BinauralSSAMBASACModel checkpoint (sac-ssamba audio_model.final.pth); not needed for scratchLOW')
         parser.add_argument('--ssamba-fill', type=str, default='tile', choices=['tile', 'zero', 'none'], help='ssamba_spatial: fill the 10-s input by repeating the clip (tile), with zeros, or not at all (none: sequence = the clip; random init only)')
-        parser.add_argument('--ssamba-input', type=str, default='wave', choices=['wave', 'reim', 'ipd'], help='ssamba_spatial: wave = pretraining STFT made in the model; reim / ipd = SAR-SSL STFT as Re/Im or (log|L|, ILD, cos/sin IPD); random init only')
+        parser.add_argument('--ssamba-input', type=str, default='wave', choices=['wave', 'reim', 'ipd', 'ipd3'], help='ssamba_spatial: wave = pretraining STFT made in the model; reim / ipd = SAR-SSL STFT as Re/Im or (log|L|, ILD, cos/sin IPD); random init only')
         parser.add_argument('--ssamba-patch', type=str, default='16x16', choices=['16x16', 'frame'], help='ssamba_spatial: 16x16 patches or full-band single-frame tokens; random init only')
         parser.add_argument('--ssamba-stem', action='store_true', default=False, help='ssamba_spatial: SAR-SSL CNN stem before the patch embedding; random init only')
         parser.add_argument('--ssamba-nframes', type=int, default=None, help='ssamba_spatial ipd/reim: zero-pad the STFT to this many frames (an ssamba_spatial_pretrain.py checkpoint sets it from its meta: 256); use 256 for the random-init control of such a checkpoint')

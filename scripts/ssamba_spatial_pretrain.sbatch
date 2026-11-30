@@ -14,6 +14,7 @@
 # read from the tar made by scripts/stage_simu_pretrain.sbatch. Runs in the sac-ssamba venv (mamba_ssm).
 #
 # Usage, from the SAC-SAR-SSL root:  sbatch scripts/ssamba_spatial_pretrain.sbatch <label> [ssamba_spatial_pretrain.py args]
+#   EXCLUDE=<nodelist> (11-30): also passed to the chained pieces (give the same list to the first sbatch).
 #   e.g. sbatch scripts/ssamba_spatial_pretrain.sbatch ipd16_nosac
 #        sbatch scripts/ssamba_spatial_pretrain.sbatch ipd16_sac --sac-lambda 0.02
 # Output: ${SARSSL_EXP_ROOT}/ssamba_pretrain/<label>/ (resumes from latest.pth if present).
@@ -35,7 +36,7 @@ if [ -f "$EXP/encoder_final.pth" ]; then echo "$(date) $LABEL already finished";
 
 # queue the next 12-h piece once per job id (a requeued job keeps its id and must not queue a second one)
 if [ -n "${SLURM_JOB_ID:-}" ] && [ -z "${NO_CHAIN:-}" ] && [ ! -f "$EXP/.chained_${SLURM_JOB_ID}" ]; then
-	next=$(sbatch --parsable --dependency=afterany:${SLURM_JOB_ID} --chdir="$REPO_ROOT" \
+	next=$(sbatch --parsable ${EXCLUDE:+--exclude=$EXCLUDE} --dependency=afterany:${SLURM_JOB_ID} --chdir="$REPO_ROOT" \
 		"$REPO_ROOT/scripts/ssamba_spatial_pretrain.sbatch" "$LABEL" "$@")
 	echo "$next" > "$EXP/.chained_${SLURM_JOB_ID}"
 	echo "next piece: $next"
@@ -47,6 +48,7 @@ cd "$REPO_ROOT/code"
 rc=0
 "$PYTHON" -u ssamba_spatial_pretrain.py --tar "$TAR" --exp-dir "$EXP" --num-workers 5 "$@" || rc=$?
 echo "$(date) exit $rc"
+if [ "$rc" -eq 0 ] && [ -f "$EXP/encoder_final.pth" ]; then touch "$EXP/.done"; fi  # for pretrain_gate.sbatch (11-30)
 # A crash (Python exits on its own with an error) stops the chain, so a bug can't loop through 12-h pieces.
 # Time limit and preemption kill the job before this line runs, so they keep the next piece.
 if [ "$rc" -ne 0 ] && [ -n "${SLURM_JOB_ID:-}" ] && [ -s "$EXP/.chained_${SLURM_JOB_ID}" ]; then

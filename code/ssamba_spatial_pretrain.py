@@ -111,11 +111,12 @@ def stft_reim(stft_mod, sig, eps=1e-6):
 
 # ---------------------------------------------------------------- model
 class SSAMBASpatialPretrain(nn.Module):
-	def __init__(self, mask_patch, recon_lambda, classif_lambda, sac_lambda, sac_sigma, sac_temp, use_checkpointing=True):
+	def __init__(self, mask_patch, recon_lambda, classif_lambda, sac_lambda, sac_sigma, sac_temp, use_checkpointing=True,
+				 input_mode='ipd'):
 		super().__init__()
 		# Same module the downstream uses, so the input path is identical; only its encoder and frontend are used.
 		self.ds = ssamba_spatial.SSAMBASpatialDownstream(
-			ckpt_path=None, fill='none', input_mode='ipd', patch='16x16', n_stft_frames=NT,
+			ckpt_path=None, fill='none', input_mode=input_mode, patch='16x16', n_stft_frames=NT,
 			clip_seconds=T_SEC, use_checkpointing=use_checkpointing)
 		self.encoder = self.ds.encoder
 		for name, p in self.encoder.named_parameters():
@@ -124,8 +125,9 @@ class SSAMBASpatialPretrain(nn.Module):
 			# (p_input_fdim / p_input_tdim are integer Parameters with requires_grad=False: leave them alone)
 		del self.ds.mlp_head
 		D = self.encoder.original_embedding_dim
-		self.register_buffer('in_mean', torch.zeros(1, 4, 1, 1))
-		self.register_buffer('in_std', torch.ones(1, 4, 1, 1))
+		self.input_mode, nch = input_mode, self.ds.n_chans
+		self.register_buffer('in_mean', torch.zeros(1, nch, 1, 1))
+		self.register_buffer('in_std', torch.ones(1, nch, 1, 1))
 		self.mask_patch, self.recon_lambda, self.classif_lambda = mask_patch, recon_lambda, classif_lambda
 		self.sac_lambda, self.sac_sigma, self.sac_temp = sac_lambda, sac_sigma, sac_temp
 		self.feat_sim_proj = nn.Sequential(nn.Linear(D, D), nn.BatchNorm1d(D), nn.ReLU(), nn.Linear(D, 128)) if sac_lambda > 0 else None
@@ -133,7 +135,7 @@ class SSAMBASpatialPretrain(nn.Module):
 		self.normalization_mode, self.factorized_sac = 'z_norm', False  # read by SARSSL._calc_single_feat_sim_loss
 
 	def ipd(self, reim):
-		X, _ = self.ds.stft_frontend(reim)  # (nb, 4, 256, 256)
+		X, _ = self.ds.stft_frontend(reim)  # (nb, 4 or 3 (ipd3), 256, 256)
 		return X
 
 	def forward(self, reim):
@@ -160,7 +162,7 @@ class SSAMBASpatialPretrain(nn.Module):
 
 	def encoder_checkpoint(self, args):
 		sd = {ssamba_spatial.SPATIAL_PREFIX + k: v.detach().cpu() for k, v in self.encoder.state_dict().items()}
-		meta = {'input': 'ipd', 'patch': '16x16', 'n_frames': NT, 'n_freq': 256,
+		meta = {'input': self.input_mode, 'patch': '16x16', 'n_frames': NT, 'n_freq': 256,
 				'in_mean': self.in_mean.flatten().tolist(), 'in_std': self.in_std.flatten().tolist(),
 				'args': vars(args)}
 		return {'state_dict': sd, 'meta': meta}
@@ -169,7 +171,7 @@ class SSAMBASpatialPretrain(nn.Module):
 # ---------------------------------------------------------------- stats
 @torch.no_grad()
 def input_stats(model, stft_mod, loader, device, nbatch=50):
-	s = torch.zeros(4, device=device, dtype=torch.float64)
+	s = torch.zeros(model.in_mean.shape[1], device=device, dtype=torch.float64)
 	s2, n = torch.zeros_like(s), 0
 	for i, sig in enumerate(loader):
 		if i >= nbatch:
@@ -251,6 +253,7 @@ def main():
 	ap.add_argument('--max-steps', type=int, default=None, help='stop after this many steps (smoke tests)')
 	ap.add_argument('--num-workers', type=int, default=4)
 	ap.add_argument('--snapshot-epochs', type=int, nargs='*', default=[2, 5, 10, 20])
+	ap.add_argument('--input', choices=['ipd', 'ipd3'], default='ipd', help='ipd = ipd16 (log|L|, ILD, cos / sin IPD); ipd3 = interaural only (no log|L|), 11-30')
 	ap.add_argument('--device', default='cuda', help='cpu only for code checks')
 	args = ap.parse_args()
 	os.makedirs(args.exp_dir, exist_ok=True)
@@ -266,7 +269,7 @@ def main():
 
 	stft_mod = at_module.STFT(win_len=WIN_LEN, win_shift_ratio=WIN_SHIFT_RATIO, nfft=NFFT).to(device)
 	model = SSAMBASpatialPretrain(args.mask_patch, args.recon_lambda, args.classif_lambda, args.sac_lambda,
-								  args.sac_sigma, args.sac_temp).to(device)
+								  args.sac_sigma, args.sac_temp, input_mode=args.input).to(device)
 	opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
 	sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode='min', factor=0.5, patience=args.lr_patience)
 
@@ -282,7 +285,7 @@ def main():
 		stat_loader = torch.utils.data.DataLoader(ds_train, batch_size=args.bs, shuffle=True,
 												  generator=torch.Generator().manual_seed(args.seed), num_workers=args.num_workers)
 		mean, std = input_stats(model, stft_mod, stat_loader, device)
-		model.in_mean.copy_(mean.view(1, 4, 1, 1)); model.in_std.copy_(std.view(1, 4, 1, 1))
+		model.in_mean.copy_(mean.view_as(model.in_mean)); model.in_std.copy_(std.view_as(model.in_std))
 		print(f'[stats] input channel mean {mean.tolist()} std {std.tolist()}', flush=True)
 		if args.sac_lambda > 0:
 			model.feature_stats = sac_feature_stats(stft_mod, stat_loader, device)

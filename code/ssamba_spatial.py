@@ -64,7 +64,8 @@ class SSAMBASpatialDownstream(nn.Module):
 				 n_frames_override=None):
 		super().__init__()
 		assert fill in ['tile', 'zero', 'none'], f'unknown fill {fill}'
-		assert input_mode in ['wave', 'reim', 'ipd'], f'unknown input_mode {input_mode}'
+		assert input_mode in ['wave', 'reim', 'ipd', 'ipd3'], f'unknown input_mode {input_mode}'
+		self.n_chans = 3 if input_mode == 'ipd3' else 4  # ipd3 (11-30): ipd16 without log|L| = ILD, cos IPD, sin IPD
 		assert patch in ['16x16', 'frame'], f'unknown patch {patch}'
 		assert token in ['all', 'cls'], f'unknown token {token}'
 		if SAC_SSAMBA_SRC not in sys.path:
@@ -90,8 +91,8 @@ class SSAMBASpatialDownstream(nn.Module):
 			assert input_mode == self.meta['input'] and patch == self.meta['patch'] and not stem, \
 				f"checkpoint was pretrained with input {self.meta['input']}, patch {self.meta['patch']}"
 			n_frames_override = self.meta['n_frames']
-			self.register_buffer('in_mean', torch.tensor(self.meta['in_mean']).view(1, 4, 1, 1))
-			self.register_buffer('in_std', torch.tensor(self.meta['in_std']).view(1, 4, 1, 1))
+			self.register_buffer('in_mean', torch.tensor(self.meta['in_mean']).view(1, self.n_chans, 1, 1))
+			self.register_buffer('in_std', torch.tensor(self.meta['in_std']).view(1, self.n_chans, 1, 1))
 		else:
 			self.in_mean = self.in_std = None
 		if input_mode != 'wave':
@@ -123,7 +124,7 @@ class SSAMBASpatialDownstream(nn.Module):
 		vision_mamba_config = {} if torch.cuda.is_available() else {'fused_add_norm': False}
 		self.encoder = AMBAModel(fshape=self.fshape, tshape=self.tshape, fstride=self.fshape, tstride=self.tshape,
 								 input_fdim=n_freq, input_tdim=self.n_frames,
-								 model_size='base', in_chans=4, pretrain_stage=True, vision_mamba_config=vision_mamba_config)
+								 model_size='base', in_chans=self.n_chans, pretrain_stage=True, vision_mamba_config=vision_mamba_config)
 		self.encoder.use_checkpointing = use_checkpointing
 		self.encoder.v.use_checkpointing = use_checkpointing
 		# pretraining-only parts of AMBAModel, not used here (kept so the checkpoint loads strictly)
@@ -187,6 +188,8 @@ class SSAMBASpatialDownstream(nn.Module):
 			logL, logR = torch.log(L.abs() + eps), torch.log(R.abs() + eps)
 			ipd = torch.angle(L * R.conj())
 			X = torch.stack([logL, logR - logL, torch.cos(ipd), torch.sin(ipd)], dim=1)
+			if self.input_mode == 'ipd3':  # interaural only: drop log|L| (cos / sin IPD are unit-magnitude, unweighted)
+				X = X[:, 1:]
 		if self.in_mean is not None:  # pretraining statistics (ssamba_spatial_pretrain.py)
 			X = (X - self.in_mean) / self.in_std
 		if nt < self.n_frames:
