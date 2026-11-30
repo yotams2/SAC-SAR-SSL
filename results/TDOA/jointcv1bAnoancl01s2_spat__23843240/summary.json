@@ -1,0 +1,32 @@
+{
+  "task": "TDOA",
+  "experiment": "jointcv1bAnoancl01s2_spat",
+  "model": "upstream ssamba_spatial\nssamba_ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/pilotc_v1bA_noanc_l01_s2/spat_encoder_final.pth\nfill none\ntoken all\ninput ipd\npatch 16x16\nstem False\nnframes None",
+  "job_id": "23843240",
+  "status": "done",
+  "date": "2026-11-30T07:55:11+02:00",
+  "collected_at": "2026-11-30T07:55:13+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/TDOA/jointcv1bAnoancl01s2_spat",
+  "metrics": {
+    "lineareval": {
+      "lowest": 1.27057945728302,
+      "mean": 1.27057945728302,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 1.3021619319915771,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 1.27057945728302,
+          "loss_test": 3.309996717095375
+        }
+      ]
+    }
+  }
+}
