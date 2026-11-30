@@ -278,7 +278,7 @@ class opt_downstream():
         parser.add_argument('--data-dir', type=str, default='', help='Absolute generated-data directory (holds MicSig/simu_ds); overrides <code>/../../SAR-SSL/data')
 
         # upstream encoder (default: this repo's SARSSL model, pretrained under <exp>/pretrain/<time>)
-        parser.add_argument('--upstream', type=str, default='sarssl', choices=['sarssl', 'ssamba_spatial', 'gramt', 'joint'], help='downstream encoder (default: sarssl)')
+        parser.add_argument('--upstream', type=str, default='sarssl', choices=['sarssl', 'ssamba_spatial', 'gramt', 'joint', 'stage2spec'], help='downstream encoder (default: sarssl)')
         parser.add_argument('--joint-mode', type=str, default='concat', choices=['concat', 'fusion', 'spec'], help='joint (code/joint_spatial.py): spec = spectral encoder alone (leakage probe), concat = two separately trained encoders (Pilot A-concat), fusion = joint_pretrain.py --fusion model run with fusion on (Pilot B)')
         parser.add_argument('--joint-head-norm', type=str, default='joint', choices=['joint', 'per_stream'], help='joint concat head: one LayerNorm over both halves (default, all rows before 2026-11-23) or one per encoder half')
         parser.add_argument('--joint-ckpt', type=str, default='', help="joint: concat '<spec_encoder.pth>,<spat_encoder.pth>'; fusion <joint_final.pth>")
@@ -304,6 +304,8 @@ class opt_downstream():
         self.data_dir = args.data_dir
         if args.upstream == 'joint':
             assert args.ds_trainmode == 'lineareval' and args.joint_ckpt, '--upstream joint: lineareval only, needs --joint-ckpt'
+        if args.upstream == 'stage2spec':
+            assert args.ds_trainmode == 'lineareval' and args.joint_ckpt, '--upstream stage2spec: lineareval only, needs --joint-ckpt <spec_encoder.pth | random:<spec_encoder.pth>>'
         if args.upstream == 'ssamba_spatial':
             assert args.ds_trainmode == 'scratchLOW' or args.ssamba_ckpt, '--upstream ssamba_spatial needs --ssamba-ckpt'
         self.ds_token = args.ds_token

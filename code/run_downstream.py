@@ -56,7 +56,11 @@ if args.upstream == 'joint':
 	os.makedirs(dirs['log_pretrain'], exist_ok=True)
 	with open(os.path.join(dirs['log_pretrain'], 'description.txt'), 'w') as f:
 		f.write(f'upstream joint\nmode {args.joint_mode}\nckpt {args.joint_ckpt}\nhead_norm {args.joint_head_norm}\n')
-if args.upstream in ['ssamba_spatial', 'gramt', 'joint']:
+if args.upstream == 'stage2spec':
+	os.makedirs(dirs['log_pretrain'], exist_ok=True)
+	with open(os.path.join(dirs['log_pretrain'], 'description.txt'), 'w') as f:
+		f.write(f'upstream stage2spec\nckpt {args.joint_ckpt}\n')
+if args.upstream in ['ssamba_spatial', 'gramt', 'joint', 'stage2spec']:
 	pass
 elif os.path.exists(config_path):
     try:
@@ -158,6 +162,12 @@ elif args.upstream == 'joint':
 	layer_keys = ['model', 'mlp_head']
 	LearnerClass = at_learner.STFTLearner  # SAR-SSL's own STFT and normalisation, as ssamba_spatial ipd
 	flops_input_shape = None
+elif args.upstream == 'stage2spec':
+	import stage2_spatial, ssamba_spatial
+	net = stage2_spatial.Stage2SpecDownstream(args.joint_ckpt, dlabel=dlabel)
+	layer_keys = ['encoder', 'mlp_head']
+	LearnerClass = ssamba_spatial.WaveLearner  # raw waveform in; the wrapper makes its own kaldi log-mel
+	flops_input_shape = (1, int(T*fs), nmic)
 elif args.upstream == 'gramt':
 	import gramt_spatial, ssamba_spatial
 	net = gramt_spatial.GRAMTSpatialDownstream(model_id=args.gramt_model, frozen=args.ds_trainmode == 'lineareval',
