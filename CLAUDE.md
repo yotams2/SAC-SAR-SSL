@@ -11,6 +11,10 @@ predecessor of the SAC idea that `../sac-ssamba` applies to SSAMBA.
   and the label-free sigma/tau selection method (alignment, uniformity, effective rank, weight entropy).
 - Development was mostly done on RunAI (Aug to Sep 2026 commits). This cluster setup has only just started (see below).
 
+## Research journal
+
+Before submitting any training or eval job, and whenever results land, follow the research-journal skill. Never launch without a completed experiment card.
+
 ## History: two machines
 
 The project was developed on an **external RunAI server** (layout `/storage/yotam/SAR-SSL/SAR-SSL/code`, data next to it).
