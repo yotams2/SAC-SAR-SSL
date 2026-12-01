@@ -5,12 +5,12 @@
   "job_id": "23875524",
   "status": "done",
   "date": "2026-12-01T23:56:52+02:00",
-  "collected_at": "2026-12-01T23:56:53+02:00",
+  "collected_at": "2026-12-02T00:31:45+02:00",
   "seed": null,
   "lr": null,
   "frozen": true,
   "git_commit": null,
-  "ckpt_dir": "/tmp/job_23875524/exp/TDOA/wavlm_L13r",
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/TDOA/wavlm_L13r",
   "metrics": {
     "lineareval": {
       "lowest": 2.9472289085388184,
