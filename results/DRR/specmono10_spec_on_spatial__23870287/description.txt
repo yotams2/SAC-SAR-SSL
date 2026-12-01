@@ -1,0 +1,2 @@
+upstream stage2spec
+ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/specmono10/spec_encoder_final.pth
