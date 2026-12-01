@@ -1,0 +1,32 @@
+{
+  "task": "DRR",
+  "experiment": "wavlm_L10",
+  "model": "upstream wavlm\nspec L10",
+  "job_id": "23875469",
+  "status": "done",
+  "date": "2026-12-02T00:11:12+02:00",
+  "collected_at": "2026-12-02T00:11:13+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/DRR/wavlm_L10",
+  "metrics": {
+    "lineareval": {
+      "lowest": 1.8617886304855347,
+      "mean": 1.8617886304855347,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 1.3953118324279785,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 1.8617886304855347,
+          "loss_test": 5.413152990341186
+        }
+      ]
+    }
+  }
+}
