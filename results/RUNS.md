@@ -9,6 +9,18 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 ## Decisions
 
 <!-- Hand-edited; copied into RUNS.md by scripts/build_registry.py. Newest first. -->
+- **RQ3 table (2026-12-02 00:00; spectral encoders, frozen, binaural; single seeds unless noted).** Probe = current readout (SC2 / SID linear acc %, ER linear UA %); attn1 = one-query attention probe (sac-ssamba scripts/diag/spec_attn_probe.py); leakage = spectral encoder on TDOA / T60 / DRR (MAE, lower = more room info). Win rule vs specmono10: SC2 ≥ 21.8 and SID ≥ 27.5 and ER ≥ 53.0.
+
+| encoder | objective | SC2 | SID | ER | attn1 SC2 / SID / ER | leakage TDOA / T60 / DRR | rule |
+|---|---|---|---|---|---|---|---|
+| **C1 specobj_c1** (s1) | MAE-style (mask 0.8, 8×512 decoder) | 22.1 | 44.0 | 53.8 | 28.3 / 23.1 / 53.1 | 2.92 / 0.139 / 2.34 | WINS |
+| **C2 specobj_c2** (s1) | HuBERT it1 (k-means 100 on MFCC) | 28.8 | 38.6 | 52.4 | 28.6 / 32.4 / 53.8 | 2.93 / 0.124 / 2.53 | fails (ER −2.1) |
+| specmono10 | SSAMBA MPG + MPC, mono-matching front end | 18.8 | 29.0 | 54.5 | 23.3 / 11.7 / 54.8 | 2.92 / 0.114 / 2.38 | reference |
+| Pilot A spectral | SSAMBA MPG + MPC, hop-256 front end | 14.8 | 34.0 | 54.3 | 12.7 / 14.1 / 55.7 | 2.94 / 0.099 / 2.33 | – |
+| random init (new front end) | – | 5.0 | 35.1 | 48.3 | 5.9 / 5.2 / 48.8 | 2.92 / 0.194 / 2.46 | floor |
+| mono amba s1 / s2 / s3 (binaural mid) | SSAMBA MPG + MPC, LibriSpeech | 26.4 / 22.3 / 26.9 | 40.3 / 36.5 / 39.1 | 53.8 / 55.5 / 56.6 | 28.3 / 27.2 / 32.9 (SC2) | – | – |
+
+C1 seed 2 (specobj_c1_s2) running; C2 seed 2 awaiting Yotam.
 - **2026-12-02 00:00, RQ3 C2 (HuBERT iteration 1) does NOT clear the pre-registered rule (ER), single seed.** specobj_c2 vs specmono10, current readout: SC2 28.8 vs 18.8 (+10.0), SID 38.6 vs 29.0 (+9.6), ER 52.4 vs 54.5 (−2.1 > 1.5: fails, threshold 53.0). vs C1 seed 1 (22.1 / 44.0 / 53.8): SC2 +6.7, SID −5.4, ER −1.4 (mixed). One-query attention probe 28.6 / 32.4 / 53.8 (C1 28.3 / 23.1 / 53.1). Leakage TDOA / T60 / DRR 2.93 / 0.124 / 2.53 (random 2.92 / 0.194 / 2.46). SC2 28.8 is the best spectral result so far, above mono amba on binaural mid (22.3-26.9), near the log-mel input floor (29.3). C2 seed 2 trigger (beats C1's 2-seed mean, or clears the rule clearly) not met: asked Yotam.
 - **2026-12-01 23:15, reverse stage 2 approved (Yotam); GO / NO-GO RULE for the fine-tune (b) PRE-REGISTERED before launch.** (a) eval-only room check on WavLM Base+ L5 / L10 / L13, their SAC-cue residuals and random-init L5 / L13 (TDOA / T60 / DRR / C50 / ABS, frozen); a layer whose T60 or C50 error is >= 20 % below the random-init WavLM floor counts as carrying room information, and then only its residual is penalised. (b) rs2ft_<variant>: ipd16_sac encoder_final + 10 ep of its recipe + λ_h · Σ_L max(debiased linear CKA(pooled e, WavLM L), 0), L in {5, 13}, λ_h = 0.5 / median r (r = |∇CKA| / |∇ 10·MPG| on the init model, 20 batches). **Full PASS (README rule): SC2 <= 6.1 and SID <= 11.1 (within 3 / 2 of the random ipd16 floor 3.1 / 9.1), TDOA <= 1.61, T60 <= 0.0564, DRR <= 1.884, C50 <= 0.468, ABS <= 0.0612 (vs ipd16_sac 1.31 / 0.047 / 1.57 / 0.39 / 0.051). GO for the 30-ep from-scratch run if: all five spatial clauses hold, full-val CKA to every penalised layer drops by >= 50 % vs ipd16_sac, and SC2 and SID each close >= half of the gap to the floor (SC2 <= 11.3, SID <= 11.1).** Otherwise NO-GO; if CKA dropped but SC2 did not, the next step is an RBF-kernel HSIC. Also reported: ER, CKA to L10, and ipd16_nosac's CKA. Single seed.
 - **2026-12-01 late, RQ3 C1 (MAE-style objective) WINS under the pre-registered rule (single seed); C2 pending.** specobj_c1 vs specmono10, current readout: SC2 22.1 vs 18.8 (+3.3 ≥ 3), SID 44.0 vs 29.0 (+15.0; first spectral encoder above its random-init floor 35.1, and above mono amba on binaural mid 36.5-40.3), ER 53.8 vs 54.5 (−0.7, within 1.5). One-query attention probe SC2 / SID / ER: C1 28.3 / 23.1 / 53.1, specmono10 23.3 / 11.7 / 54.8, Pilot A 12.7 / 14.1 / 55.7, random 5.9 / 5.2 / 48.8. Leakage TDOA / T60 / DRR: 2.92 / 0.139 / 2.34 (specmono10 2.92 / 0.114 / 2.38; random 2.92 / 0.194 / 2.46). Supports the hypothesis that the objective, not the tokens, limited the spectral encoder. Seed 2 before any claim.
@@ -351,12 +363,12 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
-| spec_attn_probe_baselines | ok | specmono10 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
-| spec_attn_probe_baselines | ok | specmono10 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
-| spec_attn_probe_baselines | ok | pilotA_spec | unpaired-4s v1 |  |  |  | UNDESCRIBED |
+| spec_attn_probe_baselines | ok | specmono10 | unpaired-4s v1 |  |  |  | specmono10 / random init / Pilot A: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
+| spec_attn_probe_baselines | ok | specmono10 | unpaired-4s v1 |  |  |  | specmono10 / random init / Pilot A: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
+| spec_attn_probe_baselines | ok | pilotA_spec | unpaired-4s v1 |  |  |  | specmono10 / random init / Pilot A: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
 | specmono10_spec_probe | ok | specmono10 | unpaired-4s v1 | 18.8 | 29.0 | 54.5 | specmono10 spectral encoder on SC2/SID/ER (readout a). Compare with jointA_spec_probe. |
-| specobj_c1_attn_probe | ok | specobj_c1 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
-| specobj_c2_attn_probe | ok | specobj_c2 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
+| specobj_c1_attn_probe | ok | specobj_c1 | unpaired-4s v1 |  |  |  | C1: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
+| specobj_c2_attn_probe | ok | specobj_c2 | unpaired-4s v1 |  |  |  | C2: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
 | specobjc1_spec_probe | ok | specobj_c1 | unpaired-4s v1 | 22.1 | 44.0 | 53.8 | C1 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2_spec_probe | ok | specobj_c2 | unpaired-4s v1 | 28.8 | 38.6 | 52.4 | C2 spectral encoder on SC2/SID/ER (readout a). |
 | spectral_diag_a | ok | pilotc_v1bA_noanc_l01 | paired v2 | 24.7 | 45.1 | 54.7 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |

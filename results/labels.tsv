@@ -306,3 +306,6 @@ wavlm_L10r	-	ok	Reverse stage 2 (a) room check: WavLM Base+ L10 residual after t
 wavlm_L13r	-	ok	Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS.
 wavlm_randL5	-	ok	Reverse stage 2 (a) room check: WavLM Base+ random-init L5 (floor), frozen, on TDOA/T60/DRR/C50/ABS.
 wavlm_randL13	-	ok	Reverse stage 2 (a) room check: WavLM Base+ random-init L13 (floor), frozen, on TDOA/T60/DRR/C50/ABS.
+specobj_c1_attn_probe	-	ok	C1: asis + one-query attention probe (numbers in the RQ3 table, Decisions).
+specobj_c2_attn_probe	-	ok	C2: asis + one-query attention probe (numbers in the RQ3 table, Decisions).
+spec_attn_probe_baselines	-	ok	specmono10 / random init / Pilot A: asis + one-query attention probe (numbers in the RQ3 table, Decisions).
