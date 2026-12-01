@@ -80,7 +80,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| ia_sac_final | ok | ipd3_sac | unpaired-4s v1 | frz 2.45 |  |  | frz 0.72 |  | A1 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
+| ia_sac_final | ok | ipd3_sac | unpaired-4s v1 | frz 2.45 |  |  | frz 0.72 | frz 0.06 | A1 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
 | ia_nosac_final | ok | ipd3_nosac | unpaired-4s v1 | frz 2.13 | frz 0.110 | frz 1.71 | frz 0.71 | frz 0.05 | A2 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
 | stage2rand_spec_on_spatial | ok | random init |  | frz 2.92 | frz 0.194 | frz 2.46 |  |  | Leakage floor: random-init spectral encoder with the new front end (specmono10 input stats) on the spatial tasks, frozen. |
 | specmono10_spec_on_spatial | ok | specmono10 | unpaired-4s v1 | frz 2.92 | frz 0.114 | frz 2.38 |  |  | Leakage: specmono10 spectral encoder on the spatial tasks, frozen. |
@@ -210,6 +210,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | ipd16sac_probe_2026-11-30 | ok | ipd16_sac | unpaired-4s v1 | 19.4 | 13.0 | 51.3 | Stage 1 (card EXP-20261130-stage1profile): ipd16_sac (+ random init) on binaural SC2/SID/ER, current probe code (fp32); replaces ipd16_probe_2026-11-17 (pre-fp32-fix) for this encoder. Readout: SC2 mean over patches, SID/ER 16 row means concatenated. |
 | ipd16sac_probe_2026-11-30 | ok | random init |  | 3.1 | 9.1 | 46.8 | Stage 1 (card EXP-20261130-stage1profile): ipd16_sac (+ random init) on binaural SC2/SID/ER, current probe code (fp32); replaces ipd16_probe_2026-11-17 (pre-fp32-fix) for this encoder. Readout: SC2 mean over patches, SID/ER 16 row means concatenated. |
 | ipd3_nosac_probe | ok | ipd3_nosac | unpaired-4s v1 | 5.0 | 0.0 | 38.3 | A2 on binaural SC2/SID/ER, readout as ipd16_sac. |
+| ipd3_sac_probe | ok | ipd3_sac | unpaired-4s v1 | 7.1 | 0.7 | 40.5 | A1 (+ random-init interaural-only encoder) on binaural SC2/SID/ER, readout as ipd16_sac (SC2 mean over patches, SID/ER 16 row means concatenated). |
 | jointA_concat_probe | ok | pilotA_spec+pilotA_spat | unpaired-4s v1 | 14.0 | 18.9 |  | Pilot A concat on SC2/SID (SID with 16 rows of concat is unreliable). PROVISIONAL: concat probe under check (11-23). |
 | jointA_spat_probe | ok | pilotA_spat | unpaired-4s v1 | 10.9 | 8.5 |  | Leakage probe: Pilot A spatial encoder on SC2/SID (random ipd16 = 3.1 / 9.1). |
 | jointA_spat_probe_2026-11-18_VOID_flippair_bug | void | pilotA_spat | unpaired-4s v1 | 5.9 | 1.8 | 39.8 | Void: flip-pair layer-order bug (fixed 11-18). |
@@ -330,6 +331,8 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | mono_probe_2026-11-17 | ok | sac-ssamba baseline_objective_egemaps18:final |  | 38.2 | 30.5 | 58.4 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | mono_probe_2026-11-17 | ok | sac-ssamba amba_seed1:final |  | 34.5 | 30.1 | 58.3 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | mono_probe_2026-11-17 | ok | random init |  | 6.7 | 24.1 | 49.4 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
+| sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
+| sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | specmono10_spec_probe | ok | specmono10 | unpaired-4s v1 | 18.8 | 29.0 | 54.5 | specmono10 spectral encoder on SC2/SID/ER (readout a). Compare with jointA_spec_probe. |
 | spectral_diag_a | ok | pilotc_v1bA_noanc_l01 | paired v2 | 24.7 | 45.1 | 54.7 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
 | spectral_diag_a | ok | pilotc_v1bA30noanc_l01_s1 | paired v2 | 22.5 | 47.5 | 55.3 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
