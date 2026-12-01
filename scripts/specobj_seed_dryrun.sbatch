@@ -2,11 +2,11 @@
 #SBATCH --job-name=specobj_seed_dry
 #SBATCH --account=public-users_v2
 #SBATCH --partition=gpu-general-pool
-#SBATCH --exclude=compute-0-[18,53,58,291,300,376,419,420]
+#SBATCH --exclude=compute-0-[18,53,58,282,291,300,376,419,420]
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=6
 #SBATCH --mem=48G
-#SBATCH --time=00:45:00
+#SBATCH --time=01:30:00
 #SBATCH --open-mode=append
 #SBATCH --output=/scratch200/yotams2/logs/%x_%j.out
 # Seed-replicate dry run (2026-12-01): 40 steps of <arm> (C1 | C2, args from specobj_args.sh) with --seed <seed>, then the
