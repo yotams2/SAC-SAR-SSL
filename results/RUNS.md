@@ -72,7 +72,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | pilotc_v3 | joint | ok | unpaired-8s v2 | nepoch=10, sac_lambda=0.0, swap_lambda=10.0, own_scale=0.1, seed=1, tar=simu_unpaired8_pretrain.tar | spec_mpg 0.294, spat_mpg 0.819, spec_mpc 0.930, spec_acc 0.760, spat_mpc 1.397, spat_acc 0.604, swap_logL 0.284, swap_ILD 0.975, swap_cosIPD 0.532, swap_sinIPD 0.608, swap 0.600, swap_logL_shufspec 1.121, swap_ILD_shufspec 0.980, swap_cosIPD_shufspec 0.569, swap_sinIPD_shufspec 0.637, swap_shufspec 0.827, swap_logL_shufspat 0.352, swap_ILD_shufspat 1.024, swap_cosIPD_shufspat 0.728, swap_sinIPD_shufspat 0.761, swap_shufspat 0.716, loss 7.344 (ep 10.0) | V3 unpaired swap: C v2 10 ep's recipe (anchors on, own-scale 0.1) on the unpaired 8.224-s set with --v3 (target h1, spectral input = EQ(WPE(h1) * RIR of another paired-v2 training room), spatial input = h2); launched by scripts/launch_v3.sh. Compare with pilotC_v2r. |
 | specmono10 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, own_scale=1.0, seed=1, tar=simu_pretrain.tar | spec_mpg 0.060, spec_acc 0.384, spec_mpc 2.393, loss 2.990 (ep 10.0) | RQ3 (12-01): spectral encoder alone, mono-matching front end (kaldi fbank 25/10 ms, 160-ms columns, 208 tokens, patch masking 122/208), MPG x10 + MPC x1, 10 ep, warm-up + cosine. Compare with pilotA_spec. |
 | specobj_c1 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | mae 0.654, loss 0.654 (ep 10.0) | RQ3 C1 (12-01): spectral encoder, specmono10 recipe, MAE-style objective (mask 0.8, visible-only encoder, 8 x 512 decoder, norm-pix MSE). Compare with specmono10. |
-| specobj_c2 | joint | ok, running | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 2.980, frame_acc 0.246, loss 2.980 (ep 9.0) | RQ3 C2 (12-01): spectral encoder, specmono10 recipe, HuBERT iteration 1 (k-means 100 on MFCC frames; 13/26 columns masked; 16 frame IDs per masked patch). Compare with specmono10. |
+| specobj_c2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 2.975, frame_acc 0.247, loss 2.975 (ep 10.0) | RQ3 C2 (12-01): spectral encoder, specmono10 recipe, HuBERT iteration 1 (k-means 100 on MFCC frames; 13/26 columns masked; 16 frame IDs per masked patch). Compare with specmono10. |
 | ipd16_nosac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.605, mpc 1.534, loss 9.484 (ep 30.0) | SSAMBA spatial encoder on ipd16 (logL, ILD, cos/sin IPD), MPG+MPC only, 30 ep. The no-SAC arm. |
 | ipd16_sac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.600, mpc 1.553, sac 4.155, loss 9.588 (ep 30.0) | Same as ipd16_nosac + in-batch CWCL SAC (lambda 0.02, spatial cues). The SAC arm. |
 | ipd3_nosac | ssamba | ok | unpaired-4s v1 | input=ipd3, nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.957, acc 0.137, mpc 3.175, loss 12.749 (ep 30.0) | A2 (card EXP-20261130-interaural): as ipd3_sac without SAC. |
@@ -85,6 +85,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| specobjc2_spec_on_spatial | ok | specobj_c2 | unpaired-4s v1 | frz 2.93 |  |  |  |  | Leakage: C2 spectral encoder on the spatial tasks, frozen. |
 | specobjc1_spec_on_spatial | ok | specobj_c1 | unpaired-4s v1 | frz 2.92 | frz 0.139 | frz 2.34 |  |  | Leakage: C1 spectral encoder on the spatial tasks, frozen. |
 | ia_sac_final | ok | ipd3_sac | unpaired-4s v1 | frz 2.45 | frz 0.101 | frz 1.65 | frz 0.72 | frz 0.06 | A1 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
 | ia_nosac_final | ok | ipd3_nosac | unpaired-4s v1 | frz 2.13 | frz 0.110 | frz 1.71 | frz 0.71 | frz 0.05 | A2 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
@@ -338,6 +339,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | mono_probe_2026-11-17 | ok | sac-ssamba baseline_objective_egemaps18:final |  | 38.2 | 30.5 | 58.4 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | mono_probe_2026-11-17 | ok | sac-ssamba amba_seed1:final |  | 34.5 | 30.1 | 58.3 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | mono_probe_2026-11-17 | ok | random init |  | 6.7 | 24.1 | 49.4 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
+| sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
