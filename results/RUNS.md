@@ -79,7 +79,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| ia_sac_final | ok | ipd3_sac | unpaired-4s v1 | frz 2.45 |  |  |  |  | A1 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
+| ia_sac_final | ok | ipd3_sac | unpaired-4s v1 | frz 2.45 |  |  | frz 0.72 |  | A1 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
 | ia_nosac_final | ok | ipd3_nosac | unpaired-4s v1 | frz 2.13 | frz 0.110 | frz 1.71 | frz 0.71 | frz 0.05 | A2 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
 | stage2rand_spec_on_spatial | ok | random init |  | frz 2.92 | frz 0.194 | frz 2.46 |  |  | Leakage floor: random-init spectral encoder with the new front end (specmono10 input stats) on the spatial tasks, frozen. |
 | specmono10_spec_on_spatial | ok | specmono10 | unpaired-4s v1 | frz 2.92 | frz 0.114 | frz 2.38 |  |  | Leakage: specmono10 spectral encoder on the spatial tasks, frozen. |
