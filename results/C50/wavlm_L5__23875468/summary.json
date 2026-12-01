@@ -1,0 +1,32 @@
+{
+  "task": "C50",
+  "experiment": "wavlm_L5",
+  "model": "upstream wavlm\nspec L5",
+  "job_id": "23875468",
+  "status": "done",
+  "date": "2026-12-02T00:24:54+02:00",
+  "collected_at": "2026-12-02T00:24:55+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/C50/wavlm_L5",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.6222749948501587,
+      "mean": 0.6222749948501587,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.5031899213790894,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.6222749948501587,
+          "loss_test": 0.6404265601038933
+        }
+      ]
+    }
+  }
+}
