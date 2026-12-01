@@ -1,0 +1,102 @@
+# Reverse stage 2: a speech-free spatial encoder by training, not by input (PROPOSAL, not launched)
+
+Yotam, 2026-12-01 evening. Status: proposal only. Nothing is implemented or launched.
+
+## Why
+
+There are two ways to get a spatial-only encoder, and so far each fails on one side:
+
+- **ipd16_sac** keeps log|L|. Its reverberation probes are good (T60 0.047, C50 0.39), but it carries speech
+  (SC2 19.4, above Pilot A spectral's 14.8).
+- **Interaural-only input (ipd3, A2)** removes the speech (SC2 5.0), but it also loses most of the reverberation
+  information. Compared with ipd16_nosac, T60 goes 0.051 → 0.110 and C50 0.42 → 0.71.
+
+Reverse stage 2 keeps the ipd16 input and its reverberation cues. During training, a dependence penalty against a
+frozen speech model pushes the speech out of the encoder.
+
+## Method
+
+- **Spatial encoder.** Exactly ipd16_sac (`code/ssamba_spatial_pretrain.py`, input ipd16, MPG + MPC + SAC with signal
+  cues at λ 0.02, unpaired-4s v1, bs 128). Add λ_h · max(CKA, 0):
+  - CKA = debiased linear CKA (unbiased HSIC, `swap_pretrain.SwapPretrain.debiased_cka`, V2's code).
+  - It is computed between the encoder's pooled embedding and a frozen speech model's pooled embedding of the same
+    clip, at batch level.
+  - The encoder embedding is the mean over patch tokens of the **unmasked** pass. This is the pass the SAC branch
+    already runs, so there is no extra forward pass. It is also exactly what the frozen probes read.
+- **Masking.** MPG and MPC each run their own masked forward pass. The HSIC term uses only the unmasked pass, and its
+  target comes from the raw clip, so masking never touches the HSIC target.
+- **Speech model.** WavLM Base+ (cached: `/scratch200/yotams2/hf`, `microsoft/wavlm-base-plus`) on the mid channel
+  (L + R) / 2. The target is the mean over frames of a hidden layer. Layers, from the probe results in
+  `analysis/spectral_diag` (binaural mid, frozen):
+  - **L5:** the best SID layer (49.9, against 23.7 for the last layer).
+  - **L13:** the best SC2 layer (77.1).
+  - **L10:** the best ER layer (63.2).
+  - **Proposal:** penalise CKA to L5 and L13 separately and sum the two terms. The alternative is one target, the mean
+    of layers 5–13. Separate terms keep the speaker part from being diluted by the content layers.
+- **Precompute instead of running WavLM in the loop.** The pretraining clips are fixed (`TarMicSigDataset` returns the
+  stored 4.112-s clip, with no crop or augmentation), so each clip's WavLM embedding never changes.
+  - Compute it once for the train (50,000) and val splits.
+  - Cost: about 1 GPU-h, dominated by tar reads on /scratch200.
+  - Storage: 768 values in fp16 per clip and layer, about 77 MB per layer for the train split, so about 230 MB for
+    L5, L10 and L13.
+  - The dataset must then return the clip index along with the signal, a small change.
+- **HSIC weight.**
+  - **Recommended:** the gradient-share rule already written for S2b. Run 300 steps at λ_h = 0 and log
+    r = |∇CKA| / |∇(10·MPG)| on the encoder over steps 200–300. Set λ_h = 0.5 / median r, so the penalty gets about half
+    the MPG gradient's norm. Code: `stage2_pretrain.grad_share` and `scripts/stage2_s2b_gate.sbatch`, to port.
+  - **Fallback if CKA does not fall:** a 3-point sweep (0.3×, 1×, 3×) at 10 epochs.
+
+## Risk to check first: WavLM embeddings also carry room information
+
+WavLM on reverberant audio encodes reverberation as well; reverberation cost it about 8 SC2 points in spectral_diag.
+Penalising CKA to a WavLM layer could therefore also remove T60/C50 information, which is what this design is meant to
+keep.
+
+**Cheap check before any training:** frozen T60 / DRR / C50 probes on the precomputed WavLM layers (eval only, using
+the same data as the precompute).
+- If a layer predicts T60 or C50 well, use the part of its embedding orthogonal to the room. Regress it on the
+  signal-derived SAC spatial cues, which are unprivileged, and penalise CKA to the residual.
+- Alternatively, choose the layer with the least room information among those with strong speech information.
+
+## Pass rule (draft, to fix before results land)
+
+- **Speech:** SC2 within ~3 points and SID within ~2 points of the random-init ipd16 floor (3.1 / 9.1). Same readout as
+  ipd16_sac (current probe, fp32).
+- **Spatial:** TDOA within ±0.3 of 1.31; T60, DRR, C50 and ABS each no more than ~20 % worse than ipd16_sac
+  (T60 ≤ 0.056, DRR ≤ 1.88, C50 ≤ 0.47, ABS ≤ 0.061). Frozen, lineareval R8, as every spatial row.
+- **Also report:** debiased CKA to each WavLM layer on held-out val clips, before (ipd16_sac, ipd16_nosac) and after;
+  ER; and the 1.5-point rule for any comparison between arms.
+
+## Cost
+
+| Item | GPU-h |
+|---|---|
+| WavLM precompute (+ room check on WavLM layers) | ~1 (+ ~0.5) |
+| 300-step weight-rule run | ~0.6 |
+| 10 ep (3,900 steps at 6–8 s/step, L40S / A100; the HSIC term adds ~nothing) | ~6.5–9 |
+| 30 ep (11,700 steps) | ~20–26, plus preemption overhead |
+| Evals per run: 2 spatial jobs (5–8 h each, nice 100) + speech probes (~0.3) | ~10–16 |
+
+Cheaper alternative: fine-tune ipd16_sac for 10 epochs with the penalty added, instead of training from scratch. This
+asks a different question (can speech be removed after the fact?) but costs about 7 GPU-h.
+
+## What exists and what is new
+
+- **Exists:**
+  - ipd16_sac trainer and launch / eval chain (`ssamba_spatial_pretrain.py`, `scripts/evals/interaural.sh` pattern).
+  - Debiased CKA (`swap_pretrain.SwapPretrain.debiased_cka`).
+  - Gradient-share logging and the λ gate (`stage2_pretrain.grad_share`, `scripts/stage2_s2b_gate.sbatch`).
+  - Speech probes (`pretrain_probe.py --input_repr ipd16`).
+- **New:**
+  - `code/wavlm_pool.py`: precompute per-layer pooled embeddings, indexed like the tar split.
+  - `--hsic-target <npy>[,<npy>]` and `--hsic-lambda` in `ssamba_spatial_pretrain.py`. The dataset returns the index;
+    log `cka_<layer>`.
+  - The weight gate, ported.
+  - A launcher with dry run and config diff against ipd16_sac (only `hsic_*` may differ).
+
+## Related work
+
+- **ReBias** (Bahng et al., ICML 2020): learns de-biased representations by minimising HSIC against a model that is
+  "biased by design". Here, the frozen WavLM plays the biased model and speech is the bias.
+- **Learn2Diss** (Krishna & Ganapathy, 2024): disentangles two speech SSL encoders (frame-level vs utterance-level) by
+  minimising mutual information between them.

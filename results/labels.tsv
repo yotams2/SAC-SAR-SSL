@@ -276,13 +276,16 @@ stage2_s2a	-	cancelled	PARKED 11-30 before training (cancelled while pending). S
 stage2_s2b	-	cancelled	PARKED 11-30 before training (gate never fired). Stage 2 S2b (card EXP-20261130-stage2): S2a + HSIC (debiased CKA, spectral vs frozen spatial pooled embeddings), weight W = 0.5 / median r_hsic of S2a steps 200-300 (stage2_s2a/s2b_weight.json).
 stage2s2a_spec_on_spatial	stage2_s2a	cancelled	Leakage: S2a spectral encoder on the spatial tasks (--upstream stage2spec), frozen.
 stage2s2b_spec_on_spatial	stage2_s2b	cancelled	Leakage: S2b spectral encoder on the spatial tasks (--upstream stage2spec), frozen.
-stage2rand_spec_on_spatial	random init	cancelled	Leakage floor: random-init spectral encoder with the new front end (S2a input stats) on the spatial tasks, frozen.
+stage2rand_spec_on_spatial	random init	ok	Leakage floor: random-init spectral encoder with the new front end (specmono10 input stats) on the spatial tasks, frozen.
 stage2s2a_spec_probe	stage2_s2a	cancelled	S2a spectral encoder on SC2/SID/ER (--input_repr stage2_spec, readout a).
 stage2s2b_spec_probe	stage2_s2b	cancelled	S2b spectral encoder on SC2/SID/ER (--input_repr stage2_spec, readout a).
-stage2rand_spec_probe	random init	cancelled	Random-init spectral encoder, new front end, on SC2/SID/ER (readout a).
+stage2rand_spec_probe	random init	ok	Random-init spectral encoder, new front end (specmono10 input stats), on SC2/SID/ER (readout a).
 ipd3_sac	-	ok	A1 (card EXP-20261130-interaural): interaural-only spatial SSAMBA, input ILD + cos IPD + sin IPD (ipd16 without log|L|), MPG+MPC + SAC lambda 0.02 on the 5 signal cues, unpaired-4s v1, 30 ep, seed 1.
 ipd3_nosac	-	ok	A2 (card EXP-20261130-interaural): as ipd3_sac without SAC.
 ia_sac_final	ipd3_sac	ok	A1 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3).
 ia_nosac_final	ipd3_nosac	ok	A2 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3).
 ipd3_sac_probe	-	ok	A1 (+ random-init interaural-only encoder) on binaural SC2/SID/ER, readout as ipd16_sac (SC2 mean over patches, SID/ER 16 row means concatenated).
 ipd3_nosac_probe	-	ok	A2 on binaural SC2/SID/ER, readout as ipd16_sac.
+specmono10	-	ok	RQ3 (12-01): spectral encoder alone, mono-matching front end (kaldi fbank 25/10 ms, 160-ms columns, 208 tokens, patch masking 122/208), MPG x10 + MPC x1, 10 ep, warm-up + cosine. Compare with pilotA_spec.
+specmono10_spec_on_spatial	-	ok	Leakage: specmono10 spectral encoder on the spatial tasks, frozen.
+specmono10_spec_probe	-	ok	specmono10 spectral encoder on SC2/SID/ER (readout a). Compare with jointA_spec_probe.
