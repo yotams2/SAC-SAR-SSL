@@ -1,0 +1,29 @@
+{
+ "tar": "/scratch200/yotams2/SAC-SAR-SSL/data/MicSig/simu_pretrain.tar",
+ "exp_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/specobj_c2",
+ "objective": "hubert",
+ "labels_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/hubert_labels",
+ "mask_ratio": 0.8,
+ "mask_cols": 13,
+ "dec_depth": 8,
+ "dec_dim": 512,
+ "num_train": 50000,
+ "num_val": null,
+ "bs": 128,
+ "lr": 0.0004,
+ "nepoch": 10,
+ "warmup_frac": 0.05,
+ "min_lr_ratio": 0.01,
+ "grad_clip_median_mult": 3.0,
+ "grad_clip_window": 200,
+ "seed": 1,
+ "ckpt_every": 200,
+ "log_every": 20,
+ "max_steps": null,
+ "num_workers": 5,
+ "snapshot_epochs": [
+  2,
+  5
+ ],
+ "device": "cuda"
+}
