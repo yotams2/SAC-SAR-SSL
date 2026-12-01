@@ -100,8 +100,8 @@ C1 seed 2 (specobj_c1_s2) and C2 seed 2 (specobj_c2_s2, launched 12-02 by Yotam'
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| specobjc1_s2_spec_on_spatial | ok | specobj_c1_s2 | unpaired-4s v1 | frz 2.92 | frz 0.126 |  |  |  | Leakage: C1 seed 2 spectral encoder on the spatial tasks, frozen. |
 | wavlm_L5r | ok | ? |  | frz 2.94 | frz 0.194 | frz 2.15 | frz 1.30 | frz 0.13 | Reverse stage 2 (a) room check: WavLM Base+ L5 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
-| specobjc1_s2_spec_on_spatial | ok | specobj_c1_s2 | unpaired-4s v1 | frz 2.92 |  |  |  |  | Leakage: C1 seed 2 spectral encoder on the spatial tasks, frozen. |
 | wavlm_L13r | ok | ? |  | frz 2.95 | frz 0.180 | frz 2.53 | frz 1.50 | frz 0.10 | Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_randL13 | ok | ? |  | frz 2.93 | frz 0.202 | frz 2.66 | frz 1.58 | frz 0.08 | Reverse stage 2 (a) room check: WavLM Base+ random-init L13 (floor), frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L10r | ok | ? |  | frz 2.94 | frz 0.231 | frz 2.57 | frz 1.52 | frz 0.15 | Reverse stage 2 (a) room check: WavLM Base+ L10 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
