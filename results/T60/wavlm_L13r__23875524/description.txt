@@ -1,0 +1,2 @@
+upstream wavlm
+spec L13:resid=/scratch200/yotams2/SAC-SAR-SSL/exp/wavlm_targets/wavlm_resid.npz

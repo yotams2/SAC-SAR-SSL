@@ -98,13 +98,13 @@ C1 seed 2 (specobj_c1_s2) and C2 seed 2 (specobj_c2_s2, launched 12-02 by Yotam'
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| wavlm_L13r | ok | ? |  | frz 2.95 | frz 0.180 |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L5 | ok | ? |  | frz 2.93 | frz 0.101 | frz 1.54 |  |  | Reverse stage 2 (a) room check: WavLM Base+ pooled layer 5/13 (mid channel), frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L10 | ok | ? |  | frz 2.94 | frz 0.136 | frz 1.86 |  |  | Reverse stage 2 (a) room check: WavLM Base+ pooled layer 10/13, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L10r | ok | ? |  | frz 2.94 | frz 0.231 |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ L10 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_randL5 | ok | ? |  | frz 2.93 | frz 0.195 | frz 2.65 |  |  | Reverse stage 2 (a) room check: WavLM Base+ random-init L5 (floor), frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L13 | ok | ? |  | frz 2.94 | frz 0.113 | frz 1.91 |  |  | Reverse stage 2 (a) room check: WavLM Base+ pooled layer 13/13 (last), frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_randL13 | ok | ? |  | frz 2.93 | frz 0.202 |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ random-init L13 (floor), frozen, on TDOA/T60/DRR/C50/ABS. |
-| wavlm_L13r | ok | ? |  | frz 2.95 |  |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | specobjc2_spec_on_spatial | ok | specobj_c2 | unpaired-4s v1 | frz 2.93 | frz 0.124 | frz 2.53 |  |  | Leakage: C2 spectral encoder on the spatial tasks, frozen. |
 | specobjc1_spec_on_spatial | ok | specobj_c1 | unpaired-4s v1 | frz 2.92 | frz 0.139 | frz 2.34 |  |  | Leakage: C1 spectral encoder on the spatial tasks, frozen. |
 | ia_sac_final | ok | ipd3_sac | unpaired-4s v1 | frz 2.45 | frz 0.101 | frz 1.65 | frz 0.72 | frz 0.06 | A1 final (30 ep): frozen TDOA/T60/DRR/C50/ABS (--ssamba-input ipd3). |
