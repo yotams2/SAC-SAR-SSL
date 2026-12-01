@@ -1,0 +1,11 @@
+[
+    {
+        "task": "TDOA",
+        "trial_idx": 0,
+        "lr_idx": 1,
+        "bs_idx": 0,
+        "loss_test": 13.100479567050934,
+        "metric_test": 2.9174671173095703,
+        "metric_test_std": 2.1421635150909424
+    }
+]

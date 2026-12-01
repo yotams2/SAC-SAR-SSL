@@ -79,6 +79,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| stage2rand_spec_on_spatial | cancelled | random init |  | frz 2.92 |  |  |  |  | Leakage floor: random-init spectral encoder with the new front end (S2a input stats) on the spatial tasks, frozen. |
 | specmono10_spec_on_spatial | ok | specmono10 | unpaired-4s v1 | frz 2.92 | frz 0.114 | frz 2.38 |  |  | UNDESCRIBED |
 | jointcv1bAnoancl01s2_spat | ok | pilotc_v1bA_noanc_l01_s2 | paired v2 | frz 1.27 | frz 0.095 | frz 1.51 |  |  | V1b-A′-noanc seed 2 (post-sprint step 2, scripts/launch_seed2.sh), 10 ep paired v2: spatial encoder alone, frozen. Rerun from scratch 11-29 (resume not bit-exact; Yotam B4), evals nice 100. |
 | jointcv1bAnoancl01s2_concat | ok | pilotc_v1bA_noanc_l01_s2 | paired v2 | frz 1.24 | frz 0.095 | frz 1.55 |  |  | V1b-A′-noanc seed 2 (post-sprint step 2, scripts/launch_seed2.sh): concat (appendix only). Rerun from scratch 11-29 (resume not bit-exact; Yotam B4), evals nice 100. |
