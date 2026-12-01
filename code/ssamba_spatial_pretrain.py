@@ -20,6 +20,16 @@
 	Outputs in --exp-dir: latest.pth, encoder_epoch<N>.pth (--snapshot-epochs), best_encoder.pth (lowest val loss), encoder_final.pth,
 	log.jsonl. Encoder checkpoints hold {'state_dict': spatial-encoder weights with the prefix that
 	ssamba_spatial.load_spatial_state_dict expects, 'meta': input settings + channel statistics}.
+
+	Reverse stage 2 (Yotam 2026-12-01; results/analysis/reverse_stage2): --init-encoder <encoder_*.pth> starts from a
+	pretrained encoder (weights incl. the MPG / MPC heads, and its input statistics; the SAC head is re-initialised and
+	its cue statistics recomputed exactly as at a fresh start). --hsic-targets <dir> --hsic-layers 5,13 [--hsic-resid]
+	--hsic-lambda W adds W * sum_L max(debiased linear CKA(e, t_L), 0), e = the mean over patch tokens of the UNMASKED
+	pass (the SAC branch's h, = the probes' readout), t_L = the precomputed WavLM Base+ pooled layer L of the same clip
+	(code/wavlm_pool.py; rows indexed like the dataset). Masking never touches the CKA term. CKA terms are logged
+	(cka_L<k>) even at W = 0. --hsic-rule-batches N: measure the weight rule on the init model and exit (no training):
+	r = |grad sum CKA| / |grad recon_lambda * MPG| on the encoder over N batches, W = 0.5 / median r; plus the
+	full-val debiased CKA of the init model (hsic_rule.json).
 """
 
 import argparse
@@ -71,6 +81,30 @@ def tar_index(tar_path):
 	return idx
 
 
+class IndexedDataset(torch.utils.data.Dataset):
+	def __init__(self, ds):
+		self.ds = ds
+
+	def __len__(self):
+		return len(self.ds)
+
+	def __getitem__(self, i):
+		return self.ds[i], i
+
+
+class HSICTargets:
+	""" precomputed WavLM pooled layers (wavlm_pool.py) of one split: rows = dataset indices. """
+	def __init__(self, d, split, layers, resid, n):
+		suf = '_resid' if resid else ''
+		self.t = {L: np.load(os.path.join(d, f'wavlm_{split}_L{L}{suf}.npy'), mmap_mode='r') for L in layers}
+		for L, a in self.t.items():
+			assert a.shape[0] >= n and a.shape[1] == 768, (L, a.shape, n)
+
+	def get(self, idx, device):
+		ii = idx.numpy() if torch.is_tensor(idx) else np.asarray(idx)
+		return {L: torch.as_tensor(np.asarray(a[ii]), dtype=torch.float32, device=device) for L, a in self.t.items()}
+
+
 class TarMicSigDataset(torch.utils.data.Dataset):
 	""" FixMicSigDataset (load_anno=False) over one split of the tar: returns the (nsample, nch) float32 signal. """
 	def __init__(self, tar_path, split, dataset_sz=None):
@@ -112,7 +146,7 @@ def stft_reim(stft_mod, sig, eps=1e-6):
 # ---------------------------------------------------------------- model
 class SSAMBASpatialPretrain(nn.Module):
 	def __init__(self, mask_patch, recon_lambda, classif_lambda, sac_lambda, sac_sigma, sac_temp, use_checkpointing=True,
-				 input_mode='ipd'):
+				 input_mode='ipd', hsic_layers=(), hsic_lambda=0.0):
 		super().__init__()
 		# Same module the downstream uses, so the input path is identical; only its encoder and frontend are used.
 		self.ds = ssamba_spatial.SSAMBASpatialDownstream(
@@ -132,13 +166,17 @@ class SSAMBASpatialPretrain(nn.Module):
 		self.sac_lambda, self.sac_sigma, self.sac_temp = sac_lambda, sac_sigma, sac_temp
 		self.feat_sim_proj = nn.Sequential(nn.Linear(D, D), nn.BatchNorm1d(D), nn.ReLU(), nn.Linear(D, 128)) if sac_lambda > 0 else None
 		self.feature_stats = {}
+		self.hsic_layers, self.hsic_lambda = tuple(hsic_layers), hsic_lambda
 		self.normalization_mode, self.factorized_sac = 'z_norm', False  # read by SARSSL._calc_single_feat_sim_loss
 
 	def ipd(self, reim):
 		X, _ = self.ds.stft_frontend(reim)  # (nb, 4 or 3 (ipd3), 256, 256)
 		return X
 
-	def forward(self, reim):
+	def pooled(self, X):
+		return self.encoder._encode_with_mamba(X)[:, 1:].mean(dim=1)
+
+	def forward(self, reim, targets=None):
 		X = (self.ipd(reim) - self.in_mean) / self.in_std
 		out = {}
 		loss = X.new_zeros(())
@@ -148,6 +186,7 @@ class SSAMBASpatialPretrain(nn.Module):
 		if self.classif_lambda > 0:
 			out['acc'], out['mpc'] = self.encoder.mpc(X, mask_patch=self.mask_patch, cluster=True)
 			loss = loss + self.classif_lambda * out['mpc']
+		h = None
 		if self.sac_lambda > 0:
 			import model as at_model
 			h = self.encoder._encode_with_mamba(X)
@@ -157,6 +196,19 @@ class SSAMBASpatialPretrain(nn.Module):
 			out['sac'], _ = at_model.SARSSL._calc_single_feat_sim_loss(
 				self, z_proj, feats, SAC_FEATURES, self.sac_temp, self.sac_sigma, 1e-8, False)
 			loss = loss + self.sac_lambda * out['sac']
+		if self.hsic_layers and targets is not None:
+			from swap_pretrain import SwapPretrain
+			if h is None:
+				h = self.encoder._encode_with_mamba(X)
+			e = h[:, 1:].mean(dim=1).float()
+			tot = X.new_zeros(()).float()
+			for L in self.hsic_layers:
+				c = SwapPretrain.debiased_cka(e, targets[L])
+				out[f'cka_L{L}'] = c
+				tot = tot + c.clamp_min(0)
+			out['cka'] = tot
+			if self.hsic_lambda > 0:
+				loss = loss + self.hsic_lambda * tot
 		out['loss'] = loss
 		return out
 
@@ -211,15 +263,30 @@ def save_atomic(obj, path):
 
 
 @torch.no_grad()
-def evaluate(model, stft_mod, loader, device, seed=1234):
+def full_val_cka(model, stft_mod, loader, device, targets):
+	""" debiased CKA over the whole val split (unmasked pooled embedding vs each target layer), eval mode. """
+	from swap_pretrain import SwapPretrain
+	model.eval()
+	E, I = [], []
+	for sig, idx in loader:
+		_, reim = stft_reim(stft_mod, sig.to(device))
+		X = (model.ipd(reim) - model.in_mean) / model.in_std
+		E.append(model.pooled(X).float()); I.append(idx)
+	E = torch.cat(E); t = targets.get(torch.cat(I), device)
+	model.train()
+	return {f'cka_full_L{L}': float(SwapPretrain.debiased_cka(E, v)) for L, v in t.items()}
+
+
+@torch.no_grad()
+def evaluate(model, stft_mod, loader, device, seed=1234, targets=None):
 	model.eval()
 	rng_state = (torch.get_rng_state(), torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
 				 np.random.get_state(), random.getstate())
 	torch.manual_seed(seed); np.random.seed(seed); random.seed(seed)  # same masks every evaluation
 	tot, n = {}, 0
-	for sig in loader:
+	for sig, idx in loader:
 		_, reim = stft_reim(stft_mod, sig.to(device))
-		out = model(reim)
+		out = model(reim, targets.get(idx, device) if targets is not None else None)
 		for k, v in out.items():
 			tot[k] = tot.get(k, 0.0) + float(v) * sig.shape[0]
 		n += sig.shape[0]
@@ -255,7 +322,16 @@ def main():
 	ap.add_argument('--snapshot-epochs', type=int, nargs='*', default=[2, 5, 10, 20])
 	ap.add_argument('--input', choices=['ipd', 'ipd3'], default='ipd', help='ipd = ipd16 (log|L|, ILD, cos / sin IPD); ipd3 = interaural only (no log|L|), 11-30')
 	ap.add_argument('--device', default='cuda', help='cpu only for code checks')
+	ap.add_argument('--init-encoder', default=None, help='reverse stage 2: start from this encoder_*.pth (weights + input stats)')
+	ap.add_argument('--hsic-targets', default=None, help='dir of wavlm_pool.py outputs')
+	ap.add_argument('--hsic-layers', default='', help='e.g. 5,13')
+	ap.add_argument('--hsic-resid', action='store_true', help='targets = residuals after the SAC cues')
+	ap.add_argument('--hsic-lambda', type=float, default=0.0)
+	ap.add_argument('--hsic-rule-batches', type=int, default=0, help='measure the weight rule on the init model, then exit')
+	ap.add_argument('--warmup-head-steps', type=int, default=0,
+					help='freeze the whole encoder (incl. its MPG / MPC heads) for the first N steps: only new heads (SAC) train')
 	args = ap.parse_args()
+	hsic_layers = [int(x) for x in args.hsic_layers.split(',') if x]
 	os.makedirs(args.exp_dir, exist_ok=True)
 	device = args.device
 	torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
@@ -264,12 +340,17 @@ def main():
 	ds_val = TarMicSigDataset(args.tar, 'preval', args.num_val)
 	print(f'[data] train {len(ds_train)}, val {len(ds_val)}', flush=True)
 	kw = dict(num_workers=args.num_workers, pin_memory=device == 'cuda', persistent_workers=args.num_workers > 0)
-	val_loader = torch.utils.data.DataLoader(ds_val, batch_size=args.bs, shuffle=False, **kw)
+	val_loader = torch.utils.data.DataLoader(IndexedDataset(ds_val), batch_size=args.bs, shuffle=False, **kw)
+	tg_train = tg_val = None
+	if hsic_layers:
+		tg_train = HSICTargets(args.hsic_targets, 'pretrain', hsic_layers, args.hsic_resid, len(ds_train))
+		tg_val = HSICTargets(args.hsic_targets, 'preval', hsic_layers, args.hsic_resid, len(ds_val))
 	steps_per_epoch = len(ds_train) // args.bs
 
 	stft_mod = at_module.STFT(win_len=WIN_LEN, win_shift_ratio=WIN_SHIFT_RATIO, nfft=NFFT).to(device)
 	model = SSAMBASpatialPretrain(args.mask_patch, args.recon_lambda, args.classif_lambda, args.sac_lambda,
-								  args.sac_sigma, args.sac_temp, input_mode=args.input).to(device)
+								  args.sac_sigma, args.sac_temp, input_mode=args.input, hsic_layers=hsic_layers,
+								  hsic_lambda=args.hsic_lambda).to(device)
 	opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
 	sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode='min', factor=0.5, patience=args.lr_patience)
 
@@ -284,8 +365,16 @@ def main():
 	else:
 		stat_loader = torch.utils.data.DataLoader(ds_train, batch_size=args.bs, shuffle=True,
 												  generator=torch.Generator().manual_seed(args.seed), num_workers=args.num_workers)
-		mean, std = input_stats(model, stft_mod, stat_loader, device)
-		model.in_mean.copy_(mean.view_as(model.in_mean)); model.in_std.copy_(std.view_as(model.in_std))
+		if args.init_encoder:
+			ck = torch.load(args.init_encoder, map_location='cpu', weights_only=False)
+			assert ck['meta']['input'] == args.input, (ck['meta']['input'], args.input)
+			sd = {k[len(ssamba_spatial.SPATIAL_PREFIX):]: v for k, v in ck['state_dict'].items() if k.startswith(ssamba_spatial.SPATIAL_PREFIX)}
+			model.encoder.load_state_dict(sd, strict=True)
+			mean, std = torch.tensor(ck['meta']['in_mean']), torch.tensor(ck['meta']['in_std'])
+			print(f'[init] encoder from {args.init_encoder} ({len(sd)} tensors, strict); its input stats', flush=True)
+		else:
+			mean, std = input_stats(model, stft_mod, stat_loader, device)
+		model.in_mean.copy_(mean.view_as(model.in_mean).to(device)); model.in_std.copy_(std.view_as(model.in_std).to(device))
 		print(f'[stats] input channel mean {mean.tolist()} std {std.tolist()}', flush=True)
 		if args.sac_lambda > 0:
 			model.feature_stats = sac_feature_stats(stft_mod, stat_loader, device)
@@ -293,6 +382,28 @@ def main():
 				print(f"[stats] {k} mean {model.feature_stats[k]['mean']:.6f} std {model.feature_stats[k]['std']:.6f}", flush=True)
 	with open(os.path.join(args.exp_dir, 'args.json'), 'w') as f:
 		json.dump(vars(args), f, indent=1)
+	if args.hsic_rule_batches or (hsic_layers and args.max_steps == 0):
+		rule = {'init_encoder': args.init_encoder, 'layers': hsic_layers, 'resid': args.hsic_resid}
+		rule.update(full_val_cka(model, stft_mod, val_loader, device, tg_val))
+		print(f'[hsic] init full-val CKA: {rule}', flush=True)
+		if args.hsic_rule_batches:
+			P = [p for p in model.encoder.parameters() if p.requires_grad]
+			flat = lambda gs: torch.cat([(g if g is not None else torch.zeros_like(p)).flatten() for g, p in zip(gs, P)])
+			rl = torch.utils.data.DataLoader(torch.utils.data.Subset(IndexedDataset(ds_train), range(args.hsic_rule_batches * args.bs)),
+											 batch_size=args.bs, shuffle=False, num_workers=args.num_workers)
+			model.train(); rs = []
+			for sig, idx in rl:
+				_, reim = stft_reim(stft_mod, sig.to(device))
+				out = model(reim, tg_train.get(idx, device))
+				gc = flat(torch.autograd.grad(out['cka'], P, retain_graph=True, allow_unused=True))
+				gm = flat(torch.autograd.grad(model.recon_lambda * out['mpg'], P, allow_unused=True))
+				rs.append(float(gc.norm() / gm.norm().clamp_min(1e-12)))
+				print(f'[hsic] r = {rs[-1]:.4g} (cka {float(out["cka"]):.4f})', flush=True)
+			rule.update({'r': rs, 'r_median': float(np.median(rs)), 'lambda': 0.5 / float(np.median(rs))})
+		with open(os.path.join(args.exp_dir, 'hsic_rule.json'), 'w') as f:
+			json.dump(rule, f, indent=1)
+		print(f'[hsic] rule: {rule}', flush=True)
+		return
 
 	def save_latest():
 		save_atomic({'model': model.state_dict(), 'opt': opt.state_dict(), 'sched': sched.state_dict(),
@@ -304,17 +415,28 @@ def main():
 	if args.max_steps:
 		total_steps = min(total_steps, args.max_steps)
 	model.train()
+	enc_trainable = [p for p in model.encoder.parameters() if p.requires_grad]
+	frozen = None
+
+	def set_warmup(on):
+		nonlocal frozen
+		if on != frozen:
+			for p in enc_trainable:
+				p.requires_grad = not on
+			frozen = on
+			print(f'[warmup] step {step}: encoder {"FROZEN (head-only warm-up)" if on else "trainable"}', flush=True)
 	t0, acc = time.time(), {}
 	while step < total_steps:
 		epoch, start_b = step // steps_per_epoch, step % steps_per_epoch
 		# epoch order fixed by (seed, epoch), so a resume continues the same permutation
 		perm = torch.randperm(len(ds_train), generator=torch.Generator().manual_seed(args.seed * 1000 + epoch))
 		idx = perm[start_b * args.bs: steps_per_epoch * args.bs].tolist()
-		loader = torch.utils.data.DataLoader(torch.utils.data.Subset(ds_train, idx), batch_size=args.bs, shuffle=False,
+		loader = torch.utils.data.DataLoader(torch.utils.data.Subset(IndexedDataset(ds_train), idx), batch_size=args.bs, shuffle=False,
 											 drop_last=True, num_workers=args.num_workers, pin_memory=device == 'cuda')
-		for sig in loader:
+		for sig, bidx in loader:
+			set_warmup(step < args.warmup_head_steps)
 			_, reim = stft_reim(stft_mod, sig.to(device, non_blocking=True))
-			out = model(reim)
+			out = model(reim, tg_train.get(bidx, device) if tg_train is not None else None)
 			if not torch.isfinite(out['loss']):
 				raise RuntimeError(f'non-finite loss at step {step}: { {k: float(v) for k, v in out.items()} }')
 			opt.zero_grad(set_to_none=True)
@@ -329,7 +451,9 @@ def main():
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()
 				acc, t0 = {}, time.time()
 			if step % steps_per_epoch == 0 or step == total_steps:
-				val = evaluate(model, stft_mod, val_loader, device)
+				val = evaluate(model, stft_mod, val_loader, device, targets=tg_val)
+				if tg_val is not None:
+					val.update(full_val_cka(model, stft_mod, val_loader, device, tg_val))
 				ep = step // steps_per_epoch
 				rec = {'step': step, 'epoch': step / steps_per_epoch, 'val': val}
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()

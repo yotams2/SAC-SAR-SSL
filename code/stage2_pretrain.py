@@ -46,6 +46,9 @@
 	Outputs in --exp-dir: latest.pth, log.jsonl, args.json, grad_norm.txt, spec_encoder_{epochN,best,final}.pth
 		({'state_dict': AMBAModel weights, 'meta': front-end settings + stats}), stage2_{best,final}.pth (spectral encoder
 		+ decoder; the spatial encoder by path + sha256).
+	--spec-only (Yotam 2026-12-01, RQ3): the spectral encoder ALONE with its own SSAMBA objective (MPG + MPC, use
+		--own-scale 1 for Pilot A's 10 x MPG + 1 x MPC); no spatial encoder, no decoder, no CKA. = Pilot A spectral
+		(joint_pretrain.py --streams spec) with the mono-matching front end and SSAMBA's patch masking.
 """
 import argparse
 import collections
@@ -148,12 +151,19 @@ def sd_sha256(sd):
 
 class Stage2(nn.Module):
 	def __init__(self, spat_ckpt, spat_mask_cols, dec_loss_cols, spec_mask_patch, recon_lambda, classif_lambda,
-				 dec_lambda, own_scale, hsic_lambda, use_checkpointing=True):
+				 dec_lambda, own_scale, hsic_lambda, use_checkpointing=True, spec_only=False):
 		super().__init__()
+		self.spec_only = spec_only
+		assert not (spec_only and own_scale <= 0), 'spec-only needs the own objective (--own-scale > 0)'
 		self.spat_mask_cols, self.dec_loss_cols, self.spec_mask_patch = spat_mask_cols, dec_loss_cols, spec_mask_patch
 		self.recon_lambda, self.classif_lambda = recon_lambda, classif_lambda
 		self.dec_lambda, self.own_scale, self.hsic_lambda = dec_lambda, own_scale, hsic_lambda
 		# frozen spatial encoder: the downstream wrapper loads it strictly with its channel statistics
+		if not spec_only:
+			self._build_spat(spat_ckpt)
+		self._build_spec(use_checkpointing)
+
+	def _build_spat(self, spat_ckpt):
 		ds = ssamba_spatial.SSAMBASpatialDownstream(ckpt_path=spat_ckpt, frozen=True, fill='none', input_mode='ipd',
 													patch='16x16', n_stft_frames=NT, clip_seconds=T_SEC, use_checkpointing=False)
 		assert ds.meta is not None and ds.n_frames == NT
@@ -162,7 +172,10 @@ class Stage2(nn.Module):
 		self.__dict__['spat'] = jp.Stream(ds.encoder, 4, SPAT_ROWS)  # not a submodule: the encoder is saved once (spat_wrap)
 		for p in self.spat_wrap.parameters():
 			p.requires_grad = False
-		# spectral encoder
+		self.P = 16 * 16
+		self.decoder = AlignedDecoder(out_dim=4 * self.P)
+
+	def _build_spec(self, use_checkpointing):
 		if ssamba_spatial.SAC_SSAMBA_SRC not in sys.path:
 			sys.path.append(ssamba_spatial.SAC_SSAMBA_SRC)
 		from models.both_models import AMBAModel
@@ -173,12 +186,11 @@ class Stage2(nn.Module):
 		assert self.spec.num_patches == SPEC_ROWS * SPEC_COLS, self.spec.num_patches
 		self.register_buffer('spec_mean', torch.zeros(1))
 		self.register_buffer('spec_std', torch.ones(1))
-		self.P = 16 * 16
-		self.decoder = AlignedDecoder(out_dim=4 * self.P)
 
 	def train(self, mode=True):
 		super().train(mode)
-		self.spat_wrap.eval()  # frozen: always eval mode
+		if not self.spec_only:
+			self.spat_wrap.eval()  # frozen: always eval mode
 		return self
 
 	def trainable(self):
@@ -236,6 +248,10 @@ class Stage2(nn.Module):
 			out['spec_acc'], out['spec_mpc'] = self.spec.mpc(Xs, mask_patch=self.spec_mask_patch, cluster=True)
 			terms['mpg'] = self.own_scale * self.recon_lambda * out['spec_mpg']
 			terms['mpc'] = self.own_scale * self.classif_lambda * out['spec_mpc']
+		if self.spec_only:
+			out['loss'] = sum(terms.values())
+			self._terms = terms
+			return out
 		h_spec = self.spec._encode_with_mamba(Xs)[:, 1:]  # unmasked, with gradient
 		# frozen spatial: masked columns for the decoder, unmasked for the pooled embedding
 		Xa, w = self.spat_input(sig, stft_mod)
@@ -326,7 +342,8 @@ def spec_checkpoint(model, args):
 			'window': 'hanning', 'fbank': 'torchaudio kaldi.fbank htk_compat, use_energy False, dither 0, DC removed',
 			'channel': 'mid (L + R) / 2 of the raw clip', 'pad': 'zero frames before normalising (mono SSAMBA)',
 			'norm': '(x - in_mean) / (2 in_std)', 'n_frames': SPEC_T, 'patch': '16x16', 'fs': FS,
-			'in_mean': float(model.spec_mean), 'in_std': float(model.spec_std), 'trained_with': 'stage2', 'args': vars(args)}
+			'in_mean': float(model.spec_mean), 'in_std': float(model.spec_std),
+			'trained_with': 'stage2_spec_only' if model.spec_only else 'stage2', 'args': vars(args)}
 	return {'state_dict': {k: v.detach().cpu() for k, v in model.spec.state_dict().items()}, 'meta': meta}
 
 
@@ -334,7 +351,8 @@ def main():
 	ap = argparse.ArgumentParser()
 	ap.add_argument('--tar', required=True, help='unpaired-4s v1: simu_pretrain.tar (pretrain / preval splits)')
 	ap.add_argument('--exp-dir', required=True)
-	ap.add_argument('--spat-ckpt', required=True, help='frozen stage-1 spatial encoder (ipd16_sac encoder_final.pth)')
+	ap.add_argument('--spat-ckpt', default=None, help='frozen stage-1 spatial encoder (ipd16_sac encoder_final.pth); required unless --spec-only')
+	ap.add_argument('--spec-only', action='store_true', help='spectral encoder alone, own MPG + MPC only (RQ3, 12-01)')
 	ap.add_argument('--num-train', type=int, default=50000, help='as stage 1')
 	ap.add_argument('--num-val', type=int, default=None)
 	ap.add_argument('--spat-mask-cols', type=int, default=7, help='masked spatial time columns of 16 (0 = unmasked)')
@@ -363,6 +381,10 @@ def main():
 	ap.add_argument('--snapshot-epochs', type=int, nargs='*', default=[2, 5])
 	ap.add_argument('--device', default='cuda')
 	args = ap.parse_args()
+	if not args.spec_only and not args.spat_ckpt:
+		ap.error('--spat-ckpt is required unless --spec-only')
+	if args.spec_only:
+		args.spat_ckpt = None
 	os.makedirs(args.exp_dir, exist_ok=True)
 	device = args.device
 	torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
@@ -376,15 +398,20 @@ def main():
 
 	stft_mod = at_module.STFT(win_len=WIN_LEN, win_shift_ratio=WIN_SHIFT_RATIO, nfft=NFFT).to(device)
 	model = Stage2(args.spat_ckpt, args.spat_mask_cols, args.dec_loss_cols, args.spec_mask_patch, args.recon_lambda,
-				   args.classif_lambda, args.dec_lambda, args.own_scale, args.hsic_lambda).to(device)
-	spat_ref = {k: v.detach().cpu().clone() for k, v in model.spat_wrap.state_dict().items()}
-	spat_sha = sd_sha256(spat_ref)
+				   args.classif_lambda, args.dec_lambda, args.own_scale, args.hsic_lambda, spec_only=args.spec_only).to(device)
 	n_par = {'spec': sum(p.numel() for p in model.spec.parameters()) / 1e6,
-			 'decoder': sum(p.numel() for p in model.decoder.parameters()) / 1e6,
-			 'spat_frozen': sum(p.numel() for p in model.spat_wrap.parameters()) / 1e6,
 			 'trainable': sum(p.numel() for p in model.trainable()) / 1e6}
-	assert not any(p.requires_grad for p in model.spat_wrap.parameters())
-	print(f'[model] spatial (frozen) {args.spat_ckpt} sha256 {spat_sha[:16]}; spectral grid {SPEC_ROWS}x{SPEC_COLS} '
+	if args.spec_only:
+		spat_ref, spat_sha = {}, None
+		args.grad_share_every, args.grad_share_window = 0, [-1, -1]  # grad shares need the dec / CKA terms
+		print('[model] SPEC-ONLY: no spatial encoder, no decoder, no CKA; own objective only', flush=True)
+	else:
+		spat_ref = {k: v.detach().cpu().clone() for k, v in model.spat_wrap.state_dict().items()}
+		spat_sha = sd_sha256(spat_ref)
+		n_par.update({'decoder': sum(p.numel() for p in model.decoder.parameters()) / 1e6,
+					  'spat_frozen': sum(p.numel() for p in model.spat_wrap.parameters()) / 1e6})
+		assert not any(p.requires_grad for p in model.spat_wrap.parameters())
+	print(f'[model] spatial (frozen) {args.spat_ckpt} sha256 {(spat_sha or "-")[:16]}; spectral grid {SPEC_ROWS}x{SPEC_COLS} '
 		  f'({FB_FRAMES} real frames -> {SPEC_T}), mask {args.spec_mask_patch}; spatial mask {args.spat_mask_cols}/16 '
 		  f'columns, dec loss on {args.dec_loss_cols}; dec x{args.dec_lambda}, own x{args.own_scale} (MPG {args.recon_lambda}, '
 		  f'MPC {args.classif_lambda}), HSIC x{args.hsic_lambda}; params (M) { {k: round(v, 1) for k, v in n_par.items()} }',
@@ -414,7 +441,8 @@ def main():
 		if st.get('cuda_rng') is not None and torch.cuda.is_available():
 			torch.cuda.set_rng_state_all(st['cuda_rng'])
 		gn_window.extend(st.get('gn_window', []))
-		assert sd_sha256(model.spat_wrap.state_dict()) == spat_sha
+		if not args.spec_only:
+			assert sd_sha256(model.spat_wrap.state_dict()) == spat_sha
 		print(f'[resume] step {step} = epoch {step // steps_per_epoch}', flush=True)
 	else:
 		stat_loader = torch.utils.data.DataLoader(ds_train, batch_size=args.bs, shuffle=True,
@@ -434,13 +462,15 @@ def main():
 
 	def save_encoder(tag):
 		save_atomic(spec_checkpoint(model, args), os.path.join(args.exp_dir, f'spec_encoder_{tag}.pth'))
-		if tag in ('best', 'final'):
+		if tag in ('best', 'final') and not args.spec_only:
 			save_atomic({'spec': model.spec.state_dict(), 'decoder': model.decoder.state_dict(),
 						 'spec_mean': float(model.spec_mean), 'spec_std': float(model.spec_std),
 						 'spat_ckpt': args.spat_ckpt, 'spat_sha256': spat_sha, 'args': vars(args)},
 						os.path.join(args.exp_dir, f'stage2_{tag}.pth'))
 
 	def check_frozen(where):
+		if args.spec_only:
+			return
 		now = model.spat_wrap.state_dict()
 		same = all(torch.equal(now[k].detach().cpu(), spat_ref[k]) for k in spat_ref)
 		nograd = all(p.grad is None for p in model.spat_wrap.parameters())

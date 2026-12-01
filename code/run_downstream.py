@@ -60,7 +60,11 @@ if args.upstream == 'stage2spec':
 	os.makedirs(dirs['log_pretrain'], exist_ok=True)
 	with open(os.path.join(dirs['log_pretrain'], 'description.txt'), 'w') as f:
 		f.write(f'upstream stage2spec\nckpt {args.joint_ckpt}\n')
-if args.upstream in ['ssamba_spatial', 'gramt', 'joint', 'stage2spec']:
+if args.upstream == 'wavlm':
+	os.makedirs(dirs['log_pretrain'], exist_ok=True)
+	with open(os.path.join(dirs['log_pretrain'], 'description.txt'), 'w') as f:
+		f.write(f'upstream wavlm\nspec {args.joint_ckpt}\n')
+if args.upstream in ['ssamba_spatial', 'gramt', 'joint', 'stage2spec', 'wavlm']:
 	pass
 elif os.path.exists(config_path):
     try:
@@ -167,6 +171,12 @@ elif args.upstream == 'stage2spec':
 	net = stage2_spatial.Stage2SpecDownstream(args.joint_ckpt, dlabel=dlabel)
 	layer_keys = ['encoder', 'mlp_head']
 	LearnerClass = ssamba_spatial.WaveLearner  # raw waveform in; the wrapper makes its own kaldi log-mel
+	flops_input_shape = (1, int(T*fs), nmic)
+elif args.upstream == 'wavlm':
+	import wavlm_spatial, ssamba_spatial
+	net = wavlm_spatial.WavLMSpatialDownstream(args.joint_ckpt, dlabel=dlabel)
+	layer_keys = ['encoder', 'mlp_head']
+	LearnerClass = ssamba_spatial.WaveLearner  # raw waveform in; the wrapper takes the mid channel itself
 	flops_input_shape = (1, int(T*fs), nmic)
 elif args.upstream == 'gramt':
 	import gramt_spatial, ssamba_spatial
