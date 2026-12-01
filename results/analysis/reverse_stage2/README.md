@@ -1,6 +1,28 @@
-# Reverse stage 2: a speech-free spatial encoder by training, not by input (PROPOSAL, not launched)
+# Reverse stage 2: a speech-free spatial encoder by training, not by input
 
-Yotam, 2026-12-01 evening. Status: proposal only. Nothing is implemented or launched.
+Yotam, 2026-12-01. **Status: approved 12-01 23:15 with changes (see "Approved plan"); step (a) running.**
+
+## Approved plan (Yotam 2026-12-01 23:15)
+
+- **(a) Eval only, now.** Precompute WavLM Base+ pooled L5 / L10 / L13 (mid channel) for train + val
+  (`code/wavlm_pool.py`, job 23875467), then the room check: frozen TDOA / T60 / DRR / C50 / ABS on each layer, on each
+  layer's residual after the 5 SAC cues, and on random-init WavLM L5 / L13 as the floor
+  (`run_downstream --upstream wavlm`, `code/wavlm_spatial.py`, `scripts/evals/wavlm_roomcheck.sh`).
+  If a layer carries room information (clearly better than random init on T60 or C50), only its residual is penalised;
+  report how much room information the residual keeps.
+- **(b) First training run: the fine-tune variant.** Start from ipd16_sac's encoder_final, 10 epochs, ipd16_sac's
+  recipe + λ_h · Σ max(CKA, 0) to L5 and L13 (or their residuals), λ_h from the gradient-share rule measured on the
+  init model (`scripts/rs2_dryrun.sbatch`, `scripts/launch_rs2.sh`). Launched as soon as (a) is clean and the config diff
+  shows only `init_encoder`, `hsic_*` and `nepoch`. Go / no-go rule pre-registered in RUNS.md Decisions (2026-12-01).
+- **(c)** Only if (b) works: propose the 30-epoch from-scratch run for the thesis.
+- **(d) Scope of linear CKA.** Debiased linear CKA only penalises *linearly* readable dependence on the WavLM
+  embedding. That matches our linear probes, but nonlinearly encoded speech can survive. If SC2 stays above the floor
+  after (b), the next step is an RBF-kernel HSIC (median-heuristic bandwidth) on the same embeddings.
+
+Note on the fine-tune init: ipd16_sac's latest.pth was pruned, so only encoder_final.pth exists. It holds the whole
+AMBAModel (encoder + MPG / MPC heads) and the input statistics. The SAC projection head is re-initialised, and its cue
+statistics are recomputed exactly as at a fresh start (same seed and batches). ipd16_sac's lr stayed at 4e-4 for all
+30 epochs (the plateau scheduler never fired), so fine-tuning at 4e-4 continues the same recipe.
 
 ## Why
 
