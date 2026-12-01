@@ -85,6 +85,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| wavlm_L13r | ok | ? |  | frz 2.95 |  |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L10r | ok | ? |  | frz 2.94 |  |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ L10 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_randL5 | ok | ? |  | frz 2.93 | frz 0.195 |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ random-init L5 (floor), frozen, on TDOA/T60/DRR/C50/ABS. |
 | specobjc2_spec_on_spatial | ok | specobj_c2 | unpaired-4s v1 | frz 2.93 | frz 0.124 | frz 2.53 |  |  | Leakage: C2 spectral encoder on the spatial tasks, frozen. |
