@@ -289,3 +289,9 @@ ipd3_nosac_probe	-	ok	A2 on binaural SC2/SID/ER, readout as ipd16_sac.
 specmono10	-	ok	RQ3 (12-01): spectral encoder alone, mono-matching front end (kaldi fbank 25/10 ms, 160-ms columns, 208 tokens, patch masking 122/208), MPG x10 + MPC x1, 10 ep, warm-up + cosine. Compare with pilotA_spec.
 specmono10_spec_on_spatial	-	ok	Leakage: specmono10 spectral encoder on the spatial tasks, frozen.
 specmono10_spec_probe	-	ok	specmono10 spectral encoder on SC2/SID/ER (readout a). Compare with jointA_spec_probe.
+specobj_c1	-	ok	RQ3 C1 (12-01): spectral encoder, specmono10 recipe, MAE-style objective (mask 0.8, visible-only encoder, 8 x 512 decoder, norm-pix MSE). Compare with specmono10.
+specobj_c2	-	ok	RQ3 C2 (12-01): spectral encoder, specmono10 recipe, HuBERT iteration 1 (k-means 100 on MFCC frames; 13/26 columns masked; 16 frame IDs per masked patch). Compare with specmono10.
+specobjc1_spec_on_spatial	-	ok	Leakage: C1 spectral encoder on the spatial tasks, frozen.
+specobjc1_spec_probe	-	ok	C1 spectral encoder on SC2/SID/ER (readout a).
+specobjc2_spec_on_spatial	-	ok	Leakage: C2 spectral encoder on the spatial tasks, frozen.
+specobjc2_spec_probe	-	ok	C2 spectral encoder on SC2/SID/ER (readout a).
