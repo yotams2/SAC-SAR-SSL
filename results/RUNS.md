@@ -100,10 +100,10 @@ C1 seed 2 (specobj_c1_s2) and C2 seed 2 (specobj_c2_s2, launched 12-02 by Yotam'
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| wavlm_L13r | ok | ? |  | frz 2.95 | frz 0.180 | frz 2.53 | frz 1.50 |  | Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L10r | ok | ? |  | frz 2.94 | frz 0.231 | frz 2.57 | frz 1.52 | frz 0.15 | Reverse stage 2 (a) room check: WavLM Base+ L10 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_randL13 | ok | ? |  | frz 2.93 | frz 0.202 | frz 2.66 | frz 1.58 |  | Reverse stage 2 (a) room check: WavLM Base+ random-init L13 (floor), frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L5r | ok | ? |  | frz 2.94 | frz 0.194 |  |  |  | Reverse stage 2 (a) room check: WavLM Base+ L5 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
-| wavlm_L13r | ok | ? |  | frz 2.95 | frz 0.180 | frz 2.53 |  |  | Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L5 | ok | ? |  | frz 2.93 | frz 0.101 | frz 1.54 | frz 0.62 | frz 0.10 | Reverse stage 2 (a) room check: WavLM Base+ pooled layer 5/13 (mid channel), frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L10 | ok | ? |  | frz 2.94 | frz 0.136 | frz 1.86 | frz 0.69 | frz 0.09 | Reverse stage 2 (a) room check: WavLM Base+ pooled layer 10/13, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_randL5 | ok | ? |  | frz 2.93 | frz 0.195 | frz 2.65 | frz 1.57 | frz 0.08 | Reverse stage 2 (a) room check: WavLM Base+ random-init L5 (floor), frozen, on TDOA/T60/DRR/C50/ABS. |
