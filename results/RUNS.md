@@ -353,6 +353,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | spec_attn_probe_baselines | ok | pilotA_spec | unpaired-4s v1 |  |  |  | UNDESCRIBED |
 | specmono10_spec_probe | ok | specmono10 | unpaired-4s v1 | 18.8 | 29.0 | 54.5 | specmono10 spectral encoder on SC2/SID/ER (readout a). Compare with jointA_spec_probe. |
 | specobj_c1_attn_probe | ok | specobj_c1 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
+| specobj_c2_attn_probe | ok | specobj_c2 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
 | specobjc1_spec_probe | ok | specobj_c1 | unpaired-4s v1 | 22.1 | 44.0 | 53.8 | C1 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2_spec_probe | ok | specobj_c2 | unpaired-4s v1 | 28.8 | 38.6 | 52.4 | C2 spectral encoder on SC2/SID/ER (readout a). |
 | spectral_diag_a | ok | pilotc_v1bA_noanc_l01 | paired v2 | 24.7 | 45.1 | 54.7 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
