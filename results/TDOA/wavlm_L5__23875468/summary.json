@@ -1,0 +1,32 @@
+{
+  "task": "TDOA",
+  "experiment": "wavlm_L5",
+  "model": "upstream wavlm\nspec L5",
+  "job_id": "23875468",
+  "status": "done",
+  "date": "2026-12-01T23:36:28+02:00",
+  "collected_at": "2026-12-01T23:36:29+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/TDOA/wavlm_L5",
+  "metrics": {
+    "lineareval": {
+      "lowest": 2.9295098781585693,
+      "mean": 2.9295098781585693,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 2.152076482772827,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 2.9295098781585693,
+          "loss_test": 13.213466611862183
+        }
+      ]
+    }
+  }
+}
