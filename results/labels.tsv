@@ -309,3 +309,6 @@ wavlm_randL13	-	ok	Reverse stage 2 (a) room check: WavLM Base+ random-init L13 (
 specobj_c1_attn_probe	-	ok	C1: asis + one-query attention probe (numbers in the RQ3 table, Decisions).
 specobj_c2_attn_probe	-	ok	C2: asis + one-query attention probe (numbers in the RQ3 table, Decisions).
 spec_attn_probe_baselines	-	ok	specmono10 / random init / Pilot A: asis + one-query attention probe (numbers in the RQ3 table, Decisions).
+specobj_c2_s2	-	ok	RQ3 C2 seed 2 (12-02, Yotam): as specobj_c2, only the seed differs.
+specobjc2_s2_spec_on_spatial	-	ok	Leakage: C2 seed 2 spectral encoder on the spatial tasks, frozen.
+specobjc2_s2_spec_probe	-	ok	C2 seed 2 spectral encoder on SC2/SID/ER (readout a).
