@@ -68,10 +68,7 @@ class WavLMSpatialDownstream(nn.Module):
 		self.encoder = load_wavlm(self.random_init)
 		for p in self.encoder.parameters():
 			p.requires_grad = False
-		self.B = None
-		if resid:
-			z = np.load(resid)
-			self.register_buffer('B', torch.as_tensor(z[f'B_L{self.layer}']).float())  # (6, 768)
+		self.register_buffer('B', torch.as_tensor(np.load(resid)[f'B_L{self.layer}']).float() if resid else None)  # (6, 768)
 		D = self.encoder.config.hidden_size
 		self.mlp_head = nn.Sequential(nn.LayerNorm(D), nn.Linear(D, dlabel))
 		print(f'[wavlm] {spec}: layer {self.layer} of 13, random {self.random_init}, residual {resid}', flush=True)
