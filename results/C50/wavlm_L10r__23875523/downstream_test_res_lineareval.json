@@ -1,0 +1,11 @@
+[
+    {
+        "task": "C50",
+        "trial_idx": 0,
+        "lr_idx": 1,
+        "bs_idx": 0,
+        "loss_test": 3.7774037514925003,
+        "metric_test": 1.515802025794983,
+        "metric_test_std": 1.2164493799209595
+    }
+]
