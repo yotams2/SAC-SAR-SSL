@@ -2,11 +2,11 @@
 #SBATCH --job-name=rs2_dry
 #SBATCH --account=public-users_v2
 #SBATCH --partition=gpu-general-pool
-#SBATCH --exclude=compute-0-[18,53,58,291,300,376,419,420]
+#SBATCH --exclude=compute-0-[18,53,58,282,291,300,376,419,420]
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=6
 #SBATCH --mem=48G
-#SBATCH --time=01:30:00
+#SBATCH --time=02:30:00
 #SBATCH --open-mode=append
 #SBATCH --output=/scratch200/yotams2/logs/%x_%j.out
 # Reverse stage 2 (b) dry run (2026-12-01). VARIANT=<name> HSIC=("--hsic-layers 5,13 [--hsic-resid]") via env:
