@@ -104,7 +104,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobj_c2it2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 1.825, frame_acc 0.462, loss 1.825 (ep 10.0) | RQ3 C2-it2 (12-02, Yotam): HuBERT iteration 2, k-means 500 on C2 s1 layer-12 column features (160 ms labels), otherwise as specobj_c2, from scratch, seed 1. |
 | specobj_c3a | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | same_clip_mass 0.070, same_clip_mass_p90 0.268, sac 6.556, eff_nb 30.000, sigma 9.940, loss 6.556 (ep 10.0) | RQ3 C3 v2 (12-02, Yotam rule: (a) chosen, same-clip mass 5.6 % <= 50 %): soft HuBERT with SAC perplexity-30 targets on globally standardised it1 MFCC (39 dims), 8 masked frames / clip, tau 0.3, masking as specobj_c2, seed 1. |
 | specobj_c4 | joint | ok, running | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 3.034, frame_acc 0.237, loss 3.442, clip_sac 4.658, clip_eff_nb 100.475 (ep 6.0) | DIAGNOSTIC (12-02 10:20: near-uniform clip targets; control for C4p, no COEXIST verdict). RQ3 C4 (12-02, Yotam): C2 it1 + lambda_c x clip-level SAC on eGeMAPS-18 (unmasked pass, mean pool, factorised CWCL, tau 0.12, offline group medians), lambda_c by gradient share 0.5, seed 1. |
-| specobj_c4p | joint | ok, running | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 3.430, frame_acc 0.177, loss 3.791, clip_sac 3.580, clip_eff_nb 10.000, clip_eff_Prosody 10.000, clip_eff_Vocal_Tract 10.000, clip_eff_Timbre 10.000, clip_eff_Voice_Quality 10.000, clip_eff_Scene 10.000 (ep 2.0) | RQ3 C4p (12-02 10:20, Yotam): as specobj_c4 but per-group SAC perplexity-10 clip targets and lambda_c recomputed by the gradient-share rule; carries the COEXIST / CONFLICT verdict. |
+| specobj_c4p | joint | ok, running | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 3.212, frame_acc 0.208, loss 3.564, clip_sac 3.499, clip_eff_nb 10.000, clip_eff_Prosody 10.000, clip_eff_Vocal_Tract 10.000, clip_eff_Timbre 10.000, clip_eff_Voice_Quality 10.000, clip_eff_Scene 10.000 (ep 3.0) | RQ3 C4p (12-02 10:20, Yotam): as specobj_c4 but per-group SAC perplexity-10 clip targets and lambda_c recomputed by the gradient-share rule; carries the COEXIST / CONFLICT verdict. |
 | ipd16_nosac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.605, mpc 1.534, loss 9.484 (ep 30.0) | SSAMBA spatial encoder on ipd16 (logL, ILD, cos/sin IPD), MPG+MPC only, 30 ep. The no-SAC arm. |
 | ipd16_sac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.600, mpc 1.553, sac 4.155, loss 9.588 (ep 30.0) | Same as ipd16_nosac + in-batch CWCL SAC (lambda 0.02, spatial cues). The SAC arm. |
 | ipd3_nosac | ssamba | ok | unpaired-4s v1 | input=ipd3, nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.957, acc 0.137, mpc 3.175, loss 12.749 (ep 30.0) | A2 (card EXP-20261130-interaural): as ipd3_sac without SAC. |
@@ -118,8 +118,8 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| specobjc3a_spec_on_spatial | ok | specobj_c3a | unpaired-4s v1 | frz 2.92 | frz 0.116 |  |  |  | Leakage: C3 (a) spectral encoder on the spatial tasks, frozen. |
 | rs2ft_raw_ep1 | ok | rs2ft_raw | unpaired-4s v1 | frz 1.10 |  |  |  |  | UNDESCRIBED |
-| specobjc3a_spec_on_spatial | ok | specobj_c3a | unpaired-4s v1 | frz 2.92 |  |  |  |  | Leakage: C3 (a) spectral encoder on the spatial tasks, frozen. |
 | specobjc2it2_spec_on_spatial | ok | specobj_c2it2 | unpaired-4s v1 | frz 2.92 | frz 0.136 | frz 2.44 |  |  | Leakage: C2-it2 spectral encoder on the spatial tasks, frozen. |
 | wavlm_L13z | ok | ? |  |  | frz 0.113 |  | frz 0.70 |  | Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13). |
 | wavlm_L5m | ok | ? |  |  | frz 0.161 |  | frz 0.73 |  | Reverse stage 2 (a) check: WavLM L5 minus its training-set mean only (no cue term), T60/C50: does mean-removal + the LayerNorm head explain the residual floor? |
@@ -390,6 +390,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | mono_probe_2026-11-17 | ok | sac-ssamba amba_seed1:final |  | 34.5 | 30.1 | 58.3 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | mono_probe_2026-11-17 | ok | random init |  | 6.7 | 24.1 | 49.4 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | rs2ft_raw_ep12_probe_2026-12-02 | ok | rs2ft_raw | unpaired-4s v1 | 16.9 | 5.2 | 50.1 | UNDESCRIBED |
+| rs2ft_raw_ep12_probe_2026-12-02 | ok | rs2ft_raw | unpaired-4s v1 | 18.8 | 9.0 | 50.2 | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
 | sac_probe_mismatch | ok | ? |  |  |  |  | UNDESCRIBED |
@@ -403,11 +404,13 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobj_c2_attn_probe | ok | specobj_c2 | unpaired-4s v1 |  |  |  | C2: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
 | specobj_c2_s2_attn_probe | ok | specobj_c2_s2 | unpaired-4s v1 |  |  |  | C2 seed 2: asis + one-query attention probe (SC2/SID/ER attn1 33.0 / 31.4 / 53.5). |
 | specobj_c2it2_attn_probe | ok | specobj_c2it2 | unpaired-4s v1 |  |  |  | C2-it2: asis + one-query attention probe (SC2 / SID / ER attn1 26.9 / 24.6 / 56.7). |
+| specobj_c3a_attn_probe | ok | specobj_c3a | unpaired-4s v1 |  |  |  | C3 (a): asis + one-query attention probe. |
 | specobjc1_s2_spec_probe | ok | specobj_c1_s2 | unpaired-4s v1 | 19.6 | 41.1 | 52.1 | C1 seed 2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc1_spec_probe | ok | specobj_c1 | unpaired-4s v1 | 22.1 | 44.0 | 53.8 | C1 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2_s2_spec_probe | ok | specobj_c2_s2 | unpaired-4s v1 | 27.9 | 38.6 | 53.7 | C2 seed 2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2_spec_probe | ok | specobj_c2 | unpaired-4s v1 | 28.8 | 38.6 | 52.4 | C2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2it2_spec_probe | ok | specobj_c2it2 | unpaired-4s v1 | 26.2 | 34.6 | 53.6 | C2-it2 spectral encoder on SC2/SID/ER (readout a). |
+| specobjc3a_spec_probe | ok | specobj_c3a | unpaired-4s v1 | 19.7 | 33.4 | 52.0 | C3 (a) spectral encoder on SC2/SID/ER (readout a). |
 | spectral_diag_a | ok | pilotc_v1bA_noanc_l01 | paired v2 | 24.7 | 45.1 | 54.7 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
 | spectral_diag_a | ok | pilotc_v1bA30noanc_l01_s1 | paired v2 | 22.5 | 47.5 | 55.3 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
 | spectral_diag_a | ok | pilotC30_v2r | paired v2 | 23.8 | 45.9 | 55.3 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
