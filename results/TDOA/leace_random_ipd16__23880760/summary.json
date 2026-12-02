@@ -1,0 +1,32 @@
+{
+  "task": "TDOA",
+  "experiment": "leace_random_ipd16",
+  "model": "upstream ssamba_spatial\nssamba_ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/ssamba_pretrain/leace_random_ipd16/encoder_final.pth\nfill none\ntoken all\ninput ipd\npatch 16x16\nstem False\nnframes None",
+  "job_id": "23880760",
+  "status": "done",
+  "date": "2026-12-02T18:38:48+02:00",
+  "collected_at": "2026-12-02T18:38:51+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23880760/exp/TDOA/leace_random_ipd16",
+  "metrics": {
+    "lineareval": {
+      "lowest": 2.5308825969696045,
+      "mean": 2.5308825969696045,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 2.0412204265594482,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 1,
+          "bs_idx": 0,
+          "metric_test": 2.5308825969696045,
+          "loss_test": 10.571948897123336
+        }
+      ]
+    }
+  }
+}
