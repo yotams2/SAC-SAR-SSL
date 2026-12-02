@@ -595,6 +595,11 @@ def main():
 				print(f"[stats] {k} mean {model.feature_stats[k]['mean']:.6f} std {model.feature_stats[k]['std']:.6f}", flush=True)
 	with open(os.path.join(args.exp_dir, 'args.json'), 'w') as f:
 		json.dump(vars(args), f, indent=1)
+	# the normalisation statistics this run uses (12-02 23:20: the 2x dry run checks which are loaded); fresh = computed now
+	with open(os.path.join(args.exp_dir, 'norm_stats.json'), 'w') as f:
+		json.dump({'source': 'resumed checkpoint' if os.path.exists(latest) else 'computed (50 batches, stat_loader seed)',
+				   'input_mean': model.in_mean.flatten().tolist(), 'input_std': model.in_std.flatten().tolist(),
+				   'sac_feature_stats': getattr(model, 'feature_stats', {})}, f, indent=1)
 	shuf = {}
 	if args.sac_shuffle_seed is not None:
 		assert args.sac_lambda > 0, '--sac-shuffle-seed needs --sac-lambda > 0'
