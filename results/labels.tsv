@@ -339,10 +339,10 @@ specobjc4p_spec_probe	-	ok	C4p spectral encoder on SC2/SID/ER (readout a).
 specobjc4p_spec_on_spatial	-	ok	Leakage: C4p spectral encoder on the spatial tasks, frozen.
 specobj_c4p_attn_probe	-	ok	C4p: asis + one-query attention probe.
 rs2ft_raw_ep1_probe	-	ok	rs2ft_raw epoch 1 / 2 speech probe (SC2/SID/ER, ipd16 readout; Yotam 12-02 ad hoc): did CKA -> 0 remove content? ipd16_sac final in the same job as reference.
-rs2seg	-	planned	rs2seg (Yotam 12-02 12:45): ipd16_sac + clip CKA (L5, L13, rs2 lambda) + within-clip 256-ms segment CKA to WavLM L13, 10 ep; launched only if rs2ft_raw final SC2 > 11.3. rs2 pass rule.
-rs2ft_raw_final_trigger_probe	-	planned	rs2ft_raw final-encoder speech probe (SC2/SID/ER, un-niced) that decides the rs2seg launch (SC2 > 11.3 -> launch).
+rs2seg	-	cancelled	NOT RUN (Yotam 12-02 16:15: speech-removal branch rs2seg/rs2segW dropped; code + commits kept). rs2seg (Yotam 12-02 12:45): ipd16_sac + clip CKA (L5, L13, rs2 lambda) + within-clip 256-ms segment CKA to WavLM L13, 10 ep; launched only if rs2ft_raw final SC2 > 11.3. rs2 pass rule.
+rs2ft_raw_final_trigger_probe	-	planned	rs2ft_raw final-encoder speech probe (SC2/SID/ER, un-niced); part of rs2 verdict. Its rs2seg launch role was dropped 12-02 16:15 (trigger cancelled).
 r2diag_2026-12-02	-	ok	§2 WavLM-L13 ridge R² diagnostic (Yotam 12-02 13:55): ipd16_sac, rs2 ep1/2, rs2seg step 420, random ipd16 floor; seg + clip, + CKA. exp/_r2diag/r2diag_2026-12-02.jsonl
-rs2segW	-	planned	rs2segW (Yotam 12-02 13:55; swap fired 15:02): rs2seg with the segment CKA replaced by split-batch ridge R² (c 0.1); launched by the trigger if rs2ft_raw final SC2 > 11.3.
+rs2segW	-	cancelled	NOT RUN (Yotam 12-02 16:15: dropped, clip-CKA term already costs T60/C50 at rs2 ep1; code + commits kept). rs2segW (Yotam 12-02 13:55; swap fired 15:02): rs2seg with the segment CKA replaced by split-batch ridge R² (c 0.1); launched by the trigger if rs2ft_raw final SC2 > 11.3.
 specobj_c4p_s2	-	ok	C4p seed 2 (pre-registered on COEXIST, 12-02 15:50): seed only, seed 1 λ_c 0.1008.
 specobjc4p_s2_spec_probe	-	ok	C4p seed 2 spectral encoder on SC2/SID/ER.
 specobjc4p_s2_spec_on_spatial	-	ok	C4p seed 2 leakage (TDOA/T60/DRR, frozen).
@@ -351,3 +351,10 @@ specobj_c4_s2	-	ok	C4 (diagnostic) seed 2 (Yotam 12-02 16:00): seed only, seed 1
 specobjc4_s2_spec_probe	-	ok	C4 seed 2 spectral encoder on SC2/SID/ER.
 specobjc4_s2_spec_on_spatial	-	ok	C4 seed 2 leakage (TDOA/T60/DRR, frozen).
 specobj_c4_s2_attn_probe	-	ok	C4 seed 2: asis + one-query attention probe.
+leace_ipd16_sac	-	ok	Post-hoc LEACE (Yotam 12-02 16:00): ipd16_sac frozen, WavLM L13+L5 top-32 PCs erased from segment columns (fixed projection on every token); speech + spatial + §2 R², rs2 pass clauses.
+leace_random_ipd16	-	ok	LEACE control: random-init ipd16 with its own eraser.
+leace_probe_2026-12-02	-	ok	Speech probe (SC2/SID/ER) of the LEACE-erased encoders + ipd16_sac reference.
+rs2ft_raw_ep1	-	ok	rs2ft_raw epoch-1 encoder, frozen spatial evals (context only; not the verdict). rs2 pass clauses: T60 <= 0.056, C50 <= 0.47.
+official_ssamba_binaural_mid	-	ok	Official pretrained SSAMBA base (ssamba_base_250/300/400, frozen, own kaldi fbank front end, AudioSet norm) on the RQ3 probe subsets, binaural (L+R)/2: asis SC2/SID/ER + attn1 + eGeMAPS R² (sac_probe_mismatch.py; Yotam 12-02 15:00).
+official_ssamba_mono	-	ok	Same official SSAMBA base weights on CLEAN MONO probe subsets (restaged files only; Yotam 12-02 15:09 option 1).
+amba_mono	-	ok	Our mono amba s1-s3 on CLEAN MONO, same protocol as official_ssamba_mono (Yotam 12-02 16:15); their binaural-mid rows are sac_probe_mismatch.

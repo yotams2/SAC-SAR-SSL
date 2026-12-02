@@ -9,6 +9,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 ## Decisions
 
 <!-- Hand-edited; copied into RUNS.md by scripts/build_registry.py. Newest first. -->
+- **2026-12-02 16:15, Yotam: rs2segW DROPPED; fallback ladder FROZEN; speech-removal branch closes on rs2 final + LEACE.** Supersedes the 16:00 c-sweep condition. **Reason:** rs2ft_raw at epoch 1 already fails T60 (0.090 vs ≤ 0.056) and C50 (0.76 vs ≤ 0.47) (TDOA 1.10, DRR 1.78, ABS 0.057 pass) while held-out R² to WavLM barely moved (clip 0.272 → 0.254), so the clip-CKA term removes room information along with speaker. rs2segW keeps that clip term unchanged and would inherit the damage; LEACE answers the separability question without training. **Actions:** trigger 23878805 cancelled (no rs2seg / rs2segW launch at the end of rs2; branch file set to DROPPED, so launch_rs2seg.sh refuses); c-sweep 23880215 cancelled while still queued (no numbers); rs2seg / rs2segW code and commits kept, registry rows marked NOT RUN. **Ladder frozen:** no L2-norm or blind-cue rung runs, whatever rs2's final verdict, without Yotam's explicit go. rs2 finishes as planned: final speech probe 23878804 (~18:00) + final spatial evals, scored on its pre-registered rule; LEACE (23880547 chain) unchanged. Its table + rs2's final verdict close the branch. **Interim reading:** linear CKA against pooled WavLM removes speaker identity (SID → floor) and room information (T60 / C50) but not content (SC2 16.9–18.8 vs 19.4): gameable and harmful for this goal. **Also:** clean-mono probe of mono amba s1–s3 (same protocol as the official-weights table) → combined official / amba table, clean mono vs binaural mid.
 - **RQ3 table (updated 2026-12-02 09:30; spectral encoders, frozen, binaural).** Probe = current readout (SC2 / SID linear acc %, ER linear UA %); attn1 = one-query attention probe (sac-ssamba scripts/diag/spec_attn_probe.py); leakage = spectral encoder on TDOA / T60 / DRR (MAE, lower = more room info). Rule v1 (vs specmono10): SC2 ≥ 21.8 and SID ≥ 27.5 and ER ≥ 53.0, read on 2-seed means. Rule v2 (C2-it2, C3; vs the C2 it1 2-seed mean): SC2 ≥ 31.4 and SID ≥ 37.1 and ER ≥ 51.6; log-mel input floor SC2 29.3. Loss formulas and the "spectral" definition: analysis/rq3/README.md.
 
 | encoder | objective | SC2 | SID | ER | attn1 SC2 / SID / ER | leakage TDOA / T60 / DRR | rule |
@@ -154,7 +155,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 |---|---|---|---|---|---|---|---|---|---|
 | specobjc4p_spec_on_spatial | ok | specobj_c4p | unpaired-4s v1 | frz 2.95 | frz 0.113 | frz 2.38 |  |  | Leakage: C4p spectral encoder on the spatial tasks, frozen. |
 | specobjc4_spec_on_spatial | ok | specobj_c4 | unpaired-4s v1 | frz 2.94 | frz 0.103 | frz 2.55 |  |  | Leakage: C4 spectral encoder on the spatial tasks, frozen. |
-| rs2ft_raw_ep1 | ok | rs2ft_raw | unpaired-4s v1 | frz 1.10 | frz 0.090 | frz 1.78 | frz 0.76 | frz 0.06 | UNDESCRIBED |
+| rs2ft_raw_ep1 | ok | rs2ft_raw | unpaired-4s v1 | frz 1.10 | frz 0.090 | frz 1.78 | frz 0.76 | frz 0.06 | rs2ft_raw epoch-1 encoder, frozen spatial evals (context only; not the verdict). rs2 pass clauses: T60 <= 0.056, C50 <= 0.47. |
 | specobjc3a_spec_on_spatial | ok | specobj_c3a | unpaired-4s v1 | frz 2.92 | frz 0.116 | frz 2.44 |  |  | Leakage: C3 (a) spectral encoder on the spatial tasks, frozen. |
 | specobjc2it2_spec_on_spatial | ok | specobj_c2it2 | unpaired-4s v1 | frz 2.92 | frz 0.136 | frz 2.44 |  |  | Leakage: C2-it2 spectral encoder on the spatial tasks, frozen. |
 | wavlm_L13z | ok | ? |  |  | frz 0.113 |  | frz 0.70 |  | Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13). |
@@ -425,12 +426,12 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | mono_probe_2026-11-17 | ok | sac-ssamba baseline_objective_egemaps18:final |  | 38.2 | 30.5 | 58.4 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | mono_probe_2026-11-17 | ok | sac-ssamba amba_seed1:final |  | 34.5 | 30.1 | 58.3 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
 | mono_probe_2026-11-17 | ok | random init |  | 6.7 | 24.1 | 49.4 | Mono sac-ssamba checkpoints (k=5 epochs 2/4/5, eg18 median, amba s1, random) on mono SC2/SID. |
-| official_ssamba_binaural_mid | ok | ? |  |  |  |  | UNDESCRIBED |
-| official_ssamba_binaural_mid | ok | ? |  |  |  |  | UNDESCRIBED |
-| official_ssamba_binaural_mid | ok | ? |  |  |  |  | UNDESCRIBED |
-| official_ssamba_mono | ok | ? |  |  |  |  | UNDESCRIBED |
-| official_ssamba_mono | ok | ? |  |  |  |  | UNDESCRIBED |
-| official_ssamba_mono | ok | ? |  |  |  |  | UNDESCRIBED |
+| official_ssamba_binaural_mid | ok | ? |  |  |  |  | Official pretrained SSAMBA base (ssamba_base_250/300/400, frozen, own kaldi fbank front end, AudioSet norm) on the RQ3 probe subsets, binaural (L+R)/2: asis SC2/SID/ER + attn1 + eGeMAPS R² (sac_probe_mismatch.py; Yotam 12-02 15:00). |
+| official_ssamba_binaural_mid | ok | ? |  |  |  |  | Official pretrained SSAMBA base (ssamba_base_250/300/400, frozen, own kaldi fbank front end, AudioSet norm) on the RQ3 probe subsets, binaural (L+R)/2: asis SC2/SID/ER + attn1 + eGeMAPS R² (sac_probe_mismatch.py; Yotam 12-02 15:00). |
+| official_ssamba_binaural_mid | ok | ? |  |  |  |  | Official pretrained SSAMBA base (ssamba_base_250/300/400, frozen, own kaldi fbank front end, AudioSet norm) on the RQ3 probe subsets, binaural (L+R)/2: asis SC2/SID/ER + attn1 + eGeMAPS R² (sac_probe_mismatch.py; Yotam 12-02 15:00). |
+| official_ssamba_mono | ok | ? |  |  |  |  | Same official SSAMBA base weights on CLEAN MONO probe subsets (restaged files only; Yotam 12-02 15:09 option 1). |
+| official_ssamba_mono | ok | ? |  |  |  |  | Same official SSAMBA base weights on CLEAN MONO probe subsets (restaged files only; Yotam 12-02 15:09 option 1). |
+| official_ssamba_mono | ok | ? |  |  |  |  | Same official SSAMBA base weights on CLEAN MONO probe subsets (restaged files only; Yotam 12-02 15:09 option 1). |
 | rs2ft_raw_ep12_probe_2026-12-02 | ok | rs2ft_raw | unpaired-4s v1 | 16.9 | 5.2 | 50.1 | UNDESCRIBED |
 | rs2ft_raw_ep12_probe_2026-12-02 | ok | rs2ft_raw | unpaired-4s v1 | 18.8 | 9.0 | 50.2 | UNDESCRIBED |
 | rs2ft_raw_ep12_probe_2026-12-02 | ok | ipd16_sac | unpaired-4s v1 | 19.4 | 13.0 | 51.3 | UNDESCRIBED |
