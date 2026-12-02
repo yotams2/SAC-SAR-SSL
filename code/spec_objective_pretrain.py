@@ -25,6 +25,19 @@
 		the same column would give its frames' IDs away. Head: per masked patch, Linear 768 -> 16 x 100 = the logits of
 		the 16 frames of its column (the same 16 targets for the 8 rows of a column); cross-entropy over the masked
 		patches' real frames. Logged: CE and frame accuracy.
+		--k (12-02): number of k-means classes (100 = it1; 500 = C2-it2, whose labels are column-level IDs from C2 s1's layer
+		12, repeated over the 16 frames of each column by code/hubert_it2_labels.py, so the head and loss are unchanged).
+	--objective softhubert (C3, 12-02, "soft HuBERT" = frame-level SAC on MFCC distances):
+		masking exactly as hubert (13 / 26 columns, spans 1-3, learned mask embedding, full sequence). Head: per masked
+		patch, Linear 768 -> 16 x 256 = one embedding per frame of its column (as hubert's 16 x K logits). Per clip,
+		--c3-frames (8) distinct (column, frame) pairs are drawn uniformly from the masked columns' real frames, each with a
+		random row (frequency patch) of that column -> N = bs x 8 = 1024 anchors per batch. Target: the 39-dim MFCC of
+		the same frame (the SAME raw, unnormalised features k-means saw in it1; mfcc_<split>.npy from code/dump_mfcc.py).
+		Loss = SAC / CWCL (sac-ssamba src/sac/sac_model.py sac_loss, one group): s_ij = cos(z_i, z_j) / tau (tau 0.3, SAC
+		default); w_ij = exp(-(d_ij / sigma)^2) with d = Euclidean MFCC distance and sigma = median off-diagonal d of the
+		batch / sqrt(ln 2) (SAC's dynamic_batch_median rule: w = 0.5 at the median distance); for i != j,
+		L = mean_i [ - sum_j (w_ij / sum_k w_ik) (s_ij - log sum_{k != i} exp(s_ik)) ]. Logged: effective neighbours
+		exp(H(w_i.)) of the targets, sigma.
 	Outputs as stage2_pretrain.py: latest.pth, log.jsonl, args.json, grad_norm.txt, spec_encoder_{epochN,best,final}.pth.
 """
 
@@ -102,7 +115,7 @@ def column_spans(B, n_mask, n_cols, device, gen=None):
 
 class SpecObjective(nn.Module):
 	def __init__(self, objective, mask_ratio=0.8, mask_cols=13, dec_depth=8, dec_dim=512, dec_heads=16,
-				 use_checkpointing=True):
+				 use_checkpointing=True, k=K, c3_dim=256, c3_frames=8, c3_tau=0.3):
 		super().__init__()
 		self.objective = objective
 		if ssamba_spatial.SAC_SSAMBA_SRC not in sys.path:
@@ -128,8 +141,11 @@ class SpecObjective(nn.Module):
 			self.decoder = nn.TransformerEncoder(layer, dec_depth)
 			self.dec_norm, self.dec_out = nn.LayerNorm(dec_dim), nn.Linear(dec_dim, P)
 		elif objective == 'hubert':
-			self.mask_cols = mask_cols
-			self.head = nn.Linear(D, 16 * K)
+			self.mask_cols, self.k = mask_cols, k
+			self.head = nn.Linear(D, 16 * k)
+		elif objective == 'softhubert':
+			self.mask_cols, self.c3_dim, self.c3_frames, self.c3_tau = mask_cols, c3_dim, c3_frames, c3_tau
+			self.head = nn.Linear(D, 16 * c3_dim)
 		else:
 			raise ValueError(objective)
 		self.unfold = nn.Unfold(kernel_size=(16, 16), stride=(16, 16))
@@ -160,13 +176,44 @@ class SpecObjective(nn.Module):
 			e = ((pred.float() - tgt) ** 2).mean(-1)
 			out['mae'] = (e * m).sum() / m.sum()
 			out['loss'] = out['mae']
+		elif self.objective == 'softhubert':
+			cm = column_spans(B, self.mask_cols, COLS, dev)  # (B, 26), as hubert
+			pm = cm[:, None, :].expand(-1, ROWS, -1).reshape(B, NPATCH)
+			x = full.clone()
+			x[:, 1:] = torch.where(pm[..., None], self.spec.mask_embed.to(x.dtype) + self.spec.v.pos_embed[:, 1:], x[:, 1:])
+			h = encode_tokens(self.spec, x)[:, 1:]  # (B, 208, D), frequency-major
+			mfcc = labels  # (B, 416, 39) float
+			real = torch.arange(s2.SPEC_T, device=dev) < s2.FB_FRAMES  # (416,)
+			cand = (cm[:, :, None] & real.view(COLS, 16)[None]).reshape(B, COLS * 16)  # (B, 416) masked real frames
+			score = torch.rand(B, COLS * 16, device=dev).masked_fill(~cand, -1.0)
+			fr = score.topk(self.c3_frames, dim=1).indices  # (B, n) distinct frame indices 16 c + f
+			assert bool(cand.gather(1, fr).all()), 'fewer masked real frames than --c3-frames'
+			col, f = fr // 16, fr % 16
+			row = torch.randint(0, ROWS, col.shape, device=dev)
+			tok = h.gather(1, (row * COLS + col)[..., None].expand(-1, -1, h.shape[-1]))  # (B, n, D)
+			emb = self.head(tok.float()).view(B, self.c3_frames, 16, self.c3_dim)
+			z = emb.gather(2, f[..., None, None].expand(-1, -1, 1, self.c3_dim))[:, :, 0].reshape(-1, self.c3_dim)
+			m = mfcc.float().gather(1, fr[..., None].expand(-1, -1, mfcc.shape[-1])).reshape(-1, mfcc.shape[-1])
+			N = z.shape[0]
+			off = ~torch.eye(N, dtype=torch.bool, device=dev)
+			d = torch.cdist(m, m)
+			sigma = d[off].median().clamp_min(1e-4) / math.sqrt(math.log(2.0))
+			w = torch.exp(-(d / sigma) ** 2) * off
+			wn = w / (w.sum(1, keepdim=True) + 1e-8)
+			zn = F.normalize(z, dim=-1)
+			sim = zn @ zn.T / self.c3_tau
+			logp = sim - torch.logsumexp(sim.masked_fill(~off, float('-inf')), dim=1, keepdim=True)
+			out['sac'] = -(wn * logp.masked_fill(~off, 0.0)).sum(1).mean()
+			out['eff_nb'] = torch.exp(-(wn * torch.log(wn + 1e-12)).sum(1)).mean().detach()
+			out['sigma'] = sigma.detach()
+			out['loss'] = out['sac']
 		else:
 			cm = column_spans(B, self.mask_cols, COLS, dev)  # (B, 26)
 			pm = cm[:, None, :].expand(-1, ROWS, -1).reshape(B, NPATCH)  # frequency-major
 			x = full.clone()
 			x[:, 1:] = torch.where(pm[..., None], self.spec.mask_embed.to(x.dtype) + self.spec.v.pos_embed[:, 1:], x[:, 1:])
 			h = encode_tokens(self.spec, x)[:, 1:]  # (B, 208, D)
-			logits = self.head(h.float()).view(B, ROWS, COLS, 16, K)
+			logits = self.head(h.float()).view(B, ROWS, COLS, 16, self.k)
 			lab = labels.view(B, 1, COLS, 16).expand(-1, ROWS, -1, -1)  # (B, 8, 26, 16), -1 = padded frame
 			sel = cm[:, None, :, None].expand(-1, ROWS, -1, 16) & (lab >= 0)
 			lg, lb = logits[sel], lab[sel]
@@ -174,6 +221,14 @@ class SpecObjective(nn.Module):
 			out['frame_acc'] = (lg.argmax(-1) == lb).float().mean().detach()
 			out['loss'] = out['ce']
 		return out
+
+
+def load_targets(arr, idx, device):
+	""" hubert: int16 (N, 416) frame IDs -> long; softhubert: fp16 (N, 416, 39) MFCC -> float. """
+	if arr is None:
+		return None
+	t = torch.as_tensor(np.ascontiguousarray(arr[idx.numpy()]), device=device)
+	return t.float() if t.dim() == 3 else t.long()
 
 
 @torch.no_grad()
@@ -184,7 +239,7 @@ def evaluate(model, loader, device, labels_val, seed=1234):
 	torch.manual_seed(seed); np.random.seed(seed); random.seed(seed)
 	tot, n = {}, 0
 	for sig, idx in loader:
-		lab = torch.as_tensor(labels_val[idx.numpy()], device=device).long() if labels_val is not None else None
+		lab = load_targets(labels_val, idx, device)
 		out = model(sig.to(device), lab)
 		for k, v in out.items():
 			tot[k] = tot.get(k, 0.0) + float(v) * sig.shape[0]
@@ -201,7 +256,12 @@ def main():
 	ap = argparse.ArgumentParser()
 	ap.add_argument('--tar', required=True)
 	ap.add_argument('--exp-dir', required=True)
-	ap.add_argument('--objective', choices=['mae', 'hubert'], required=True)
+	ap.add_argument('--objective', choices=['mae', 'hubert', 'softhubert'], required=True)
+	ap.add_argument('--k', type=int, default=K, help='hubert: number of k-means classes in the labels')
+	ap.add_argument('--mfcc-dir', default=None, help='softhubert: dir with mfcc_{pretrain,preval}.npy (N, 416, 39) fp16')
+	ap.add_argument('--c3-frames', type=int, default=8, help='softhubert: sampled masked frames per clip')
+	ap.add_argument('--c3-dim', type=int, default=256)
+	ap.add_argument('--c3-tau', type=float, default=0.3)
 	ap.add_argument('--labels-dir', default=None, help='hubert: dir with kmeans_labels_{pretrain,preval}.npy')
 	ap.add_argument('--mask-ratio', type=float, default=0.8)
 	ap.add_argument('--mask-cols', type=int, default=13)
@@ -236,17 +296,25 @@ def main():
 		labels_val = np.load(os.path.join(args.labels_dir, 'kmeans_labels_preval.npy'), mmap_mode='r')
 		assert labels_tr.shape[0] >= len(ds_train) and labels_val.shape[0] >= len(ds_val), (labels_tr.shape, labels_val.shape)
 		assert labels_tr.shape[1] == s2.SPEC_T, labels_tr.shape
+		assert int(labels_tr[:200].max()) < args.k and int(labels_val[:200].max()) < args.k, 'labels exceed --k'
+	elif args.objective == 'softhubert':
+		labels_tr = np.load(os.path.join(args.mfcc_dir, 'mfcc_pretrain.npy'), mmap_mode='r')
+		labels_val = np.load(os.path.join(args.mfcc_dir, 'mfcc_preval.npy'), mmap_mode='r')
+		assert labels_tr.shape[0] >= len(ds_train) and labels_val.shape[0] >= len(ds_val), (labels_tr.shape, labels_val.shape)
+		assert labels_tr.shape[1:] == (s2.SPEC_T, 39), labels_tr.shape
 	print(f'[data] train {len(ds_train)}, val {len(ds_val)}', flush=True)
 	kw = dict(num_workers=args.num_workers, pin_memory=device == 'cuda', persistent_workers=args.num_workers > 0)
 	val_loader = torch.utils.data.DataLoader(IndexedDataset(ds_val), batch_size=args.bs, shuffle=False, **kw)
 	steps_per_epoch = len(ds_train) // args.bs
 
-	model = SpecObjective(args.objective, args.mask_ratio, args.mask_cols, args.dec_depth, args.dec_dim).to(device)
+	model = SpecObjective(args.objective, args.mask_ratio, args.mask_cols, args.dec_depth, args.dec_dim, k=args.k,
+						  c3_dim=args.c3_dim, c3_frames=args.c3_frames, c3_tau=args.c3_tau).to(device)
 	n_par = {'spec': sum(p.numel() for p in model.spec.parameters()) / 1e6,
 			 'total': sum(p.numel() for p in model.parameters()) / 1e6}
 	print(f'[model] objective {args.objective}; spectral grid {ROWS}x{COLS}; '
 		  + (f'mask {model.n_mask}/{NPATCH} patches (encoder sees {NPATCH - model.n_mask}), decoder {args.dec_depth} x {args.dec_dim}'
-			 if args.objective == 'mae' else f'mask {args.mask_cols}/{COLS} columns, k {K}')
+			 if args.objective == 'mae' else f'mask {args.mask_cols}/{COLS} columns, '
+			 + (f'k {args.k}' if args.objective == 'hubert' else f'{args.c3_frames} frames / clip, dim {args.c3_dim}, tau {args.c3_tau}'))
 		  + f'; params (M) { {k: round(v, 1) for k, v in n_par.items()} }', flush=True)
 	params = [p for p in model.parameters() if p.requires_grad]
 	opt = torch.optim.AdamW(params, args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
@@ -308,7 +376,7 @@ def main():
 											 pin_memory=device == 'cuda',
 											 generator=torch.Generator().manual_seed(args.seed * 7919 + step))
 		for sig, ii in loader:
-			lab = torch.as_tensor(labels_tr[ii.numpy()], device=device).long() if labels_tr is not None else None
+			lab = load_targets(labels_tr, ii, device)
 			out = model(sig.to(device, non_blocking=True), lab)
 			if not torch.isfinite(out['loss']):
 				raise RuntimeError(f'non-finite loss at step {step}: { {k: float(v) for k, v in out.items()} }')
