@@ -155,8 +155,8 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| leace_ipd16_sac | ok | leace_ipd16_sac |  | frz 1.31 |  |  | frz 1.04 |  | Post-hoc LEACE (Yotam 12-02 16:00): ipd16_sac frozen, WavLM L13+L5 top-32 PCs erased from segment columns (fixed projection on every token); speech + spatial + §2 R², rs2 pass clauses. |
 | leace_random_ipd16 | ok | leace_random_ipd16 |  |  |  |  | frz 1.79 |  | LEACE control: random-init ipd16 with its own eraser. |
-| leace_ipd16_sac | ok | leace_ipd16_sac |  | frz 1.31 |  |  |  |  | Post-hoc LEACE (Yotam 12-02 16:00): ipd16_sac frozen, WavLM L13+L5 top-32 PCs erased from segment columns (fixed projection on every token); speech + spatial + §2 R², rs2 pass clauses. |
 | specobjc4p_spec_on_spatial | ok | specobj_c4p | unpaired-4s v1 | frz 2.95 | frz 0.113 | frz 2.38 |  |  | Leakage: C4p spectral encoder on the spatial tasks, frozen. |
 | specobjc4_spec_on_spatial | ok | specobj_c4 | unpaired-4s v1 | frz 2.94 | frz 0.103 | frz 2.55 |  |  | Leakage: C4 spectral encoder on the spatial tasks, frozen. |
 | rs2ft_raw_ep1 | ok | rs2ft_raw | unpaired-4s v1 | frz 1.10 | frz 0.090 | frz 1.78 | frz 0.76 | frz 0.06 | rs2ft_raw epoch-1 encoder, frozen spatial evals (context only; not the verdict). rs2 pass clauses: T60 <= 0.056, C50 <= 0.47. |

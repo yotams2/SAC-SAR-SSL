@@ -1,0 +1,32 @@
+{
+  "task": "C50",
+  "experiment": "leace_ipd16_sac",
+  "model": "upstream ssamba_spatial\nssamba_ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/ssamba_pretrain/leace_ipd16_sac/encoder_final.pth\nfill none\ntoken all\ninput ipd\npatch 16x16\nstem False\nnframes None",
+  "job_id": "23880759",
+  "status": "done",
+  "date": "2026-12-02T16:45:15+02:00",
+  "collected_at": "2026-12-02T16:45:16+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23880759/exp/C50/leace_ipd16_sac",
+  "metrics": {
+    "lineareval": {
+      "lowest": 1.0383049249649048,
+      "mean": 1.0383049249649048,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.7430774569511414,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 1.0383049249649048,
+          "loss_test": 1.630241153895855
+        }
+      ]
+    }
+  }
+}
