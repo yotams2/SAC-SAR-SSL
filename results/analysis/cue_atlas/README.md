@@ -42,6 +42,24 @@ understates every room-level task (ABS most: 0.55 vs 0.29 for all features). The
 almost nothing (T60 0.01): the NUMBER of clean decays found (a reverberance proxy) is what tracks T60, not the fitted
 slope. CDR is weak (best band DRR 0.20, C50 0.24).
 
+**Speech tasks, cue-only logistic regression per family — query accuracy, binaural mid / CLEAN mono** (fit on the probe's
+ref draw, scored on its query draw; C by 5-fold CV on ref; SC2 1,050 / 1,050, 35 classes; SID 1,600 / 800, 200
+speakers; ER 1,000 / 1,085, 4 classes, majority 35.4 %):
+
+| Family | SC2 (chance 2.9) | SID (chance 0.5) | ER (majority 35.4) |
+|---|---|---|---|
+| speaker-paralinguistic (123) | **33.8** / 42.1 | **29.1** / 26.3 | **50.9** / 51.6 |
+| content-ish (10 binaural / 7 mono) | 6.9 / 12.5 | 2.0 / 1.9 | 38.6 / 39.8 |
+| level-noise (4) | 5.7 / 3.2 | 1.0 / 1.1 | 41.8 / 42.7 |
+| room (13, binaural only) | 6.1 | 1.0 | 33.2 |
+| spatial-interaural (76, binaural only) | 5.2 | 0.7 | 37.1 |
+| all features | 30.1 / 41.9 | 19.0 / 24.7 | 51.7 / 52.4 |
+
+Reverberation costs the spectral features 8.3 SC2 points (42.1 → 33.8); SID is HIGHER on binaural mid (29.1 vs 26.3,
+cf. amba's +8.1 SID on binaural vs clean mono); ER is unchanged. "All features" below the paralinguistic family on SC2 /
+SID = overfitting with 8 ref clips per speaker. For reference, the learned encoders' linear probes: ipd16_sac SC2 / SID
+/ ER 19.4 / 13.0 / 51.3, C2 (2-seed) 28.4 / 38.6 / 53.1. eGeMAPS-88 alone and eGeMAPS-18 (training code): to come.
+
 **Coherence finding (Yotam 23:45):** DRR and C50 are best explained by high-band interaural coherence (magnitude-squared
 coherence, 4–8 kHz: single-feature R² grouped-CV / test: DRR 0.50 / 0.47, C50 0.65 / 0.62), more than by the CDR estimates. Compare the ipd3 result,
 where removing log|L| destroyed C50 (ipd3_sac C50 0.72 vs ipd16_sac 0.39): coherence may be hard for the ipd3 input
