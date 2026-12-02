@@ -30,6 +30,14 @@
 	(cka_L<k>) even at W = 0. --hsic-rule-batches N: measure the weight rule on the init model and exit (no training):
 	r = |grad sum CKA| / |grad recon_lambda * MPG| on the encoder over N batches, W = 0.5 / median r; plus the
 	full-val debiased CKA of the init model (hsic_rule.json).
+
+	rs2seg (Yotam 2026-12-02 12:45): --seg-targets <dir> [--seg-layer 13] --seg-lambda W_s adds W_s * max(dCKA_seg, 0):
+	units = the encoder's 16 time columns (256 ms; mean over the 16 frequency rows of the UNMASKED pass's tokens) vs
+	WavLM L13 mean-pooled over the same, time-aligned window (code/wavlm_seg_pool.py); each segment centred by its own
+	clip's mean in both models (within-clip content, not speaker / room); debiased linear CKA over all B x 16 segments
+	(feature-space form, debiased_cka_feat, = SwapPretrain.debiased_cka). Logged as cka_seg (+ cka_full_seg per epoch)
+	even at W_s = 0. The rule mode also measures r_seg = |grad cka_seg| / |grad recon_lambda * MPG|, seg_lambda = 0.5 /
+	median r_seg. Without --seg-targets nothing changes.
 """
 
 import argparse
@@ -92,17 +100,50 @@ class IndexedDataset(torch.utils.data.Dataset):
 		return self.ds[i], i
 
 
+def debiased_cka_feat(x, y):
+	""" Debiased linear CKA (unbiased HSIC, Song et al. 2012) in feature space: identical to SwapPretrain.debiased_cka
+		but O(n d^2) instead of O(n^2), so it scales to all segments of the val split. x (n, d1), y (n, d2). """
+	def hsic(a, b, ab_cross):
+		n = a.shape[0]
+		ka, kb = (a * a).sum(1), (b * b).sum(1)  # Gram diagonals
+		tr = ab_cross - (ka * kb).sum()  # sum_{i != j} K_ij L_ij
+		sa, sb = a.sum(0), b.sum(0)
+		Ka1, Kb1 = a @ sa - ka, b @ sb - kb  # row sums of the zero-diagonal Grams
+		t = tr + Ka1.sum() * Kb1.sum() / ((n - 1) * (n - 2)) - 2.0 / (n - 2) * (Ka1 * Kb1).sum()
+		return t / (n * (n - 3))
+	x, y = x.double(), y.double()  # the debiasing subtracts large near-equal terms: fp64 (2048 x 768: cheap)
+	xy = hsic(x, y, (x.T @ y).pow(2).sum())
+	xx = hsic(x, x, (x.T @ x).pow(2).sum())
+	yy = hsic(y, y, (y.T @ y).pow(2).sum())
+	return (xy / (xx * yy).clamp_min(1e-12).sqrt()).float()
+
+
+def seg_columns(h, centre=True):
+	""" encoder tokens (B, 1 + 256, D), CLS first, frequency-major 16 x 16 -> (B, 16 time columns, D), mean over the
+		16 frequency rows; centred by the clip's own column mean. """
+	c = h[:, 1:].float().view(h.shape[0], 16, 16, h.shape[-1]).mean(1)
+	return c - c.mean(1, keepdim=True) if centre else c
+
+
 class HSICTargets:
-	""" precomputed WavLM pooled layers (wavlm_pool.py) of one split: rows = dataset indices. """
-	def __init__(self, d, split, layers, resid, n):
+	""" precomputed WavLM pooled layers (wavlm_pool.py) of one split: rows = dataset indices.
+		seg_layer: also the column-pooled layer (wavlm_seg_pool.py), returned under key 'seg', (b, 16, 768), centred per clip. """
+	def __init__(self, d, split, layers, resid, n, seg_dir=None, seg_layer=13):
 		suf = '_resid' if resid else ''
 		self.t = {L: np.load(os.path.join(d, f'wavlm_{split}_L{L}{suf}.npy'), mmap_mode='r') for L in layers}
 		for L, a in self.t.items():
 			assert a.shape[0] >= n and a.shape[1] == 768, (L, a.shape, n)
+		self.seg = np.load(os.path.join(seg_dir, f'wavlm_seg_{split}_L{seg_layer}.npy'), mmap_mode='r') if seg_dir else None
+		if self.seg is not None:
+			assert self.seg.shape[0] >= n and self.seg.shape[1:] == (16, 768), (self.seg.shape, n)
 
 	def get(self, idx, device):
 		ii = idx.numpy() if torch.is_tensor(idx) else np.asarray(idx)
-		return {L: torch.as_tensor(np.asarray(a[ii]), dtype=torch.float32, device=device) for L, a in self.t.items()}
+		out = {L: torch.as_tensor(np.asarray(a[ii]), dtype=torch.float32, device=device) for L, a in self.t.items()}
+		if self.seg is not None:
+			s = torch.as_tensor(np.asarray(self.seg[ii]), dtype=torch.float32, device=device)
+			out['seg'] = s - s.mean(1, keepdim=True)
+		return out
 
 
 class TarMicSigDataset(torch.utils.data.Dataset):
@@ -146,7 +187,7 @@ def stft_reim(stft_mod, sig, eps=1e-6):
 # ---------------------------------------------------------------- model
 class SSAMBASpatialPretrain(nn.Module):
 	def __init__(self, mask_patch, recon_lambda, classif_lambda, sac_lambda, sac_sigma, sac_temp, use_checkpointing=True,
-				 input_mode='ipd', hsic_layers=(), hsic_lambda=0.0):
+				 input_mode='ipd', hsic_layers=(), hsic_lambda=0.0, seg_lambda=0.0):
 		super().__init__()
 		# Same module the downstream uses, so the input path is identical; only its encoder and frontend are used.
 		self.ds = ssamba_spatial.SSAMBASpatialDownstream(
@@ -167,6 +208,7 @@ class SSAMBASpatialPretrain(nn.Module):
 		self.feat_sim_proj = nn.Sequential(nn.Linear(D, D), nn.BatchNorm1d(D), nn.ReLU(), nn.Linear(D, 128)) if sac_lambda > 0 else None
 		self.feature_stats = {}
 		self.hsic_layers, self.hsic_lambda = tuple(hsic_layers), hsic_lambda
+		self.seg_lambda = seg_lambda
 		self.normalization_mode, self.factorized_sac = 'z_norm', False  # read by SARSSL._calc_single_feat_sim_loss
 
 	def ipd(self, reim):
@@ -209,6 +251,11 @@ class SSAMBASpatialPretrain(nn.Module):
 			out['cka'] = tot
 			if self.hsic_lambda > 0:
 				loss = loss + self.hsic_lambda * tot
+			if 'seg' in targets:
+				cs = debiased_cka_feat(seg_columns(h).reshape(-1, h.shape[-1]), targets['seg'].reshape(-1, targets['seg'].shape[-1]))
+				out['cka_seg'] = cs
+				if self.seg_lambda > 0:
+					loss = loss + self.seg_lambda * cs.clamp_min(0)
 		out['loss'] = loss
 		return out
 
@@ -267,14 +314,21 @@ def full_val_cka(model, stft_mod, loader, device, targets):
 	""" debiased CKA over the whole val split (unmasked pooled embedding vs each target layer), eval mode. """
 	from swap_pretrain import SwapPretrain
 	model.eval()
-	E, I = [], []
+	E, S, I = [], [], []
 	for sig, idx in loader:
 		_, reim = stft_reim(stft_mod, sig.to(device))
 		X = (model.ipd(reim) - model.in_mean) / model.in_std
-		E.append(model.pooled(X).float()); I.append(idx)
+		h = model.encoder._encode_with_mamba(X)
+		E.append(h[:, 1:].mean(dim=1).float()); I.append(idx)
+		if targets.seg is not None:
+			S.append(seg_columns(h))
 	E = torch.cat(E); t = targets.get(torch.cat(I), device)
 	model.train()
-	return {f'cka_full_L{L}': float(SwapPretrain.debiased_cka(E, v)) for L, v in t.items()}
+	out = {f'cka_full_L{L}': float(SwapPretrain.debiased_cka(E, v)) for L, v in t.items() if L != 'seg'}
+	if S:
+		S = torch.cat(S)
+		out['cka_full_seg'] = float(debiased_cka_feat(S.reshape(-1, S.shape[-1]).double(), t['seg'].reshape(-1, 768).double()))
+	return out
 
 
 @torch.no_grad()
@@ -328,6 +382,9 @@ def main():
 	ap.add_argument('--hsic-resid', action='store_true', help='targets = residuals after the SAC cues')
 	ap.add_argument('--hsic-lambda', type=float, default=0.0)
 	ap.add_argument('--hsic-rule-batches', type=int, default=0, help='measure the weight rule on the init model, then exit')
+	ap.add_argument('--seg-targets', default=None, help='rs2seg: dir of wavlm_seg_pool.py outputs (needs --hsic-layers)')
+	ap.add_argument('--seg-layer', type=int, default=13)
+	ap.add_argument('--seg-lambda', type=float, default=0.0)
 	ap.add_argument('--warmup-head-steps', type=int, default=0,
 					help='freeze the whole encoder (incl. its MPG / MPC heads) for the first N steps: only new heads (SAC) train')
 	args = ap.parse_args()
@@ -343,14 +400,16 @@ def main():
 	val_loader = torch.utils.data.DataLoader(IndexedDataset(ds_val), batch_size=args.bs, shuffle=False, **kw)
 	tg_train = tg_val = None
 	if hsic_layers:
-		tg_train = HSICTargets(args.hsic_targets, 'pretrain', hsic_layers, args.hsic_resid, len(ds_train))
-		tg_val = HSICTargets(args.hsic_targets, 'preval', hsic_layers, args.hsic_resid, len(ds_val))
+		tg_train = HSICTargets(args.hsic_targets, 'pretrain', hsic_layers, args.hsic_resid, len(ds_train), args.seg_targets, args.seg_layer)
+		tg_val = HSICTargets(args.hsic_targets, 'preval', hsic_layers, args.hsic_resid, len(ds_val), args.seg_targets, args.seg_layer)
+	assert not args.seg_targets or hsic_layers, '--seg-targets needs --hsic-layers'
+	assert args.seg_lambda == 0 or args.seg_targets, '--seg-lambda needs --seg-targets'
 	steps_per_epoch = len(ds_train) // args.bs
 
 	stft_mod = at_module.STFT(win_len=WIN_LEN, win_shift_ratio=WIN_SHIFT_RATIO, nfft=NFFT).to(device)
 	model = SSAMBASpatialPretrain(args.mask_patch, args.recon_lambda, args.classif_lambda, args.sac_lambda,
 								  args.sac_sigma, args.sac_temp, input_mode=args.input, hsic_layers=hsic_layers,
-								  hsic_lambda=args.hsic_lambda).to(device)
+								  hsic_lambda=args.hsic_lambda, seg_lambda=args.seg_lambda).to(device)
 	opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
 	sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode='min', factor=0.5, patience=args.lr_patience)
 
@@ -391,15 +450,23 @@ def main():
 			flat = lambda gs: torch.cat([(g if g is not None else torch.zeros_like(p)).flatten() for g, p in zip(gs, P)])
 			rl = torch.utils.data.DataLoader(torch.utils.data.Subset(IndexedDataset(ds_train), range(args.hsic_rule_batches * args.bs)),
 											 batch_size=args.bs, shuffle=False, num_workers=args.num_workers)
-			model.train(); rs = []
+			model.train(); rs, rss = [], []
 			for sig, idx in rl:
 				_, reim = stft_reim(stft_mod, sig.to(device))
 				out = model(reim, tg_train.get(idx, device))
 				gc = flat(torch.autograd.grad(out['cka'], P, retain_graph=True, allow_unused=True))
+				if 'cka_seg' in out:
+					gs = flat(torch.autograd.grad(out['cka_seg'], P, retain_graph=True, allow_unused=True))
 				gm = flat(torch.autograd.grad(model.recon_lambda * out['mpg'], P, allow_unused=True))
 				rs.append(float(gc.norm() / gm.norm().clamp_min(1e-12)))
-				print(f'[hsic] r = {rs[-1]:.4g} (cka {float(out["cka"]):.4f})', flush=True)
+				msg = f'[hsic] r = {rs[-1]:.4g} (cka {float(out["cka"]):.4f})'
+				if 'cka_seg' in out:
+					rss.append(float(gs.norm() / gm.norm().clamp_min(1e-12)))
+					msg += f', r_seg = {rss[-1]:.4g} (cka_seg {float(out["cka_seg"]):.4f})'
+				print(msg, flush=True)
 			rule.update({'r': rs, 'r_median': float(np.median(rs)), 'lambda': 0.5 / float(np.median(rs))})
+			if rss:
+				rule.update({'r_seg': rss, 'r_seg_median': float(np.median(rss)), 'seg_lambda': 0.5 / float(np.median(rss))})
 		with open(os.path.join(args.exp_dir, 'hsic_rule.json'), 'w') as f:
 			json.dump(rule, f, indent=1)
 		print(f'[hsic] rule: {rule}', flush=True)
