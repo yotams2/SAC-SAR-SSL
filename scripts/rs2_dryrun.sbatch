@@ -51,7 +51,7 @@ source "$REPO_ROOT/scripts/rs2_args.sh"
 echo "===== 4. launch config, 20 steps inside the warm-up, lambda $LAM"
 "$PYTHON" -u ssamba_spatial_pretrain.py --tar "$TAR" --exp-dir "$OUT/warm" "${RS2_ARGS[@]}" "${H[@]}" --hsic-lambda "$LAM" --max-steps 20 --log-every 10 "${SM[@]}"
 "$PYTHON" -u _rs2_warmup_check.py "$REF/encoder_final.pth" "$OUT/warm/encoder_final.pth" same
-"$PYTHON" -u _args_diff.py "$OUT/warm/args.json" "$REF/args.json" --allow init_encoder,hsic_targets,hsic_layers,hsic_resid,hsic_lambda,hsic_rule_batches,nepoch,warmup_head_steps,snapshot_epochs
+"$PYTHON" -u _args_diff.py "$OUT/warm/args.json" "$REF/args.json" --allow init_encoder,hsic_targets,hsic_layers,hsic_resid,hsic_lambda,hsic_rule_batches,nepoch,warmup_head_steps,snapshot_epochs,input  # input: added 11-30, default ipd = ipd16 (what ipd16_sac ran)
 echo "===== 5. 40 steps, warm-up shortened to 20 (unfreeze check)"
 "$PYTHON" -u ssamba_spatial_pretrain.py --tar "$TAR" --exp-dir "$OUT/smoke" "${RS2_ARGS[@]}" "${H[@]}" --hsic-lambda "$LAM" --warmup-head-steps 20 --max-steps 40 --log-every 10 "${SM[@]}"
 "$PYTHON" -u _rs2_warmup_check.py "$REF/encoder_final.pth" "$OUT/smoke/encoder_final.pth" diff
