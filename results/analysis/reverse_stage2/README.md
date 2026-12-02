@@ -80,6 +80,21 @@ the same data as the precompute).
   signal-derived SAC spatial cues, which are unprivileged, and penalise CKA to the residual.
 - Alternatively, choose the layer with the least room information among those with strong speech information.
 
+## rs2seg / rs2segW and the WavLM R² diagnostic (Yotam 2026-12-02 12:45 / 13:55 / 15:00)
+
+rs2 penalised linear CKA on clip-pooled embeddings; CKA fell ~97 % while SC2 stayed (speaker left, content stayed).
+Two amendments, recorded in decisions.md: rs2seg adds a within-clip segment CKA term (256-ms encoder columns vs WavLM
+L13 on the same windows, both centred by the clip mean); rs2segW replaces that term by a scale-invariant split-batch
+ridge R², because linear CKA is variance-weighted and can be zeroed by shrinking a few high-variance directions.
+The diagnostic (code/r2_wavlm_diag.py) measures held-out ridge R² of WavLM L13 from the frozen encoder, at segment
+and clip level, next to the CKAs; results in exp/_r2diag/r2diag_2026-12-02.jsonl and decisions.md.
+
+**The target for rs2segW is R² falling to the random-init floor, not to zero.** The random-init ipd16 encoder (same
+architecture and front end, untrained, ipd16_sac's input statistics) still predicts part of WavLM L13 linearly,
+because some of what WavLM carries (room, loudness, signal energy over time) is shared with any encoding of the same
+waveform. That part is not speech content an unprivileged encoder should give up. Read rs2segW's R² against the floor
+row, not against 0.
+
 ## Pass rule (draft, to fix before results land)
 
 - **Speech:** SC2 within ~3 points and SID within ~2 points of the random-init ipd16 floor (3.1 / 9.1). Same readout as
