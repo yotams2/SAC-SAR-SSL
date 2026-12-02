@@ -318,11 +318,19 @@ wavlm_L5z	-	ok	Reverse stage 2 (a) sanity: WavLM L5 through the residual path wi
 wavlm_L10z	-	ok	Reverse stage 2 (a) sanity: WavLM L10 residual path with B = 0 (must equal wavlm_L10).
 wavlm_L13z	-	ok	Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13).
 specobj_c2it2	-	ok	RQ3 C2-it2 (12-02, Yotam): HuBERT iteration 2, k-means 500 on C2 s1 layer-12 column features (160 ms labels), otherwise as specobj_c2, from scratch, seed 1.
-specobj_c3	-	ok	RQ3 C3 (12-02, Yotam): soft HuBERT = frame-level SAC on it1 MFCC distances (8 masked frames / clip, sigma = batch median / sqrt ln 2, tau 0.3), masking as specobj_c2, seed 1.
+specobj_c3	-	ok	NOT RUN (superseded 12-02 by specobj_c3a: median-rule targets near-uniform). RQ3 C3 (12-02, Yotam): soft HuBERT = frame-level SAC on it1 MFCC distances (8 masked frames / clip, sigma = batch median / sqrt ln 2, tau 0.3), masking as specobj_c2, seed 1.
 specobjc2it2_spec_probe	-	ok	C2-it2 spectral encoder on SC2/SID/ER (readout a).
-specobjc3_spec_probe	-	ok	C3 spectral encoder on SC2/SID/ER (readout a).
+specobjc3_spec_probe	-	ok	NOT RUN (superseded 12-02 by specobj_c3a: median-rule targets near-uniform). C3 spectral encoder on SC2/SID/ER (readout a).
 specobjc2it2_spec_on_spatial	-	ok	Leakage: C2-it2 spectral encoder on the spatial tasks, frozen.
-specobjc3_spec_on_spatial	-	ok	Leakage: C3 spectral encoder on the spatial tasks, frozen.
+specobjc3_spec_on_spatial	-	ok	NOT RUN (superseded 12-02 by specobj_c3a: median-rule targets near-uniform). Leakage: C3 spectral encoder on the spatial tasks, frozen.
 specobj_c2it2_attn_probe	-	ok	C2-it2: asis + one-query attention probe.
-specobj_c3_attn_probe	-	ok	C3: asis + one-query attention probe.
+specobj_c3_attn_probe	-	ok	NOT RUN (superseded 12-02 by specobj_c3a: median-rule targets near-uniform). C3: asis + one-query attention probe.
 wavlm_L5m	-	ok	Reverse stage 2 (a) check: WavLM L5 minus its training-set mean only (no cue term), T60/C50: does mean-removal + the LayerNorm head explain the residual floor?
+specobj_c3a	-	ok	RQ3 C3 v2 (12-02, Yotam rule: (a) chosen, same-clip mass 5.6 % <= 50 %): soft HuBERT with SAC perplexity-30 targets on globally standardised it1 MFCC (39 dims), 8 masked frames / clip, tau 0.3, masking as specobj_c2, seed 1.
+specobjc3a_spec_probe	-	ok	C3 (a) spectral encoder on SC2/SID/ER (readout a).
+specobjc3a_spec_on_spatial	-	ok	Leakage: C3 (a) spectral encoder on the spatial tasks, frozen.
+specobj_c3a_attn_probe	-	ok	C3 (a): asis + one-query attention probe.
+specobj_c4	-	ok	RQ3 C4 (12-02, Yotam): C2 it1 + lambda_c x clip-level SAC on eGeMAPS-18 (unmasked pass, mean pool, factorised CWCL, tau 0.12, offline group medians), lambda_c by gradient share 0.5, seed 1.
+specobjc4_spec_probe	-	ok	C4 spectral encoder on SC2/SID/ER (readout a).
+specobjc4_spec_on_spatial	-	ok	Leakage: C4 spectral encoder on the spatial tasks, frozen.
+specobj_c4_attn_probe	-	ok	C4: asis + one-query attention probe.
