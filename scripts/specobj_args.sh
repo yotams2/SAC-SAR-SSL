@@ -10,3 +10,12 @@ ARGS_C3=(--objective softhubert --mfcc-dir /scratch200/yotams2/SAC-SAR-SSL/exp/m
 # options that specobj_c2's args.json predates; their values are the arm's own)
 ALLOW_C2IT2=labels_dir,k,mfcc_dir,c3_frames,c3_dim,c3_tau
 ALLOW_C3=objective,labels_dir,k,mfcc_dir,c3_frames,c3_dim,c3_tau
+# 12-02 09:45 (Yotam): C3 with SAC perplexity targets (fixed perplexity 30). Variant (a) = it1 MFCC standardised with global
+# train stats; (b) = no c0 (36 dims) + per-clip CMVN; (bm) = (b) with same-clip pairs masked out. Choice rule in RUNS.md.
+C3P=(--objective softhubert --mfcc-dir /scratch200/yotams2/SAC-SAR-SSL/exp/mfcc_frames --c3-frames 8 --c3-dim 256 --c3-tau 0.3 --c3-target perplexity --c3-perplexity 30 --mask-cols 13 --nepoch 10 --seed 1 --snapshot-epochs 2 5)
+ARGS_C3A=("${C3P[@]}" --c3-feats std)
+ARGS_C3B=("${C3P[@]}" --c3-feats nc0cmvn)
+ARGS_C3BM=("${C3P[@]}" --c3-feats nc0cmvn --c3-mask-same-clip)
+ALLOW_C3P=objective,labels_dir,k,mfcc_dir,c3_frames,c3_dim,c3_tau,c3_target,c3_perplexity,c3_feats,c3_mask_same_clip,c3_std_clips
+ALLOW_C3A=$ALLOW_C3P; ALLOW_C3B=$ALLOW_C3P; ALLOW_C3BM=$ALLOW_C3P
+ALLOW_C2IT2=$ALLOW_C2IT2,c3_target,c3_perplexity,c3_feats,c3_mask_same_clip,c3_std_clips

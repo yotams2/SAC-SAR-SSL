@@ -38,6 +38,13 @@
 		batch / sqrt(ln 2) (SAC's dynamic_batch_median rule: w = 0.5 at the median distance); for i != j,
 		L = mean_i [ - sum_j (w_ij / sum_k w_ik) (s_ij - log sum_{k != i} exp(s_ik)) ]. Logged: effective neighbours
 		exp(H(w_i.)) of the targets, sigma.
+		12-02 09:45 (Yotam): --c3-target perplexity: SAC's perplexity-calibrated targets (sac_model.perplexity_targets,
+		copied below with an allowed-pair mask) at a fixed perplexity (30) instead of the median-rule Gaussian.
+		--c3-feats raw | std (it1's 39 dims standardised with the global train mean / std of a seeded 2,000-clip subsample,
+		buffers c3_mu / c3_sd) | nc0cmvn (c0 and its delta / delta-delta dropped -> 36 dims, then per-clip mean / variance
+		normalisation per dim over the clip's 409 real frames). --c3-mask-same-clip: same-clip pairs get weight 0 (and are
+		excluded from the perplexity calibration). Logged: same_clip_mass = per-anchor share of the target mass on frames of
+		the same clip (mean, p90).
 	Outputs as stage2_pretrain.py: latest.pth, log.jsonl, args.json, grad_norm.txt, spec_encoder_{epochN,best,final}.pth.
 """
 
@@ -115,7 +122,8 @@ def column_spans(B, n_mask, n_cols, device, gen=None):
 
 class SpecObjective(nn.Module):
 	def __init__(self, objective, mask_ratio=0.8, mask_cols=13, dec_depth=8, dec_dim=512, dec_heads=16,
-				 use_checkpointing=True, k=K, c3_dim=256, c3_frames=8, c3_tau=0.3):
+				 use_checkpointing=True, k=K, c3_dim=256, c3_frames=8, c3_tau=0.3, c3_target='median', c3_perplexity=30.0,
+				 c3_feats='raw', c3_mask_same_clip=False):
 		super().__init__()
 		self.objective = objective
 		if ssamba_spatial.SAC_SSAMBA_SRC not in sys.path:
@@ -145,10 +153,25 @@ class SpecObjective(nn.Module):
 			self.head = nn.Linear(D, 16 * k)
 		elif objective == 'softhubert':
 			self.mask_cols, self.c3_dim, self.c3_frames, self.c3_tau = mask_cols, c3_dim, c3_frames, c3_tau
+			self.c3_target, self.c3_perplexity, self.c3_feats, self.c3_mask_same_clip = c3_target, c3_perplexity, c3_feats, c3_mask_same_clip
 			self.head = nn.Linear(D, 16 * c3_dim)
+			self.register_buffer('c3_mu', torch.zeros(39))
+			self.register_buffer('c3_sd', torch.ones(39))
 		else:
 			raise ValueError(objective)
 		self.unfold = nn.Unfold(kernel_size=(16, 16), stride=(16, 16))
+
+	def c3_features(self, mf):
+		""" (B, 416, 39) raw it1 MFCC -> the frame features C3's distances use. """
+		if self.c3_feats == 'raw':
+			return mf
+		if self.c3_feats == 'std':
+			return (mf - self.c3_mu) / self.c3_sd
+		keep = [i for i in range(39) if i not in (0, 13, 26)]  # nc0cmvn: drop c0, delta c0, delta-delta c0
+		x = mf[..., keep]
+		r = x[:, :s2.FB_FRAMES]
+		x = (x - r.mean(1, keepdim=True)) / (r.std(1, keepdim=True) + 1e-5)
+		return x
 
 	def spec_input(self, sig):
 		raw, _ = s2.spec_input_raw(sig)
@@ -182,7 +205,7 @@ class SpecObjective(nn.Module):
 			x = full.clone()
 			x[:, 1:] = torch.where(pm[..., None], self.spec.mask_embed.to(x.dtype) + self.spec.v.pos_embed[:, 1:], x[:, 1:])
 			h = encode_tokens(self.spec, x)[:, 1:]  # (B, 208, D), frequency-major
-			mfcc = labels  # (B, 416, 39) float
+			mfcc = self.c3_features(labels.float())  # (B, 416, F)
 			real = torch.arange(s2.SPEC_T, device=dev) < s2.FB_FRAMES  # (416,)
 			cand = (cm[:, :, None] & real.view(COLS, 16)[None]).reshape(B, COLS * 16)  # (B, 416) masked real frames
 			score = torch.rand(B, COLS * 16, device=dev).masked_fill(~cand, -1.0)
@@ -196,10 +219,19 @@ class SpecObjective(nn.Module):
 			m = mfcc.float().gather(1, fr[..., None].expand(-1, -1, mfcc.shape[-1])).reshape(-1, mfcc.shape[-1])
 			N = z.shape[0]
 			off = ~torch.eye(N, dtype=torch.bool, device=dev)
+			clip = torch.arange(B, device=dev).repeat_interleave(self.c3_frames)
+			same = (clip[:, None] == clip[None, :]) & off
+			allowed = off & ~same if self.c3_mask_same_clip else off
 			d = torch.cdist(m, m)
 			sigma = d[off].median().clamp_min(1e-4) / math.sqrt(math.log(2.0))
-			w = torch.exp(-(d / sigma) ** 2) * off
-			wn = w / (w.sum(1, keepdim=True) + 1e-8)
+			if self.c3_target == 'perplexity':
+				wn = perplexity_targets_masked(d, self.c3_perplexity, allowed)
+			else:
+				w = torch.exp(-(d / sigma) ** 2) * allowed
+				wn = w / (w.sum(1, keepdim=True) + 1e-8)
+			sm = (wn * same).sum(1)
+			out['same_clip_mass'] = sm.mean().detach()
+			out['same_clip_mass_p90'] = sm.float().quantile(0.9).detach()
 			zn = F.normalize(z, dim=-1)
 			sim = zn @ zn.T / self.c3_tau
 			logp = sim - torch.logsumexp(sim.masked_fill(~off, float('-inf')), dim=1, keepdim=True)
@@ -221,6 +253,28 @@ class SpecObjective(nn.Module):
 			out['frame_acc'] = (lg.argmax(-1) == lb).float().mean().detach()
 			out['loss'] = out['ce']
 		return out
+
+
+def perplexity_targets_masked(cue_dist, perplexity, allowed, n_iter=50):
+	""" sac-ssamba src/sac/sac_model.perplexity_targets (SNE bisection on log beta per anchor, entropy = ln perplexity),
+	with an allowed-pair mask (N, N) in place of the off-diagonal mask. Rows sum to 1 over allowed pairs. """
+	N = cue_dist.shape[0]
+	nallow = allowed.sum(1, keepdim=True).float()
+	target = torch.log(torch.clamp(nallow, max=float(perplexity)))
+	d2 = cue_dist.float() ** 2
+	scale = d2[allowed].median().clamp_min(1e-12)
+	d2 = (d2 / scale).masked_fill(~allowed, 0.0)
+	lo = torch.full((N, 1), -12.0, device=d2.device)
+	hi = torch.full((N, 1), 16.0, device=d2.device)
+	for _ in range(n_iter):
+		mid = (lo + hi) / 2
+		logp = torch.log_softmax((-mid.exp() * d2).masked_fill(~allowed, float('-inf')), dim=1)
+		H = -(logp.exp() * logp.masked_fill(~allowed, 0.0)).sum(1, keepdim=True)
+		too_flat = H > target
+		lo = torch.where(too_flat, mid, lo)
+		hi = torch.where(too_flat, hi, mid)
+	logits = (-((lo + hi) / 2).exp() * d2).masked_fill(~allowed, float('-inf'))
+	return torch.softmax(logits, dim=1).detach()
 
 
 def load_targets(arr, idx, device):
@@ -262,6 +316,11 @@ def main():
 	ap.add_argument('--c3-frames', type=int, default=8, help='softhubert: sampled masked frames per clip')
 	ap.add_argument('--c3-dim', type=int, default=256)
 	ap.add_argument('--c3-tau', type=float, default=0.3)
+	ap.add_argument('--c3-target', choices=['median', 'perplexity'], default='median')
+	ap.add_argument('--c3-perplexity', type=float, default=30.0)
+	ap.add_argument('--c3-feats', choices=['raw', 'std', 'nc0cmvn'], default='raw')
+	ap.add_argument('--c3-mask-same-clip', action='store_true')
+	ap.add_argument('--c3-std-clips', type=int, default=2000, help='c3-feats std: train clips for the global mean / std')
 	ap.add_argument('--labels-dir', default=None, help='hubert: dir with kmeans_labels_{pretrain,preval}.npy')
 	ap.add_argument('--mask-ratio', type=float, default=0.8)
 	ap.add_argument('--mask-cols', type=int, default=13)
@@ -308,13 +367,22 @@ def main():
 	steps_per_epoch = len(ds_train) // args.bs
 
 	model = SpecObjective(args.objective, args.mask_ratio, args.mask_cols, args.dec_depth, args.dec_dim, k=args.k,
-						  c3_dim=args.c3_dim, c3_frames=args.c3_frames, c3_tau=args.c3_tau).to(device)
+						  c3_dim=args.c3_dim, c3_frames=args.c3_frames, c3_tau=args.c3_tau, c3_target=args.c3_target,
+						  c3_perplexity=args.c3_perplexity, c3_feats=args.c3_feats, c3_mask_same_clip=args.c3_mask_same_clip).to(device)
+	if args.objective == 'softhubert' and args.c3_feats == 'std' and not os.path.isfile(os.path.join(args.exp_dir, 'latest.pth')):
+		sub = np.sort(np.random.default_rng(args.seed).choice(labels_tr.shape[0], args.c3_std_clips, replace=False))
+		Xs = np.asarray(labels_tr[sub][:, :s2.FB_FRAMES], dtype=np.float64).reshape(-1, 39)
+		model.c3_mu.copy_(torch.as_tensor(Xs.mean(0))); model.c3_sd.copy_(torch.as_tensor(Xs.std(0) + 1e-5))
+		print(f'[c3] global MFCC mean / std from {args.c3_std_clips} train clips ({Xs.shape[0]} frames): '
+			  f'sd range {Xs.std(0).min():.3f}-{Xs.std(0).max():.3f}', flush=True)
+		del Xs
 	n_par = {'spec': sum(p.numel() for p in model.spec.parameters()) / 1e6,
 			 'total': sum(p.numel() for p in model.parameters()) / 1e6}
 	print(f'[model] objective {args.objective}; spectral grid {ROWS}x{COLS}; '
 		  + (f'mask {model.n_mask}/{NPATCH} patches (encoder sees {NPATCH - model.n_mask}), decoder {args.dec_depth} x {args.dec_dim}'
 			 if args.objective == 'mae' else f'mask {args.mask_cols}/{COLS} columns, '
-			 + (f'k {args.k}' if args.objective == 'hubert' else f'{args.c3_frames} frames / clip, dim {args.c3_dim}, tau {args.c3_tau}'))
+			 + (f'k {args.k}' if args.objective == 'hubert' else f'{args.c3_frames} frames / clip, dim {args.c3_dim}, tau {args.c3_tau}, '
+				f'target {args.c3_target} (perplexity {args.c3_perplexity}), feats {args.c3_feats}, mask same clip {args.c3_mask_same_clip}'))
 		  + f'; params (M) { {k: round(v, 1) for k, v in n_par.items()} }', flush=True)
 	params = [p for p in model.parameters() if p.requires_grad]
 	opt = torch.optim.AdamW(params, args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
