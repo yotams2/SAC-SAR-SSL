@@ -21,7 +21,7 @@ rm -rf "$OUT"
 echo "$(date) $(hostname) job ${SLURM_JOB_ID:-local} $(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)"
 source "$REPO_ROOT/scripts/specobj_args.sh"
 eval "A=(\"\${ARGS_${ARM}[@]}\")"
-if [ "$ARM" = C4P ]; then A+=(--clip-sac-lambda "$(python3 -c "import json;print(json.load(open('/scratch200/yotams2/SAC-SAR-SSL/exp/_c4p_clip_sac_rule.json'))['lambda'])")"); fi  # C4p seed 2 (12-02 COEXIST): seed 1's lambda_c
+case $ARM in C4|C4P) A+=(--clip-sac-lambda "$(python3 -c "import json;print(json.load(open('/scratch200/yotams2/SAC-SAR-SSL/exp/_${ARM,,}_clip_sac_rule.json'))['lambda'])")") ;; esac  # C4 / C4p seed 2 (12-02): seed 1's lambda_c
 cd "$REPO_ROOT/code"
 "$PYTHON" -u spec_objective_pretrain.py --tar $X/data/MicSig/simu_pretrain.tar --exp-dir "$OUT" "${A[@]}" --seed "$SEED" --max-steps 40 --num-val 512 --log-every 10
 "$PYTHON" -u _args_diff.py "$OUT/args.json" "$X/exp/joint_pretrain/$REF/args.json" --allow seed
