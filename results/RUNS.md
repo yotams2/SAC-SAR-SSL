@@ -198,6 +198,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| specobjc4p_s2_spec_on_spatial | ok | specobj_c4p_s2 | unpaired-4s v1 | frz 2.94 |  |  |  |  | C4p seed 2 leakage (TDOA/T60/DRR, frozen). |
 | specobjc4_s2_spec_on_spatial | ok | specobj_c4_s2 | unpaired-4s v1 | frz 2.94 | frz 0.108 | frz 2.50 |  |  | C4 seed 2 leakage (TDOA/T60/DRR, frozen). |
 | leace_random_ipd16 | ok | leace_random_ipd16 |  | frz 2.53 | frz 0.250 | frz 2.59 | frz 1.79 | frz 0.16 | LEACE control: random-init ipd16 with its own eraser. |
 | rs2ft_raw_final | ok | rs2ft_raw | unpaired-4s v1 | frz 1.27 | frz 0.081 | frz 1.96 | frz 0.97 | frz 0.05 | UNDESCRIBED |
@@ -526,6 +527,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobjc3a_spec_probe | ok | specobj_c3a | unpaired-4s v1 | 19.7 | 33.4 | 52.0 | C3 (a) spectral encoder on SC2/SID/ER (readout a). |
 | specobjc4_s2_spec_probe | ok | specobj_c4_s2 | unpaired-4s v1 | 32.9 | 43.4 | 54.2 | C4 seed 2 spectral encoder on SC2/SID/ER. |
 | specobjc4_spec_probe | ok | specobj_c4 | unpaired-4s v1 | 31.5 | 41.1 | 54.7 | C4 spectral encoder on SC2/SID/ER (readout a). |
+| specobjc4p_s2_spec_probe | ok | specobj_c4p_s2 | unpaired-4s v1 | 31.7 | 41.2 | 54.3 | C4p seed 2 spectral encoder on SC2/SID/ER. |
 | specobjc4p_spec_probe | ok | specobj_c4p | unpaired-4s v1 | 32.5 | 44.2 | 54.3 | C4p spectral encoder on SC2/SID/ER (readout a). |
 | spectral_diag_a | ok | pilotc_v1bA_noanc_l01 | paired v2 | 24.7 | 45.1 | 54.7 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
 | spectral_diag_a | ok | pilotc_v1bA30noanc_l01_s1 | paired v2 | 22.5 | 47.5 | 55.3 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
