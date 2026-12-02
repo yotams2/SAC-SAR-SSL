@@ -50,9 +50,16 @@ def _init(md):
 	MD = md
 
 
+def _remap(path):
+	""" probe draws carry RunAI paths: map them as the probe does (sac-ssamba data_paths.remap_wav_path) """
+	sys.path.insert(0, os.path.expanduser('~/sac-ssamba/src'))
+	from data_paths import remap_wav_path
+	return remap_wav_path(path)
+
+
 def _bin(job):
 	path, sl = job
-	x, sr = soundfile.read(path)
+	x, sr = soundfile.read(_remap(path))
 	assert sr == 16000, (path, sr)
 	if sl is not None:
 		x = x[sl[0]:sl[1]]
@@ -60,7 +67,7 @@ def _bin(job):
 
 
 def _mono(path):
-	x, sr = soundfile.read(path)
+	x, sr = soundfile.read(_remap(path))
 	if x.ndim > 1:
 		x = x.mean(1)
 	assert sr == 16000, (path, sr)
