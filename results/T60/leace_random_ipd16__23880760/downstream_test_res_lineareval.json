@@ -1,0 +1,11 @@
+[
+    {
+        "task": "T60",
+        "trial_idx": 0,
+        "lr_idx": 1,
+        "bs_idx": 0,
+        "loss_test": 0.0951889983266592,
+        "metric_test": 0.2499215304851532,
+        "metric_test_std": 0.1809094399213791
+    }
+]
