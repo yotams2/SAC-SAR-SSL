@@ -7,7 +7,7 @@
 #SBATCH --time=00:15:00
 #SBATCH --output=/scratch200/yotams2/logs/%x_%j.out
 # Yotam 2026-12-02 12:45: after rs2ft_raw's final-encoder speech probe (and a passed rs2seg dry run, via afterok):
-# SC2 linear > 11.3 (rs2's GO clause fails) -> launch rs2seg; SC2 <= 11.3 -> do not launch (Yotam decides).
+# SC2 linear > 11.3 (rs2's GO clause fails) -> launch rs2seg or rs2segW (branch file); SC2 <= 11.3 -> do not launch (Yotam decides).
 # Usage, from the SAC-SAR-SSL root: sbatch --dependency=afterok:<probe>:<dryrun> scripts/rs2seg_trigger.sbatch <probe jsonl>
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:?}"
