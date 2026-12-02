@@ -1,0 +1,61 @@
+# RQ3: the spectral objectives (C1, C2 it1, C2-it2, C3)
+
+Written 2026-12-02 in answer to Yotam's 09:00 questions. Code is in `SAC-SAR-SSL/code/spec_objective_pretrain.py` (SOP below), `stage2_pretrain.py` (S2), `hubert_kmeans_labels.py`, `hubert_it2_labels.py` and `dump_mfcc.py`. Launch arguments are in `scripts/specobj_args.sh`.
+
+## A1. Training loss of each arm
+
+All four arms share the backbone and recipe of specmono10: a 24-layer SSAMBA base (d 768, 16 × 16 patches, stride 16, 8 frequency rows × 26 time columns = 208 patches + CLS), AdamW 4e-4 (betas 0.95 / 0.999, wd 5e-8), 5 % warm-up then cosine to 0.01 × lr, gradient clip at 3 × the running median of 200 norms, batch 128, 10 epochs on the first 50,000 'pretrain' clips (SOP 200-263). **Each arm has exactly one loss term with weight 1 (`out['loss']` = that term), and there are no auxiliary terms or regularisers.** AMBAModel is built with `pretrain_stage=True`, so SSAMBA's MPG / MPC heads (`gpredlayer`, `cpredlayer`) exist as parameters. No loss uses them, so they get no gradient (only the 5e-8 weight decay) and are not used at eval. The SSAMBA MPG / MPC objectives are *not* present. They were specmono10's objective, and SOP replaces them.
+
+**C1, MAE-style** (SOP 146-162)
+
+- Masking: 166 of the 208 patches (ratio 0.8), chosen uniformly at random for each clip and independently per patch (no spans). The **encoder sees only the 42 visible patches + CLS**: masked tokens are dropped after the position embedding and grid order is kept (SOP 147-151).
+- Decoder (pretraining only): Linear 768→512, visible tokens scattered back, a learned mask token at the masked positions, a learned decoder position embedding, 8 pre-norm Transformer layers (d 512, 16 heads), LayerNorm, and Linear 512→256 (one patch).
+- Target: the normalised log-mel input, cut into patches; each patch is z-scored by its own mean / std (MAE `norm_pix_loss`, SOP 157-158).
+- Loss: L_C1 = (1 / |M|) Σ_{p∈M} (1/256) ‖x̂_p − norm(x_p)‖², over the **masked patches only** (SOP 159-161). The zero-padded frames 409-415 sit inside the last column's patches and are part of those targets.
+
+**C2, HuBERT iteration 1** (SOP 164-175, labels from `hubert_kmeans_labels.py`)
+
+- Masking: **whole time columns**, 13 of the 26 (50 %), in spans of 1-3 columns at random places (SOP 90-100, 164-165). All 8 rows of a masked column are replaced by SSAMBA's learned `mask_embed` + position embedding. The **full sequence (208 + CLS) goes through the encoder** (SOP 166-168).
+- Targets: k-means IDs, k = 100, of the 39-dim MFCC frames (kaldi mfcc 13 with use_energy False, + Δ + ΔΔ; 25 ms / 10 ms on the mid channel, DC removed; the same 409 frames as the fbank input; no CMVN). MiniBatchKMeans is fit on a seeded 10 % of the training clips (5,000 clips, 2.05 M frames).
+- Head: one Linear 768 → 16 × 100 per patch, giving logits for the 16 frames of that patch's column (SOP 169).
+- Loss: L_C2 = mean over S of CE(logits_{p,f}, ID_f), where S = {(masked patch p, frame f of p's column) : f is a real frame} (SOP 170-173). This is computed over **masked patches only**. Each frame's ID is predicted 8 times, once from each of the column's 8 row patches. For one clip, |S| ≈ 8 × 13 × 16 minus padded frames.
+
+**C2-it2, HuBERT iteration 2** (new, `--k 500`, labels from `hubert_it2_labels.py`)
+
+- Masking, head shape, CE and weights are exactly as C2. The only differences are k = 500 and the labels.
+- Targets: k-means (k = 500, it1's MiniBatchKMeans settings) on **C2 s1's residual stream after layer 12 of 24**. The layer is fixed in advance, and no downstream labels are used.
+- Features: unmasked input, eval mode. The 8 row tokens of each time column are averaged, giving one 768-d vector per column. Fit on a seeded 10 % of the training clips (5,000 clips × 26 columns = 130,000 vectors); preval is never used for the fit.
+- The encoder has no frame-level tokens, so **the labels are column-level (160 ms)**. Each column's ID is repeated over its 16 frames so the trainer, head and loss run unchanged. This is the one unavoidable difference from it1's 10-ms frame labels. info.json reports the cluster-usage entropy and the subsample size.
+- Initialised from scratch, seed 1.
+
+**C3, soft HuBERT / frame-level SAC on MFCC distances** (new, `--objective softhubert`). See the design note below.
+
+## A2. What makes the encoder "spectral"
+
+- **Signal.** It sees only the **mid channel m = (L + R) / 2** of the raw binaural clip, DC removed per clip (S2 86-97; the same in `mfcc39`). Neither ear is seen on its own. ILD, the L − R difference and the channel order cannot reach it as such, because m is symmetric in L and R, so swapping the channels changes nothing.
+- **Interaural leak.** IPD is not fully gone. |M|² = ¼(|L|² + |R|² + 2|L||R|cos IPD), so a lateral source puts an IPD-dependent comb filter (notches) on the mid log-mel. In principle this is a weak interaural cue. In practice the leakage probes show no usable TDOA: 2.92-2.94 for all C runs vs 2.92 at random init.
+- **Front end.** The input is torchaudio `kaldi.fbank` with htk_compat, a Hann window of 25 ms (400 samples, FFT 512) and a 10 ms hop, the **power** spectrum, 128 mel bins, log, no dither and no energy term. That gives 409 frames, zero-padded to 416, normalised as (x − mean) / (2 std) with the training set's global stats (S2 86-104, SOP 137-139). **Phase is discarded.** The patches are 16 mel bins × 16 frames (160 ms), non-overlapping.
+- **Steering.**
+  - **C1:** none. It reconstructs the normalised log-mel, and reverb tails are part of that target. Per-patch normalisation removes a patch's level and offset, but not its decay shape.
+  - **C2 / C3:** short-time (25 ms) MFCC targets of the reverberant mid signal. They favour the local spectral envelope, which is mostly phonetic content, over long-range structure. But they are **not room-invariant**: there is no dereverberation and no CMVN, c0 (overall log-energy) is kept, Δ / ΔΔ follow energy decay, and room colouration shifts the envelope.
+  - **C2-it2:** its targets come from C2's own features, so they inherit whatever room information C2 learned.
+  - Nothing in any objective penalises room information. So **"spectral" means: a log-mel magnitude of the mid channel, with no interaural channels, as input; for C2 / C3, short-time spectral-envelope (MFCC) targets; and no room-invariance constraint.** It is an input convention plus a target choice, not a guarantee.
+- **Room information: yes, it can learn it, and it does.** Reverb tails, the energy decay and the DRR-related envelope smearing are all visible in a 4-s log-mel. The leakage probes confirm it: T60 is 0.126-0.139 for C1 / C2 (both seeds) vs 0.194 at random init. For reference, the spatial ipd16_sac encoder reaches 0.047 and raw WavLM L5 reaches 0.101. DRR, though, sits at the random floor (2.32-2.53 vs 2.46).
+
+## C3 design note (posted before launch)
+
+- **Loss.** This is SAC / CWCL in one group, the same formula as `sac-ssamba/src/sac/sac_model.py` `sac_loss`:
+  - z_i = the head embedding of sampled frame i;
+  - s_ij = cos(z_i, z_j) / τ with **τ = 0.3** (the SAC default);
+  - w_ij = exp(−(d_ij / σ)²), where d_ij = the Euclidean distance between the 39-dim MFCCs of frames i and j;
+  - **σ = median_{i≠j} d_ij / √ln 2**, computed per batch. This is SAC's label-free `dynamic_batch_median` rule: w = 0.5 at the median distance.
+  - L_C3 = (1/N) Σ_i −Σ_{j≠i} (w_ij / Σ_{k≠i} w_ik) · (s_ij − log Σ_{k≠i} exp s_ik).
+  - It is the only term, with weight 1, and there are no auxiliary terms.
+- **Same MFCC basis as C2 it1.** These are exactly the frames k-means saw: raw 39-dim, no normalisation, so k-means' Euclidean metric and C3's distance agree. `dump_mfcc.py` checks that it1's k-means reproduces the stored it1 labels from the dumped features.
+- **Masking and encoder** are exactly as C2: 13 of 26 columns in spans of 1-3, `mask_embed`, the full sequence through the encoder.
+- **Head:** per masked patch, Linear 768 → 16 × 256, which gives one 256-d embedding per frame of its column. This mirrors C2's 16 × K logits.
+- **Frames sampled per clip:** 8 distinct (column, frame) pairs, drawn uniformly from the masked columns' real frames. Each pair uses a random row (frequency patch) of its column, so no frame is drawn twice.
+- **Batch construction:** the same loader as C2: 128 clips, shuffled per epoch with a seeded permutation. That gives **N = 1024 anchors per batch**. Every other sampled frame in the batch, including frames from the same clip, is a candidate, weighted by its MFCC similarity. Nothing is a hard positive or a hard negative.
+- **Logged:** the loss, σ, and the **effective number of neighbours** exp(H(w_i·)) of the targets.
+- **Risk:** in the mono clip-level setting, the median rule gave near-uniform targets (about 55 of 63 effective neighbours at batch 64, `sac_floor_check` 11-15). With 1024 MFCC frames the targets may be flat too, so the dry run reports eff_nb. If they are near-uniform, the loss behaves like plain instance spreading, and C3 can only fail by being uninformative.
+- **Readout and rule:** the same readout and rule as C2-it2, against the C2 it1 2-seed mean.

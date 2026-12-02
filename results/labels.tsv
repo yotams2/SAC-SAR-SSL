@@ -312,3 +312,16 @@ spec_attn_probe_baselines	-	ok	specmono10 / random init / Pilot A: asis + one-qu
 specobj_c2_s2	-	ok	RQ3 C2 seed 2 (12-02, Yotam): as specobj_c2, only the seed differs.
 specobjc2_s2_spec_on_spatial	-	ok	Leakage: C2 seed 2 spectral encoder on the spatial tasks, frozen.
 specobjc2_s2_spec_probe	-	ok	C2 seed 2 spectral encoder on SC2/SID/ER (readout a).
+specobj_c1_s2_attn_probe	-	ok	C1 seed 2: asis + one-query attention probe (SC2/SID/ER attn1 28.4 / 19.2 / 52.7).
+specobj_c2_s2_attn_probe	-	ok	C2 seed 2: asis + one-query attention probe (SC2/SID/ER attn1 33.0 / 31.4 / 53.5).
+wavlm_L5z	-	ok	Reverse stage 2 (a) sanity: WavLM L5 through the residual path with B = 0 (must equal wavlm_L5 on T60/C50).
+wavlm_L10z	-	ok	Reverse stage 2 (a) sanity: WavLM L10 residual path with B = 0 (must equal wavlm_L10).
+wavlm_L13z	-	ok	Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13).
+specobj_c2it2	-	ok	RQ3 C2-it2 (12-02, Yotam): HuBERT iteration 2, k-means 500 on C2 s1 layer-12 column features (160 ms labels), otherwise as specobj_c2, from scratch, seed 1.
+specobj_c3	-	ok	RQ3 C3 (12-02, Yotam): soft HuBERT = frame-level SAC on it1 MFCC distances (8 masked frames / clip, sigma = batch median / sqrt ln 2, tau 0.3), masking as specobj_c2, seed 1.
+specobjc2it2_spec_probe	-	ok	C2-it2 spectral encoder on SC2/SID/ER (readout a).
+specobjc3_spec_probe	-	ok	C3 spectral encoder on SC2/SID/ER (readout a).
+specobjc2it2_spec_on_spatial	-	ok	Leakage: C2-it2 spectral encoder on the spatial tasks, frozen.
+specobjc3_spec_on_spatial	-	ok	Leakage: C3 spectral encoder on the spatial tasks, frozen.
+specobj_c2it2_attn_probe	-	ok	C2-it2: asis + one-query attention probe.
+specobj_c3_attn_probe	-	ok	C3: asis + one-query attention probe.
