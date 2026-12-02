@@ -74,3 +74,39 @@ All four arms share the backbone and recipe of specmono10: a 24-layer SSAMBA bas
   - loss 6.95, barely below the uniform-target value log 1023 = 6.93;
   - gradient norm 2.1 at step 10, 0.08 at step 40.
 - The median rule puts w = 0.5 at the median distance, so most pairs get large weights. As specified, C3 is close to plain instance spreading. **Training 23877059 is held** pending Yotam's choice of a label-free sharpening.
+
+## C3 v2: perplexity targets (Yotam 12-02 09:45)
+
+- Targets: SAC's perplexity-calibrated targets (`perplexity_targets`, copied into SOP as `perplexity_targets_masked` with an allowed-pair mask) at a **fixed perplexity of 30**.
+- Unchanged from the first design: masking, head (768 → 16 × 256), 8 frames per clip (N = 1024) and τ = 0.3.
+- Feature variants:
+  - **(a) `std`:** it1's raw 39-dim MFCC, standardised per dimension with the global mean / std of a seeded 2,000-clip training subsample.
+  - **(b) `nc0cmvn`:** c0, Δc0 and ΔΔc0 dropped (36 dims), then per-clip mean / variance normalisation over the clip's 409 real frames.
+  - **(bm):** (b) with same-clip pairs masked out of the targets (weight 0, and excluded from the perplexity calibration). This is the fallback if both (a) and (b) exceed 50 %.
+- Logged: `same_clip_mass` = each anchor's share of target mass on frames from its own clip (mean and p90).
+- Dry run (job `c3_variants_dry`): 100 steps per variant. The choice rule is in RUNS.md Decisions (12-02 09:45).
+
+## C4 design note: C2 + clip-level SAC on eGeMAPS-18
+
+- **Loss:** L = CE_C2 (exactly as C2 it1) + λ_c · L_clipSAC.
+- **Clip embedding:** a second forward pass on the **unmasked** clip, as mono SAC does. The 208 final-layer patch tokens (CLS excluded) are mean-pooled into e (768).
+- **Fresh head:** Linear 768→768, LayerNorm, ReLU, Linear 768 → 5 × 128. This is mono SAC's projection head, giving one 128-d z per cue group.
+  - Mono eg18 s1 got one embedding per group from cross-attention queries. Here a single pooled embedding is mapped to the 5 group embeddings by the head.
+- **Cues:** eGeMAPS-18 from mono SAC eg18 s1 (`sac-ssamba src/sac/acoustic_features.py`). They are computed per clip on the reverberant mid channel (L + R) / 2, DC removed, by `dump_egemaps.py`. Normalisation is as in that run: (x − mean) / (3 std) with training-set stats, clamped to ±1.
+- **Groups:**
+
+| group | cues | dims |
+|---|---|---|
+| Prosody | f0_mean, f0_var, voiced_len | 3 |
+| Vocal_Tract | formant_stats (mean and CoV of F1–F3) | 6 |
+| Timbre | MFCC 1–4 mean over voiced frames | 4 |
+| Voice_Quality | hnr, loudness_cov | 2 |
+| Scene | centroid, flux, flux_cov | 3 |
+
+- **L_clipSAC:** factorised CWCL (mono `sac_loss`), averaged over the 5 groups.
+  - Per group: s_ij = cos(z_i, z_j) / τ; w_ij = exp(−(d_ij / σ_g)²), where d is the L2 distance between the group's normalised cues.
+  - Per-anchor normalisation over j ≠ i.
+- **σ / τ as eg18 s1:** **τ = 0.12**. σ_g = 1.0 × the **offline global median** distance of group g / √ln 2. The medians come from a seeded 2,000-clip training subsample (eg18_stats.json).
+- **λ_c (gradient-share rule):** on the initial model, over 20 batches, r = ‖∇_enc L_clipSAC‖ / ‖∇_enc CE‖. Gradients are taken with respect to the shared encoder (`model.spec`) only, and λ_c = 0.5 / median r. The dry run measures it and writes `exp/_c4_clip_sac_rule.json`; the launcher passes it as `--clip-sac-lambda`.
+- **Everything else as specobj_c2:** front end, data, 10 epochs, seed 1, from scratch. The config diff vs specobj_c2 allows only the new keys (`clip_*` and the trainer's newer `c3_*` / `k` / `mfcc_dir`).
+- **Cost:** the second (unmasked) pass about doubles encoder compute per step.
