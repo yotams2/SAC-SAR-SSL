@@ -1,4 +1,17 @@
 <!-- Hand-edited; copied into RUNS.md by scripts/build_registry.py. Newest first. -->
+- **2026-12-02 19:35, combined table REBUILT with matched speakers (clean_mono_v2, probe 23882442, sac-ssamba 63eb6a1; replaces the 17:38 clean-mono SID / ER): amba's binaural-mid SID advantage SURVIVES (+8.1).** Clean mono now uses exactly the binaural SID / ER draw (same 200 speakers, utterances, labels, order; asserted in the job). Asis = standard linear readout; SC2 / SID acc %, ER UA %. Clean-mono SC2 identical to 17:38 for all six models (draw unchanged, as checked).
+
+  | encoder | clean mono SC2 / SID / ER | binaural mid SC2 / SID / ER | SID mid − mono |
+  |---|---|---|---|
+  | official ssamba_base_250 | 44.9 / 32.7 / 55.9 | 34.5 / 31.0 / 58.0 | −1.7 |
+  | official ssamba_base_300 | 42.2 / 32.9 / 52.0 | 33.9 / 32.5 / 54.5 | −0.4 |
+  | official ssamba_base_400 | 35.7 / 27.9 / 56.5 | 28.6 / 27.3 / 55.1 | −0.6 |
+  | amba s1 | 34.5 / 31.4 / 54.5 | 26.4 / 40.3 / 53.8 | +8.9 |
+  | amba s2 | 32.5 / 30.2 / 54.2 | 22.3 / 36.5 / 55.5 | +6.3 |
+  | amba s3 | 33.9 / 29.9 / 52.2 | 26.9 / 39.1 / 56.6 | +9.2 |
+  | **amba mean** | **33.6 / 30.5 / 53.6** | **25.2 / 38.6 / 55.3** | **+8.1** |
+
+  **Answer:** with matched speakers and utterances (and no room / speaker confound, 17:47), amba reads speaker identity ~8 points BETTER from the reverberant binaural-mid audio than from the clean originals (every seed +6.3 to +9.2, beyond the 1.5-pt threshold), while the official weights are flat (−0.4 to −1.7). So on clean mono the official 250 leads amba on SID by +2.2, on binaural mid amba leads by +7.6. Matching speakers moved clean-mono SID up ~2 points for every model (amba 28.7 → 30.5, official 250 30.4 → 32.7) and ER down ~4 (ER references changed), so the old SID gap (+9.9) shrank only slightly. **Cause not tested.** Candidates, all protocol differences that remain between the two audio conditions: clip length / window (simulated clips are a fixed 8 s; clean originals give the first 10.24 s), level normalisation in the simulation, and the input statistics (both use the AudioSet fbank stats; reverberant audio shifts them). attn1 (clean mono, new draw) SC2 / SID / ER: official 250 49.6 / 22.5 / 60.0; amba s1–s3 36.9–41.0 / 18.2–20.0 / 57.1–59.2.
 - **2026-12-02 19:29, SPEECH-REMOVAL BRANCH CLOSED (Yotam 16:00 / 16:15 / 17:45 / 18:45).** Pass clauses (12-01 23:15): SC2 ≤ 6.1, SID ≤ 11.1, TDOA 1.01–1.61, T60 ≤ 0.056, DRR ≤ 1.88, C50 ≤ 0.47, ABS ≤ 0.061.
 
   | encoder (frozen) | SC2 | SID | ER | TDOA | T60 | DRR | C50 | ABS | verdict |
