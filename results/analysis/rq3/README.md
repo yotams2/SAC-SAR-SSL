@@ -59,3 +59,18 @@ All four arms share the backbone and recipe of specmono10: a 24-layer SSAMBA bas
 - **Logged:** the loss, σ, and the **effective number of neighbours** exp(H(w_i·)) of the targets.
 - **Risk:** in the mono clip-level setting, the median rule gave near-uniform targets (about 55 of 63 effective neighbours at batch 64, `sac_floor_check` 11-15). With 1024 MFCC frames the targets may be flat too, so the dry run reports eff_nb. If they are near-uniform, the loss behaves like plain instance spreading, and C3 can only fail by being uninformative.
 - **Readout and rule:** the same readout and rule as C2-it2, against the C2 it1 2-seed mean.
+
+## Pre-launch checks (2026-12-02, 09:20)
+
+- **C2-it2 labels** (`hubert_it2_labels.py`, job 23877052, 9.8 min):
+  - Fit subsample: 5,000 clips × 26 columns = 130,000 vectors; inertia 68.1 per vector.
+  - Training columns: all 500 clusters used, max share 0.43 %, usage entropy 6.13 nats = 8.85 bits (98.7 % of log 500), perplexity 461.
+  - Preval: 499 used, max share 3.9 %, entropy 5.72 nats (92.0 %), perplexity 304.
+- **C2-it2 dry run** (23877054): PASS. CE 6.34 → 6.04 in 40 steps (log 500 = 6.21). The config diff vs specobj_c2 shows only the allowed keys.
+- **C3 MFCC dump** (23877053): the it1 k-means reproduces the stored it1 labels exactly (agreement 1.0000 on 200 clips).
+- **C3 dry run** (23877058): PASS mechanically, but **the targets are near-uniform**:
+  - effective neighbours exp(H(w_i·)) ≈ 987 of 1023 (val 982);
+  - σ ≈ 76 (the raw MFCC distances are dominated by the high-variance coefficients);
+  - loss 6.95, barely below the uniform-target value log 1023 = 6.93;
+  - gradient norm 2.1 at step 10, 0.08 at step 40.
+- The median rule puts w = 0.5 at the median distance, so most pairs get large weights. As specified, C3 is close to plain instance spreading. **Training 23877059 is held** pending Yotam's choice of a label-free sharpening.

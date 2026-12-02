@@ -325,3 +325,4 @@ specobjc2it2_spec_on_spatial	-	ok	Leakage: C2-it2 spectral encoder on the spatia
 specobjc3_spec_on_spatial	-	ok	Leakage: C3 spectral encoder on the spatial tasks, frozen.
 specobj_c2it2_attn_probe	-	ok	C2-it2: asis + one-query attention probe.
 specobj_c3_attn_probe	-	ok	C3: asis + one-query attention probe.
+wavlm_L5m	-	ok	Reverse stage 2 (a) check: WavLM L5 minus its training-set mean only (no cue term), T60/C50: does mean-removal + the LayerNorm head explain the residual floor?
