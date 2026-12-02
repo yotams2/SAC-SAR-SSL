@@ -343,3 +343,7 @@ rs2seg	-	planned	rs2seg (Yotam 12-02 12:45): ipd16_sac + clip CKA (L5, L13, rs2 
 rs2ft_raw_final_trigger_probe	-	planned	rs2ft_raw final-encoder speech probe (SC2/SID/ER, un-niced) that decides the rs2seg launch (SC2 > 11.3 -> launch).
 r2diag_2026-12-02	-	ok	§2 WavLM-L13 ridge R² diagnostic (Yotam 12-02 13:55): ipd16_sac, rs2 ep1/2, rs2seg step 420, random ipd16 floor; seg + clip, + CKA. exp/_r2diag/r2diag_2026-12-02.jsonl
 rs2segW	-	planned	rs2segW (Yotam 12-02 13:55; swap fired 15:02): rs2seg with the segment CKA replaced by split-batch ridge R² (c 0.1); launched by the trigger if rs2ft_raw final SC2 > 11.3.
+specobj_c4p_s2	-	ok	C4p seed 2 (pre-registered on COEXIST, 12-02 15:50): seed only, seed 1 λ_c 0.1008.
+specobjc4p_s2_spec_probe	-	ok	C4p seed 2 spectral encoder on SC2/SID/ER.
+specobjc4p_s2_spec_on_spatial	-	ok	C4p seed 2 leakage (TDOA/T60/DRR, frozen).
+specobj_c4p_s2_attn	-	ok	C4p seed 2 attn1 probe.
