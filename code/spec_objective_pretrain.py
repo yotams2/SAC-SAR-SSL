@@ -45,6 +45,15 @@
 		normalisation per dim over the clip's 409 real frames). --c3-mask-same-clip: same-clip pairs get weight 0 (and are
 		excluded from the perplexity calibration). Logged: same_clip_mass = per-anchor share of the target mass on frames of
 		the same clip (mean, p90).
+	C4 (12-02 09:45, Yotam): --objective hubert + --clip-sac-lambda L (> 0) and --clip-cues-dir (code/dump_egemaps.py):
+		loss = C2 it1's CE (unchanged) + L * clip-level SAC on eGeMAPS-18, ported from mono SAC eg18 s1 (sac-ssamba
+		src/sac/sac_model.py): a SEPARATE forward pass on the UNMASKED clip (as mono SAC), mean over the 208 final-layer
+		patch tokens -> fresh head Linear 768-768, LayerNorm, ReLU, Linear 768 -> G x 128 (one 128-d embedding per cue
+		group; G = 5: Prosody 3, Vocal_Tract 6, Timbre 4, Voice_Quality 2, Scene 3 dims) -> factorised CWCL (sac_loss),
+		averaged over groups: s_ij = cos / tau (tau 0.12), w_ij = exp(-(d_ij / sigma_g)^2) with d = L2 between the
+		normalised cues of the group and sigma_g = 1.0 x the global median distance of group g / sqrt(ln 2)
+		(offline_global_median, eg18_stats.json). --clip-sac-rule-batches N: measure r = |grad clip SAC| / |grad CE| on the
+		encoder (model.spec) of the init model over N batches, lambda = 0.5 / median r -> clip_sac_rule.json, then exit.
 	Outputs as stage2_pretrain.py: latest.pth, log.jsonl, args.json, grad_norm.txt, spec_encoder_{epochN,best,final}.pth.
 """
 
@@ -123,7 +132,7 @@ def column_spans(B, n_mask, n_cols, device, gen=None):
 class SpecObjective(nn.Module):
 	def __init__(self, objective, mask_ratio=0.8, mask_cols=13, dec_depth=8, dec_dim=512, dec_heads=16,
 				 use_checkpointing=True, k=K, c3_dim=256, c3_frames=8, c3_tau=0.3, c3_target='median', c3_perplexity=30.0,
-				 c3_feats='raw', c3_mask_same_clip=False):
+				 c3_feats='raw', c3_mask_same_clip=False, clip_sac_lambda=0.0, clip_stats=None, clip_tau=0.12, clip_proj=128):
 		super().__init__()
 		self.objective = objective
 		if ssamba_spatial.SAC_SSAMBA_SRC not in sys.path:
@@ -151,6 +160,15 @@ class SpecObjective(nn.Module):
 		elif objective == 'hubert':
 			self.mask_cols, self.k = mask_cols, k
 			self.head = nn.Linear(D, 16 * k)
+			self.clip_sac_lambda, self.clip_tau = clip_sac_lambda, clip_tau
+			self.clip_on = clip_stats is not None
+			if self.clip_on:
+				self.clip_groups = [list(v) for v in clip_stats['groups'].values()]
+				self.register_buffer('clip_sigma', torch.tensor([clip_stats['group_medians'][g] / math.sqrt(math.log(2.0))
+																 for g in clip_stats['groups']]))
+				self.clip_head = nn.Sequential(nn.Linear(D, D), nn.LayerNorm(D), nn.ReLU(inplace=True),
+											   nn.Linear(D, len(self.clip_groups) * clip_proj))
+				self.clip_proj = clip_proj
 		elif objective == 'softhubert':
 			self.mask_cols, self.c3_dim, self.c3_frames, self.c3_tau = mask_cols, c3_dim, c3_frames, c3_tau
 			self.c3_target, self.c3_perplexity, self.c3_feats, self.c3_mask_same_clip = c3_target, c3_perplexity, c3_feats, c3_mask_same_clip
@@ -177,7 +195,26 @@ class SpecObjective(nn.Module):
 		raw, _ = s2.spec_input_raw(sig)
 		return (raw - self.spec_mean) / (2.0 * self.spec_std)
 
-	def forward(self, sig, labels=None):
+	def clip_sac(self, full, cues):
+		""" factorised CWCL on the unmasked clip's mean-pooled tokens (mono SAC sac_loss, offline_global_median). """
+		h = encode_tokens(self.spec, full)[:, 1:].float().mean(1)  # (B, D)
+		B = h.shape[0]
+		Z = self.clip_head(h).view(B, len(self.clip_groups), self.clip_proj)
+		off = ~torch.eye(B, dtype=torch.bool, device=h.device)
+		tot, ent = 0.0, 0.0
+		for g, idx in enumerate(self.clip_groups):
+			c = cues[:, idx]
+			w = torch.exp(-(torch.cdist(c, c) / self.clip_sigma[g]) ** 2) * off
+			wn = w / (w.sum(1, keepdim=True) + 1e-8)
+			zn = F.normalize(Z[:, g], dim=-1)
+			sim = zn @ zn.T / self.clip_tau
+			logp = sim - torch.log((torch.exp(sim) * off).sum(1, keepdim=True) + 1e-8)
+			tot = tot + (-(wn * logp).sum(1)).mean()
+			ent = ent + torch.exp(-(wn * torch.log(wn + 1e-12)).sum(1)).mean()
+		G = len(self.clip_groups)
+		return tot / G, (ent / G).detach()
+
+	def forward(self, sig, labels=None, cues=None):
 		X = self.spec_input(sig)  # (B, 1, 128, 416)
 		B, dev = X.shape[0], X.device
 		out = {}
@@ -252,6 +289,9 @@ class SpecObjective(nn.Module):
 			out['ce'] = F.cross_entropy(lg, lb)
 			out['frame_acc'] = (lg.argmax(-1) == lb).float().mean().detach()
 			out['loss'] = out['ce']
+			if self.clip_on and cues is not None:
+				out['clip_sac'], out['clip_eff_nb'] = self.clip_sac(full, cues)
+				out['loss'] = out['ce'] + self.clip_sac_lambda * out['clip_sac']
 		return out
 
 
@@ -286,7 +326,7 @@ def load_targets(arr, idx, device):
 
 
 @torch.no_grad()
-def evaluate(model, loader, device, labels_val, seed=1234):
+def evaluate(model, loader, device, labels_val, seed=1234, cues_val=None):
 	model.eval()
 	rng = (torch.get_rng_state(), torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
 		   np.random.get_state(), random.getstate())
@@ -294,7 +334,8 @@ def evaluate(model, loader, device, labels_val, seed=1234):
 	tot, n = {}, 0
 	for sig, idx in loader:
 		lab = load_targets(labels_val, idx, device)
-		out = model(sig.to(device), lab)
+		cue = torch.as_tensor(cues_val[idx.numpy()], device=device).float() if cues_val is not None else None
+		out = model(sig.to(device), lab, cue)
 		for k, v in out.items():
 			tot[k] = tot.get(k, 0.0) + float(v) * sig.shape[0]
 		n += sig.shape[0]
@@ -320,6 +361,10 @@ def main():
 	ap.add_argument('--c3-perplexity', type=float, default=30.0)
 	ap.add_argument('--c3-feats', choices=['raw', 'std', 'nc0cmvn'], default='raw')
 	ap.add_argument('--c3-mask-same-clip', action='store_true')
+	ap.add_argument('--clip-sac-lambda', type=float, default=0.0, help='C4: weight of the clip-level eGeMAPS SAC term')
+	ap.add_argument('--clip-cues-dir', default=None, help='C4: dir with eg18_{pretrain,preval}.npy + eg18_stats.json')
+	ap.add_argument('--clip-tau', type=float, default=0.12)
+	ap.add_argument('--clip-sac-rule-batches', type=int, default=0, help='C4: measure the lambda rule on the init model, then exit')
 	ap.add_argument('--c3-std-clips', type=int, default=2000, help='c3-feats std: train clips for the global mean / std')
 	ap.add_argument('--labels-dir', default=None, help='hubert: dir with kmeans_labels_{pretrain,preval}.npy')
 	ap.add_argument('--mask-ratio', type=float, default=0.8)
@@ -361,6 +406,14 @@ def main():
 		labels_val = np.load(os.path.join(args.mfcc_dir, 'mfcc_preval.npy'), mmap_mode='r')
 		assert labels_tr.shape[0] >= len(ds_train) and labels_val.shape[0] >= len(ds_val), (labels_tr.shape, labels_val.shape)
 		assert labels_tr.shape[1:] == (s2.SPEC_T, 39), labels_tr.shape
+	cues_tr = cues_val = clip_stats = None
+	if args.clip_cues_dir:
+		assert args.objective == 'hubert', 'clip SAC (C4) is defined on the hubert objective'
+		cues_tr = np.load(os.path.join(args.clip_cues_dir, 'eg18_pretrain.npy'))
+		cues_val = np.load(os.path.join(args.clip_cues_dir, 'eg18_preval.npy'))
+		clip_stats = json.load(open(os.path.join(args.clip_cues_dir, 'eg18_stats.json')))
+		assert cues_tr.shape[0] >= len(ds_train) and cues_val.shape[0] >= len(ds_val) and cues_tr.shape[1] == 18
+		print(f'[clip sac] lambda {args.clip_sac_lambda}, tau {args.clip_tau}, group medians {clip_stats["group_medians"]}', flush=True)
 	print(f'[data] train {len(ds_train)}, val {len(ds_val)}', flush=True)
 	kw = dict(num_workers=args.num_workers, pin_memory=device == 'cuda', persistent_workers=args.num_workers > 0)
 	val_loader = torch.utils.data.DataLoader(IndexedDataset(ds_val), batch_size=args.bs, shuffle=False, **kw)
@@ -368,7 +421,8 @@ def main():
 
 	model = SpecObjective(args.objective, args.mask_ratio, args.mask_cols, args.dec_depth, args.dec_dim, k=args.k,
 						  c3_dim=args.c3_dim, c3_frames=args.c3_frames, c3_tau=args.c3_tau, c3_target=args.c3_target,
-						  c3_perplexity=args.c3_perplexity, c3_feats=args.c3_feats, c3_mask_same_clip=args.c3_mask_same_clip).to(device)
+						  c3_perplexity=args.c3_perplexity, c3_feats=args.c3_feats, c3_mask_same_clip=args.c3_mask_same_clip,
+						  clip_sac_lambda=args.clip_sac_lambda, clip_stats=clip_stats, clip_tau=args.clip_tau).to(device)
 	if args.objective == 'softhubert' and args.c3_feats == 'std' and not os.path.isfile(os.path.join(args.exp_dir, 'latest.pth')):
 		sub = np.sort(np.random.default_rng(args.seed).choice(labels_tr.shape[0], args.c3_std_clips, replace=False))
 		Xs = np.asarray(labels_tr[sub][:, :s2.FB_FRAMES], dtype=np.float64).reshape(-1, 39)
@@ -418,6 +472,25 @@ def main():
 		print(f'[stats] spectral fbank mean {m:.4f} std {s:.4f}', flush=True)
 	with open(os.path.join(args.exp_dir, 'args.json'), 'w') as f:
 		json.dump(vars(args), f, indent=1)
+	if args.clip_sac_rule_batches:
+		enc = [p for p in model.spec.parameters() if p.requires_grad]
+		rl = torch.utils.data.DataLoader(torch.utils.data.Subset(IndexedDataset(ds_train), range(args.clip_sac_rule_batches * args.bs)),
+										 batch_size=args.bs, shuffle=False, num_workers=args.num_workers)
+		rs, rows = [], []
+		for sig, ii in rl:
+			out = model(sig.to(device), load_targets(labels_tr, ii, device), torch.as_tensor(cues_tr[ii.numpy()], device=device).float())
+			gn = []
+			for term in ('ce', 'clip_sac'):
+				g = torch.autograd.grad(out[term], enc, retain_graph=term == 'ce', allow_unused=True)
+				gn.append(float(torch.sqrt(sum((x.float() ** 2).sum() for x in g if x is not None))))
+			rs.append(gn[1] / gn[0]); rows.append({'ce': float(out['ce']), 'clip_sac': float(out['clip_sac']), 'g_ce': gn[0],
+												   'g_sac': gn[1], 'r': rs[-1], 'clip_eff_nb': float(out['clip_eff_nb'])})
+			print(json.dumps(rows[-1]), flush=True)
+		rule = {'batches': rows, 'r_median': float(np.median(rs)), 'lambda': 0.5 / float(np.median(rs))}
+		with open(os.path.join(args.exp_dir, 'clip_sac_rule.json'), 'w') as f:
+			json.dump(rule, f, indent=1)
+		print(f'[clip sac rule] median r {rule["r_median"]:.4g} -> lambda {rule["lambda"]:.4g}', flush=True)
+		return
 
 	def save_latest():
 		save_atomic({'model': model.state_dict(), 'opt': opt.state_dict(), 'sched': sched.state_dict(),
@@ -445,7 +518,8 @@ def main():
 											 generator=torch.Generator().manual_seed(args.seed * 7919 + step))
 		for sig, ii in loader:
 			lab = load_targets(labels_tr, ii, device)
-			out = model(sig.to(device, non_blocking=True), lab)
+			cue = torch.as_tensor(cues_tr[ii.numpy()], device=device).float() if cues_tr is not None else None
+			out = model(sig.to(device, non_blocking=True), lab, cue)
 			if not torch.isfinite(out['loss']):
 				raise RuntimeError(f'non-finite loss at step {step}: { {k: float(v) for k, v in out.items()} }')
 			opt.zero_grad(set_to_none=True)
@@ -472,7 +546,7 @@ def main():
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()
 				acc, t0, gmax, gclip = {}, time.time(), 0.0, 0
 			if step % steps_per_epoch == 0 or step == total_steps:
-				val = evaluate(model, val_loader, device, labels_val)
+				val = evaluate(model, val_loader, device, labels_val, cues_val=cues_val)
 				rec = {'step': step, 'epoch': step / steps_per_epoch, 'val': val}
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()
 				ep = step // steps_per_epoch
