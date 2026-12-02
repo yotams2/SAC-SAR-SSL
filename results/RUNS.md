@@ -109,10 +109,10 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| wavlm_L13z | ok | ? |  |  | frz 0.113 |  | frz 0.70 |  | Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13). |
 | wavlm_L5m | ok | ? |  |  | frz 0.161 |  | frz 0.73 |  | Reverse stage 2 (a) check: WavLM L5 minus its training-set mean only (no cue term), T60/C50: does mean-removal + the LayerNorm head explain the residual floor? |
 | wavlm_L10z | ok | ? |  |  | frz 0.136 |  | frz 0.69 |  | Reverse stage 2 (a) sanity: WavLM L10 residual path with B = 0 (must equal wavlm_L10). |
 | wavlm_L5z | ok | ? |  |  | frz 0.101 |  | frz 0.62 |  | Reverse stage 2 (a) sanity: WavLM L5 through the residual path with B = 0 (must equal wavlm_L5 on T60/C50). |
-| wavlm_L13z | ok | ? |  |  | frz 0.113 |  |  |  | Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13). |
 | specobjc2_s2_spec_on_spatial | ok | specobj_c2_s2 | unpaired-4s v1 | frz 2.94 | frz 0.130 | frz 2.49 |  |  | Leakage: C2 seed 2 spectral encoder on the spatial tasks, frozen. |
 | specobjc1_s2_spec_on_spatial | ok | specobj_c1_s2 | unpaired-4s v1 | frz 2.92 | frz 0.126 | frz 2.32 |  |  | Leakage: C1 seed 2 spectral encoder on the spatial tasks, frozen. |
 | wavlm_L5r | ok | ? |  | frz 2.94 | frz 0.194 | frz 2.15 | frz 1.30 | frz 0.13 | Reverse stage 2 (a) room check: WavLM Base+ L5 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
