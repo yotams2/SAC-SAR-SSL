@@ -202,7 +202,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| specobjc4p_s2_spec_on_spatial | ok | specobj_c4p_s2 | unpaired-4s v1 | frz 2.94 |  |  |  |  | C4p seed 2 leakage (TDOA/T60/DRR, frozen). |
+| specobjc4p_s2_spec_on_spatial | ok | specobj_c4p_s2 | unpaired-4s v1 | frz 2.94 | frz 0.106 |  |  |  | C4p seed 2 leakage (TDOA/T60/DRR, frozen). |
 | specobjc4_s2_spec_on_spatial | ok | specobj_c4_s2 | unpaired-4s v1 | frz 2.94 | frz 0.108 | frz 2.50 |  |  | C4 seed 2 leakage (TDOA/T60/DRR, frozen). |
 | leace_random_ipd16 | ok | leace_random_ipd16 |  | frz 2.53 | frz 0.250 | frz 2.59 | frz 1.79 | frz 0.16 | LEACE control: random-init ipd16 with its own eraser. |
 | rs2ft_raw_final | ok | rs2ft_raw | unpaired-4s v1 | frz 1.27 | frz 0.081 | frz 1.96 | frz 0.97 | frz 0.05 | UNDESCRIBED |
