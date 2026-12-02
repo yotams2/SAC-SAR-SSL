@@ -54,6 +54,9 @@
 		normalised cues of the group and sigma_g = 1.0 x the global median distance of group g / sqrt(ln 2)
 		(offline_global_median, eg18_stats.json). --clip-sac-rule-batches N: measure r = |grad clip SAC| / |grad CE| on the
 		encoder (model.spec) of the init model over N batches, lambda = 0.5 / median r -> clip_sac_rule.json, then exit.
+	C4p (12-02 10:20, Yotam): --clip-target perplexity --clip-perplexity 10: per-group SAC perplexity-calibrated targets
+		(perplexity_targets_masked, allowed = off-diagonal) instead of the median-rule Gaussian; all else as C4. Logged per
+		group: clip_eff_<group> = exp(H(w_i.)) of the targets.
 	Outputs as stage2_pretrain.py: latest.pth, log.jsonl, args.json, grad_norm.txt, spec_encoder_{epochN,best,final}.pth.
 """
 
@@ -132,7 +135,8 @@ def column_spans(B, n_mask, n_cols, device, gen=None):
 class SpecObjective(nn.Module):
 	def __init__(self, objective, mask_ratio=0.8, mask_cols=13, dec_depth=8, dec_dim=512, dec_heads=16,
 				 use_checkpointing=True, k=K, c3_dim=256, c3_frames=8, c3_tau=0.3, c3_target='median', c3_perplexity=30.0,
-				 c3_feats='raw', c3_mask_same_clip=False, clip_sac_lambda=0.0, clip_stats=None, clip_tau=0.12, clip_proj=128):
+				 c3_feats='raw', c3_mask_same_clip=False, clip_sac_lambda=0.0, clip_stats=None, clip_tau=0.12, clip_proj=128,
+				 clip_target='median', clip_perplexity=10.0):
 		super().__init__()
 		self.objective = objective
 		if ssamba_spatial.SAC_SSAMBA_SRC not in sys.path:
@@ -161,9 +165,11 @@ class SpecObjective(nn.Module):
 			self.mask_cols, self.k = mask_cols, k
 			self.head = nn.Linear(D, 16 * k)
 			self.clip_sac_lambda, self.clip_tau = clip_sac_lambda, clip_tau
+			self.clip_target, self.clip_perplexity = clip_target, clip_perplexity
 			self.clip_on = clip_stats is not None
 			if self.clip_on:
 				self.clip_groups = [list(v) for v in clip_stats['groups'].values()]
+				self.clip_group_names = list(clip_stats['groups'].keys())
 				self.register_buffer('clip_sigma', torch.tensor([clip_stats['group_medians'][g] / math.sqrt(math.log(2.0))
 																 for g in clip_stats['groups']]))
 				self.clip_head = nn.Sequential(nn.Linear(D, D), nn.LayerNorm(D), nn.ReLU(inplace=True),
@@ -202,10 +208,15 @@ class SpecObjective(nn.Module):
 		Z = self.clip_head(h).view(B, len(self.clip_groups), self.clip_proj)
 		off = ~torch.eye(B, dtype=torch.bool, device=h.device)
 		tot, ent = 0.0, 0.0
+		self._clip_eff = {}
 		for g, idx in enumerate(self.clip_groups):
 			c = cues[:, idx]
-			w = torch.exp(-(torch.cdist(c, c) / self.clip_sigma[g]) ** 2) * off
-			wn = w / (w.sum(1, keepdim=True) + 1e-8)
+			if self.clip_target == 'perplexity':
+				wn = perplexity_targets_masked(torch.cdist(c, c), self.clip_perplexity, off)
+			else:
+				w = torch.exp(-(torch.cdist(c, c) / self.clip_sigma[g]) ** 2) * off
+				wn = w / (w.sum(1, keepdim=True) + 1e-8)
+			self._clip_eff['clip_eff_' + self.clip_group_names[g]] = torch.exp(-(wn * torch.log(wn + 1e-12)).sum(1)).mean().detach()
 			zn = F.normalize(Z[:, g], dim=-1)
 			sim = zn @ zn.T / self.clip_tau
 			logp = sim - torch.log((torch.exp(sim) * off).sum(1, keepdim=True) + 1e-8)
@@ -291,6 +302,7 @@ class SpecObjective(nn.Module):
 			out['loss'] = out['ce']
 			if self.clip_on and cues is not None:
 				out['clip_sac'], out['clip_eff_nb'] = self.clip_sac(full, cues)
+				out.update(self._clip_eff)
 				out['loss'] = out['ce'] + self.clip_sac_lambda * out['clip_sac']
 		return out
 
@@ -364,6 +376,8 @@ def main():
 	ap.add_argument('--clip-sac-lambda', type=float, default=0.0, help='C4: weight of the clip-level eGeMAPS SAC term')
 	ap.add_argument('--clip-cues-dir', default=None, help='C4: dir with eg18_{pretrain,preval}.npy + eg18_stats.json')
 	ap.add_argument('--clip-tau', type=float, default=0.12)
+	ap.add_argument('--clip-target', choices=['median', 'perplexity'], default='median', help='C4: median-rule sigma; C4p: perplexity')
+	ap.add_argument('--clip-perplexity', type=float, default=10.0)
 	ap.add_argument('--clip-sac-rule-batches', type=int, default=0, help='C4: measure the lambda rule on the init model, then exit')
 	ap.add_argument('--c3-std-clips', type=int, default=2000, help='c3-feats std: train clips for the global mean / std')
 	ap.add_argument('--labels-dir', default=None, help='hubert: dir with kmeans_labels_{pretrain,preval}.npy')
@@ -422,7 +436,8 @@ def main():
 	model = SpecObjective(args.objective, args.mask_ratio, args.mask_cols, args.dec_depth, args.dec_dim, k=args.k,
 						  c3_dim=args.c3_dim, c3_frames=args.c3_frames, c3_tau=args.c3_tau, c3_target=args.c3_target,
 						  c3_perplexity=args.c3_perplexity, c3_feats=args.c3_feats, c3_mask_same_clip=args.c3_mask_same_clip,
-						  clip_sac_lambda=args.clip_sac_lambda, clip_stats=clip_stats, clip_tau=args.clip_tau).to(device)
+						  clip_sac_lambda=args.clip_sac_lambda, clip_stats=clip_stats, clip_tau=args.clip_tau,
+						  clip_target=args.clip_target, clip_perplexity=args.clip_perplexity).to(device)
 	if args.objective == 'softhubert' and args.c3_feats == 'std' and not os.path.isfile(os.path.join(args.exp_dir, 'latest.pth')):
 		sub = np.sort(np.random.default_rng(args.seed).choice(labels_tr.shape[0], args.c3_std_clips, replace=False))
 		Xs = np.asarray(labels_tr[sub][:, :s2.FB_FRAMES], dtype=np.float64).reshape(-1, 39)
@@ -484,7 +499,8 @@ def main():
 				g = torch.autograd.grad(out[term], enc, retain_graph=term == 'ce', allow_unused=True)
 				gn.append(float(torch.sqrt(sum((x.float() ** 2).sum() for x in g if x is not None))))
 			rs.append(gn[1] / gn[0]); rows.append({'ce': float(out['ce']), 'clip_sac': float(out['clip_sac']), 'g_ce': gn[0],
-												   'g_sac': gn[1], 'r': rs[-1], 'clip_eff_nb': float(out['clip_eff_nb'])})
+												   'g_sac': gn[1], 'r': rs[-1], 'clip_eff_nb': float(out['clip_eff_nb']),
+												   **{k: float(v) for k, v in out.items() if k.startswith('clip_eff_')}})
 			print(json.dumps(rows[-1]), flush=True)
 		rule = {'batches': rows, 'r_median': float(np.median(rs)), 'lambda': 0.5 / float(np.median(rs))}
 		with open(os.path.join(args.exp_dir, 'clip_sac_rule.json'), 'w') as f:
