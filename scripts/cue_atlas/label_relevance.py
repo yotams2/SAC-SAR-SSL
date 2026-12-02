@@ -22,8 +22,31 @@ D = '/scratch200/yotams2/SAC-SAR-SSL/exp/cue_atlas'
 
 
 def load(name):
+	""" hand-crafted features + (12-03) the training-code cues tcues_<name>.npz (SAC-5, eGeMAPS-18; same clip order) """
 	z = np.load(f'{D}/feats_{name}.npz', allow_pickle=True)
-	return z['X'], list(z['names']), list(z['families']), z['labels'], list(z['label_names'])
+	X, names, fam = z['X'], list(z['names']), list(z['families'])
+	if os.path.exists(f'{D}/tcues_{name}.npz'):
+		t = np.load(f'{D}/tcues_{name}.npz', allow_pickle=True)
+		assert [str(i) for i in t['ids']] == [str(i) for i in z['ids']], name
+		tn = list(t['names'])
+		X = np.hstack([X, t['X']]); names += tn
+		fam += ['spatial-interaural' if k.startswith('sac5_') else 'speaker-paralinguistic' for k in tn]
+	return X, names, fam, z['labels'], list(z['label_names'])
+
+
+# named subsets probed next to the families (12-03): the two eGeMAPS sets (clean vs binaural) and the SAC-5 cues
+SUBSETS = {'SUB:eGeMAPS-88': 'egemaps88_', 'SUB:eGeMAPS-18': 'eg18_', 'SUB:SAC-5': 'sac5_'}
+
+
+def groups_of(names, fam, keep):
+	out = {}
+	for F in sorted(set(fam)) + ['ALL']:
+		out[F] = [j for j in range(len(names)) if keep[j] and (F == 'ALL' or fam[j] == F)]
+	for F, pre in SUBSETS.items():
+		c = [j for j in range(len(names)) if keep[j] and names[j].startswith(pre)]
+		if c:
+			out[F] = c
+	return out
 
 
 def impute(Xtr, Xte):
@@ -108,8 +131,7 @@ def regression():
 			d[f'absr_{L}'] = float(abs(np.corrcoef(Xte[:, j], Yte[:, t])[0, 1]))
 			d[f'gcvR2_{L}'] = grouped_feature(Xraw[:, j], Ytr[:, t], groups)
 		out['features'][k] = d
-	for F in sorted(set(fam)) + ['ALL']:
-		cols = [j for j in range(len(names)) if keep[j] and (F == 'ALL' or fam[j] == F)]
+	for F, cols in groups_of(names, fam, keep).items():
 		sc = StandardScaler().fit(Xtr[:, cols]); A, B = sc.transform(Xtr[:, cols]), sc.transform(Xte[:, cols])
 		d = {'n_features': len(cols)}
 		for t, L in enumerate(lab):
@@ -140,8 +162,7 @@ def classification(prefix):
 		for j, k in enumerate(names):
 			if keep[j]:
 				T['features'][k] = {'family': fam[j], 'eta2_query': eta2(Xq[:, j], yq), 'eta2_ref': eta2(Xr[:, j], yr), 'nan_frac': float(nanf[j])}
-		for F in sorted(set(fam)) + ['ALL']:
-			cols = [j for j in range(len(names)) if keep[j] and (F == 'ALL' or fam[j] == F)]
+		for F, cols in groups_of(names, fam, keep).items():
 			sc = StandardScaler().fit(Xr[:, cols])
 			m = LogisticRegressionCV(Cs=np.logspace(-3, 2, 8), cv=5, max_iter=3000).fit(sc.transform(Xr[:, cols]), yr)
 			acc = float((m.predict(sc.transform(Xq[:, cols])) == yq).mean())
