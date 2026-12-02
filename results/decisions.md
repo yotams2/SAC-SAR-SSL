@@ -1,5 +1,5 @@
 <!-- Hand-edited; copied into RUNS.md by scripts/build_registry.py. Newest first. -->
-- **2026-12-02 19:35, combined table REBUILT with matched speakers (clean_mono_v2, probe 23882442, sac-ssamba 63eb6a1; replaces the 17:38 clean-mono SID / ER): amba's binaural-mid SID advantage SURVIVES (+8.1).** Clean mono now uses exactly the binaural SID / ER draw (same 200 speakers, utterances, labels, order; asserted in the job). Asis = standard linear readout; SC2 / SID acc %, ER UA %. Clean-mono SC2 identical to 17:38 for all six models (draw unchanged, as checked).
+- **2026-12-02 19:34, combined table REBUILT with matched speakers (clean_mono_v2, probe 23882442, sac-ssamba 63eb6a1; replaces the 17:38 clean-mono SID / ER): amba's binaural-mid SID advantage SURVIVES (+8.1).** Clean mono now uses exactly the binaural SID / ER draw (same 200 speakers, utterances, labels, order; asserted in the job). Asis = standard linear readout; SC2 / SID acc %, ER UA %. Clean-mono SC2 identical to 17:38 for all six models (draw unchanged, as checked).
 
   | encoder | clean mono SC2 / SID / ER | binaural mid SC2 / SID / ER | SID mid − mono |
   |---|---|---|---|
