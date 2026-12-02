@@ -347,3 +347,7 @@ specobj_c4p_s2	-	ok	C4p seed 2 (pre-registered on COEXIST, 12-02 15:50): seed on
 specobjc4p_s2_spec_probe	-	ok	C4p seed 2 spectral encoder on SC2/SID/ER.
 specobjc4p_s2_spec_on_spatial	-	ok	C4p seed 2 leakage (TDOA/T60/DRR, frozen).
 specobj_c4p_s2_attn_probe	-	ok	C4p seed 2: asis + one-query attention probe.
+specobj_c4_s2	-	ok	C4 (diagnostic) seed 2 (Yotam 12-02 16:00): seed only, seed 1 λ_c 0.0874; C4 vs C4p on 2-seed means.
+specobjc4_s2_spec_probe	-	ok	C4 seed 2 spectral encoder on SC2/SID/ER.
+specobjc4_s2_spec_on_spatial	-	ok	C4 seed 2 leakage (TDOA/T60/DRR, frozen).
+specobj_c4_s2_attn_probe	-	ok	C4 seed 2: asis + one-query attention probe.
