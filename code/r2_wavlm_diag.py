@@ -9,7 +9,7 @@
 	on preval (all 4,000 clips): uniform mean over WavLM dims (primary), and weighted by each dim's raw train variance
 	(secondary). Next to it, the debiased linear CKA as the penalties define it (seg: centred raw L13 columns; clip: raw
 	clip-pooled L5 and L13). Output: one json line per checkpoint in --out.
-	Usage: r2_wavlm_diag.py --out x.jsonl --ckpt label=encoder.pth [--ckpt ...]
+	Usage: r2_wavlm_diag.py --out x.jsonl --ckpt label=encoder.pth [--ckpt label=random:<stats encoder.pth>] ...
 """
 import argparse, json, os, sys, time
 import numpy as np
@@ -25,10 +25,16 @@ C_GRID = [1e-4, 1e-3, 1e-2, 3e-2, 0.1, 0.3, 1.0, 3.0, 10.0]
 
 
 def load_model(path, dev):
-	ck = torch.load(path, map_location='cpu', weights_only=False)
+	""" path = encoder_*.pth, or 'random:<encoder_*.pth>' = the same architecture untrained (torch seed 0) with that
+		checkpoint's input channel statistics (the floor row, as pretrain_probe's 'random'). """
+	rand = path.startswith('random:')
+	ck = torch.load(path[7:] if rand else path, map_location='cpu', weights_only=False)
+	if rand:
+		torch.manual_seed(0)
 	m = SSAMBASpatialPretrain(150, 10.0, 1.0, 0.0, 0.613, 0.15, use_checkpointing=False, input_mode=ck['meta']['input'])
-	sd = {k[len(ssamba_spatial.SPATIAL_PREFIX):]: v for k, v in ck['state_dict'].items() if k.startswith(ssamba_spatial.SPATIAL_PREFIX)}
-	m.encoder.load_state_dict(sd, strict=True)
+	if not rand:
+		sd = {k[len(ssamba_spatial.SPATIAL_PREFIX):]: v for k, v in ck['state_dict'].items() if k.startswith(ssamba_spatial.SPATIAL_PREFIX)}
+		m.encoder.load_state_dict(sd, strict=True)
 	m.in_mean.copy_(torch.tensor(ck['meta']['in_mean']).view_as(m.in_mean)); m.in_std.copy_(torch.tensor(ck['meta']['in_std']).view_as(m.in_std))
 	return m.to(dev).eval()
 
