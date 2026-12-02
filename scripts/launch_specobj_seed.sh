@@ -10,6 +10,7 @@ X=/scratch200/yotams2/SAC-SAR-SSL
 export TRAINER=spec_objective_pretrain.py PAIRED_TAR=$X/data/MicSig/simu_pretrain.tar
 REF=specobj_${ARM,,}; RUN=${REF}_s${SEED:?}
 eval "A=(\"\${ARGS_${ARM:?}[@]}\")"
+if [ "$ARM" = C4P ]; then A+=(--clip-sac-lambda "$(python3 -c "import json;print(json.load(open('/scratch200/yotams2/SAC-SAR-SSL/exp/_c4p_clip_sac_rule.json'))['lambda'])")"); fi  # C4p seed 2 (12-02 COEXIST): seed 1's lambda_c
 [ ! -e "$X/exp/joint_pretrain/$RUN" ] || { echo "$RUN exists: refusing"; exit 1; }
 [ -f "$X/exp/joint_pretrain/$REF/args.json" ] || { echo "no $REF/args.json"; exit 1; }
 if [ -n "${DRY:-}" ]; then echo "$RUN: swap_pretrain.sbatch $RUN ${A[*]} --seed $SEED (ref $REF)"; exit 0; fi
