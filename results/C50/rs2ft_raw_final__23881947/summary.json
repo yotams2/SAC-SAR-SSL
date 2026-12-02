@@ -1,0 +1,32 @@
+{
+  "task": "C50",
+  "experiment": "rs2ft_raw_final",
+  "model": "upstream ssamba_spatial\nssamba_ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/ssamba_pretrain/rs2ft_raw/encoder_final.pth\nfill none\ntoken all\ninput ipd\npatch 16x16\nstem False\nnframes None",
+  "job_id": "23881947",
+  "status": "done",
+  "date": "2026-12-02T18:05:01+02:00",
+  "collected_at": "2026-12-02T18:05:02+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/C50/rs2ft_raw_final",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.9687590599060059,
+      "mean": 0.9687590599060059,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.6793261766433716,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.9687590599060059,
+          "loss_test": 1.3999784422516823
+        }
+      ]
+    }
+  }
+}
