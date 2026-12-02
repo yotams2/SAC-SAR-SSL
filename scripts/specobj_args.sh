@@ -23,3 +23,7 @@ ALLOW_C2IT2=$ALLOW_C2IT2,c3_target,c3_perplexity,c3_feats,c3_mask_same_clip,c3_s
 # gradient-share rule (dry run -> exp/_c4_clip_sac_rule.json), appended at launch as --clip-sac-lambda.
 ARGS_C4=(--objective hubert --labels-dir /scratch200/yotams2/SAC-SAR-SSL/exp/hubert_labels --mask-cols 13 --clip-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/eg18_cues --clip-tau 0.12 --nepoch 10 --seed 1 --snapshot-epochs 2 5)
 ALLOW_C4=k,mfcc_dir,c3_frames,c3_dim,c3_tau,c3_target,c3_perplexity,c3_feats,c3_mask_same_clip,c3_std_clips,clip_sac_lambda,clip_cues_dir,clip_tau,clip_sac_rule_batches
+# 12-02 09:59: clip_* (C4 options, default off) are newer than specobj_c2's args.json too.
+ALLOW_C3P=$ALLOW_C3P,clip_sac_lambda,clip_cues_dir,clip_tau,clip_sac_rule_batches
+ALLOW_C3A=$ALLOW_C3P; ALLOW_C3B=$ALLOW_C3P; ALLOW_C3BM=$ALLOW_C3P
+ALLOW_C2IT2=$ALLOW_C2IT2,clip_sac_lambda,clip_cues_dir,clip_tau,clip_sac_rule_batches

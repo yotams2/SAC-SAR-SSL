@@ -20,7 +20,7 @@ echo "$(date) $(hostname) job ${SLURM_JOB_ID:-local} $(nvidia-smi --query-gpu=na
 echo "git $(git -C "$REPO_ROOT" rev-parse --short HEAD)$(git -C "$REPO_ROOT" diff --quiet || echo -dirty)"
 source "$REPO_ROOT/scripts/specobj_args.sh"
 cd "$REPO_ROOT/code"
-for ARM in C3A C3B C3BM; do
+for ARM in ${ARMS:-C3A C3B C3BM}; do
 	OUT=$X/exp/_smoke_c3var_${ARM}; rm -rf "$OUT"
 	eval "A=(\"\${ARGS_${ARM}[@]}\")"; eval "ALLOW=\${ALLOW_${ARM}}"
 	echo "===== $ARM: ${A[*]}"
