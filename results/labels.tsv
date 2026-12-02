@@ -346,4 +346,4 @@ rs2segW	-	planned	rs2segW (Yotam 12-02 13:55; swap fired 15:02): rs2seg with the
 specobj_c4p_s2	-	ok	C4p seed 2 (pre-registered on COEXIST, 12-02 15:50): seed only, seed 1 λ_c 0.1008.
 specobjc4p_s2_spec_probe	-	ok	C4p seed 2 spectral encoder on SC2/SID/ER.
 specobjc4p_s2_spec_on_spatial	-	ok	C4p seed 2 leakage (TDOA/T60/DRR, frozen).
-specobj_c4p_s2_attn	-	ok	C4p seed 2 attn1 probe.
+specobj_c4p_s2_attn_probe	-	ok	C4p seed 2: asis + one-query attention probe.
