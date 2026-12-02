@@ -338,3 +338,4 @@ specobj_c4p	-	ok	RQ3 C4p (12-02 10:20, Yotam): as specobj_c4 but per-group SAC p
 specobjc4p_spec_probe	-	ok	C4p spectral encoder on SC2/SID/ER (readout a).
 specobjc4p_spec_on_spatial	-	ok	Leakage: C4p spectral encoder on the spatial tasks, frozen.
 specobj_c4p_attn_probe	-	ok	C4p: asis + one-query attention probe.
+rs2ft_raw_ep1_probe	-	ok	rs2ft_raw epoch 1 / 2 speech probe (SC2/SID/ER, ipd16 readout; Yotam 12-02 ad hoc): did CKA -> 0 remove content? ipd16_sac final in the same job as reference.
