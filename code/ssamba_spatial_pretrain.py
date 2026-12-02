@@ -38,6 +38,14 @@
 	(feature-space form, debiased_cka_feat, = SwapPretrain.debiased_cka). Logged as cka_seg (+ cka_full_seg per epoch)
 	even at W_s = 0. The rule mode also measures r_seg = |grad cka_seg| / |grad recon_lambda * MPG|, seg_lambda = 0.5 /
 	median r_seg. Without --seg-targets nothing changes.
+
+	rs2segW (Yotam 2026-12-02 13:55): --seg-penalty ridge replaces the segment CKA (still logged) by a scale-invariant
+	split-batch ridge R²: the batch's clips in halves A / B; X = encoder columns (within-clip centred), Y = WavLM L13
+	columns (within-clip centred, each dim / its train std, seg_target_std); W_A = (X_AᵀX_A + α_A I)⁻¹ X_AᵀY_A with
+	α_A = c · tr(X_AᵀX_A) / d (--seg-ridge-c, default 0.1, fixed); R²_B = 1 − ‖Y_B − X_B W_A‖² / ‖Y_B‖², and A <-> B;
+	penalty = max(mean, 0) (logged r2_seg); gradient through X in fit and evaluation. Held-out segment R² (ridge fit on
+	1,024 fixed training clips, read on the val loader, same c; uniform over WavLM dims and train-variance-weighted) is
+	logged per epoch in ridge mode and every --seg-r2-every steps (RNG state preserved).
 """
 
 import argparse
@@ -125,6 +133,47 @@ def seg_columns(h, centre=True):
 	return c - c.mean(1, keepdim=True) if centre else c
 
 
+def seg_target_std(seg_dir, layer=13, chunk=2000):
+	""" per-dim std of the within-clip-centred WavLM column features over ALL training clips (cached .npy). """
+	path = os.path.join(seg_dir, f'wavlm_seg_pretrain_L{layer}_cstd.npy')
+	if not os.path.isfile(path):
+		a = np.load(os.path.join(seg_dir, f'wavlm_seg_pretrain_L{layer}.npy'), mmap_mode='r')
+		s2, n = np.zeros(a.shape[-1]), 0
+		for i in range(0, a.shape[0], chunk):
+			c = a[i:i + chunk].astype(np.float64)
+			c -= c.mean(1, keepdims=True)
+			s2 += (c ** 2).sum((0, 1)); n += c.shape[0] * c.shape[1]
+		sd = np.sqrt(s2 / n).astype(np.float32)
+		np.save(path + '.tmp.npy', sd); os.replace(path + '.tmp.npy', path)
+	return np.load(path)
+
+
+def ridge_fit(Xa, Ya, c):
+	""" W = (XᵀX + α I)⁻¹ XᵀY, α = c · tr(XᵀX) / d (scale-invariant), fp64. """
+	Xa, Ya = Xa.double(), Ya.double()
+	G = Xa.T @ Xa
+	alpha = c * torch.diagonal(G).sum() / G.shape[0]
+	return torch.linalg.solve(G + alpha * torch.eye(G.shape[0], device=G.device, dtype=G.dtype), Xa.T @ Ya)
+
+
+def split_ridge_r2(X, Y, c):
+	""" X (B, 16, D) encoder columns, Y (B, 16, 768) standardised targets, both within-clip centred: mean of the two
+		split-half held-out R² (fit on one half of the clips, read on the other). Differentiable in X. """
+	h = X.shape[0] // 2
+	f = lambda t: t.reshape(-1, t.shape[-1]).double()
+	Xa, Xb, Ya, Yb = f(X[:h]), f(X[h:2 * h]), f(Y[:h]), f(Y[h:2 * h])
+	rb = 1 - ((Yb - Xb @ ridge_fit(Xa, Ya, c)) ** 2).sum() / (Yb ** 2).sum()
+	ra = 1 - ((Ya - Xa @ ridge_fit(Xb, Yb, c)) ** 2).sum() / (Ya ** 2).sum()
+	return (0.5 * (ra + rb)).float()
+
+
+def r2_scores(Y, P, var_w):
+	""" held-out R² per target dim (SST around 0 = the train mean of centred / standardised targets): uniform mean and
+		weighted by var_w (the raw train variance of each dim). """
+	r2 = 1 - ((Y - P) ** 2).sum(0) / (Y ** 2).sum(0).clamp_min(1e-12)
+	return float(r2.mean()), float((r2 * var_w).sum() / var_w.sum())
+
+
 class HSICTargets:
 	""" precomputed WavLM pooled layers (wavlm_pool.py) of one split: rows = dataset indices.
 		seg_layer: also the column-pooled layer (wavlm_seg_pool.py), returned under key 'seg', (b, 16, 768), centred per clip. """
@@ -187,7 +236,7 @@ def stft_reim(stft_mod, sig, eps=1e-6):
 # ---------------------------------------------------------------- model
 class SSAMBASpatialPretrain(nn.Module):
 	def __init__(self, mask_patch, recon_lambda, classif_lambda, sac_lambda, sac_sigma, sac_temp, use_checkpointing=True,
-				 input_mode='ipd', hsic_layers=(), hsic_lambda=0.0, seg_lambda=0.0):
+				 input_mode='ipd', hsic_layers=(), hsic_lambda=0.0, seg_lambda=0.0, seg_penalty='cka', seg_ridge_c=0.1):
 		super().__init__()
 		# Same module the downstream uses, so the input path is identical; only its encoder and frontend are used.
 		self.ds = ssamba_spatial.SSAMBASpatialDownstream(
@@ -208,7 +257,8 @@ class SSAMBASpatialPretrain(nn.Module):
 		self.feat_sim_proj = nn.Sequential(nn.Linear(D, D), nn.BatchNorm1d(D), nn.ReLU(), nn.Linear(D, 128)) if sac_lambda > 0 else None
 		self.feature_stats = {}
 		self.hsic_layers, self.hsic_lambda = tuple(hsic_layers), hsic_lambda
-		self.seg_lambda = seg_lambda
+		self.seg_lambda, self.seg_penalty, self.seg_ridge_c = seg_lambda, seg_penalty, seg_ridge_c
+		self.seg_sd = None  # ridge mode: per-dim std of the centred targets (plain attribute: not in the state dict)
 		self.normalization_mode, self.factorized_sac = 'z_norm', False  # read by SARSSL._calc_single_feat_sim_loss
 
 	def ipd(self, reim):
@@ -252,10 +302,15 @@ class SSAMBASpatialPretrain(nn.Module):
 			if self.hsic_lambda > 0:
 				loss = loss + self.hsic_lambda * tot
 			if 'seg' in targets:
-				cs = debiased_cka_feat(seg_columns(h).reshape(-1, h.shape[-1]), targets['seg'].reshape(-1, targets['seg'].shape[-1]))
+				Xs = seg_columns(h)
+				cs = debiased_cka_feat(Xs.reshape(-1, h.shape[-1]), targets['seg'].reshape(-1, targets['seg'].shape[-1]))
 				out['cka_seg'] = cs
+				pen = cs
+				if self.seg_penalty == 'ridge':
+					pen = out['r2_seg'] = split_ridge_r2(Xs, targets['seg'] / self.seg_sd, self.seg_ridge_c)
+				out['seg_pen'] = pen
 				if self.seg_lambda > 0:
-					loss = loss + self.seg_lambda * cs.clamp_min(0)
+					loss = loss + self.seg_lambda * pen.clamp_min(0)
 		out['loss'] = loss
 		return out
 
@@ -332,6 +387,41 @@ def full_val_cka(model, stft_mod, loader, device, targets):
 
 
 @torch.no_grad()
+def encode_feats(model, stft_mod, loader, device):
+	""" eval-mode unmasked encoding of every clip of an IndexedDataset loader: (seg columns (N, 16, D) within-clip centred,
+		clip-pooled (N, D), dataset indices). """
+	S, E, I = [], [], []
+	for sig, idx in loader:
+		_, reim = stft_reim(stft_mod, sig.to(device))
+		X = (model.ipd(reim) - model.in_mean) / model.in_std
+		h = model.encoder._encode_with_mamba(X)
+		S.append(seg_columns(h)); E.append(h[:, 1:].mean(dim=1).float()); I.append(idx)
+	return torch.cat(S), torch.cat(E), torch.cat(I)
+
+
+@torch.no_grad()
+def heldout_seg_r2(model, stft_mod, tr_loader, va_loader, device, tg_tr, tg_va, c):
+	""" ridge (fixed c) WavLM-segment predictability: fit on tr_loader's clips, R² on va_loader's (uniform, var-weighted). """
+	model.eval()
+	rng = (torch.get_rng_state(), torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None)
+	out = {}
+	try:
+		(Xt, _, It), (Xv, _, Iv) = encode_feats(model, stft_mod, tr_loader, device), encode_feats(model, stft_mod, va_loader, device)
+		sd = model.seg_sd
+		Yt, Yv = tg_tr.get(It, device)['seg'] / sd, tg_va.get(Iv, device)['seg'] / sd
+		W = ridge_fit(Xt.reshape(-1, Xt.shape[-1]), Yt.reshape(-1, 768), c)
+		P = Xv.reshape(-1, Xv.shape[-1]).double() @ W
+		u, w = r2_scores(Yv.reshape(-1, 768).double(), P, (sd.double() ** 2))
+		out = {'r2_heldout_seg': u, 'r2_heldout_seg_vw': w}
+	finally:
+		torch.set_rng_state(rng[0])
+		if rng[1] is not None:
+			torch.cuda.set_rng_state_all(rng[1])
+		model.train()
+	return out
+
+
+@torch.no_grad()
 def evaluate(model, stft_mod, loader, device, seed=1234, targets=None):
 	model.eval()
 	rng_state = (torch.get_rng_state(), torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
@@ -385,6 +475,9 @@ def main():
 	ap.add_argument('--seg-targets', default=None, help='rs2seg: dir of wavlm_seg_pool.py outputs (needs --hsic-layers)')
 	ap.add_argument('--seg-layer', type=int, default=13)
 	ap.add_argument('--seg-lambda', type=float, default=0.0)
+	ap.add_argument('--seg-penalty', choices=['cka', 'ridge'], default='cka', help='rs2seg = cka; rs2segW = ridge (split-batch ridge R²)')
+	ap.add_argument('--seg-ridge-c', type=float, default=0.1, help='ridge α = c · tr(XᵀX) / d')
+	ap.add_argument('--seg-r2-every', type=int, default=0, help='also log the held-out segment R² every N steps (ridge mode; dry runs)')
 	ap.add_argument('--warmup-head-steps', type=int, default=0,
 					help='freeze the whole encoder (incl. its MPG / MPC heads) for the first N steps: only new heads (SAC) train')
 	args = ap.parse_args()
@@ -409,7 +502,15 @@ def main():
 	stft_mod = at_module.STFT(win_len=WIN_LEN, win_shift_ratio=WIN_SHIFT_RATIO, nfft=NFFT).to(device)
 	model = SSAMBASpatialPretrain(args.mask_patch, args.recon_lambda, args.classif_lambda, args.sac_lambda,
 								  args.sac_sigma, args.sac_temp, input_mode=args.input, hsic_layers=hsic_layers,
-								  hsic_lambda=args.hsic_lambda, seg_lambda=args.seg_lambda).to(device)
+								  hsic_lambda=args.hsic_lambda, seg_lambda=args.seg_lambda, seg_penalty=args.seg_penalty,
+								  seg_ridge_c=args.seg_ridge_c).to(device)
+	r2_tr_loader = None
+	if args.seg_penalty == 'ridge':
+		assert args.seg_targets, '--seg-penalty ridge needs --seg-targets'
+		model.seg_sd = torch.as_tensor(seg_target_std(args.seg_targets, args.seg_layer), device=device)
+		r2_idx = sorted(np.random.default_rng(12345).choice(len(ds_train), 1024, replace=False).tolist())
+		r2_tr_loader = torch.utils.data.DataLoader(torch.utils.data.Subset(IndexedDataset(ds_train), r2_idx), batch_size=args.bs,
+												   shuffle=False, num_workers=args.num_workers)
 	opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
 	sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode='min', factor=0.5, patience=args.lr_patience)
 
@@ -455,14 +556,14 @@ def main():
 				_, reim = stft_reim(stft_mod, sig.to(device))
 				out = model(reim, tg_train.get(idx, device))
 				gc = flat(torch.autograd.grad(out['cka'], P, retain_graph=True, allow_unused=True))
-				if 'cka_seg' in out:
-					gs = flat(torch.autograd.grad(out['cka_seg'], P, retain_graph=True, allow_unused=True))
+				if 'seg_pen' in out:
+					gs = flat(torch.autograd.grad(out['seg_pen'], P, retain_graph=True, allow_unused=True))
 				gm = flat(torch.autograd.grad(model.recon_lambda * out['mpg'], P, allow_unused=True))
 				rs.append(float(gc.norm() / gm.norm().clamp_min(1e-12)))
 				msg = f'[hsic] r = {rs[-1]:.4g} (cka {float(out["cka"]):.4f})'
-				if 'cka_seg' in out:
+				if 'seg_pen' in out:
 					rss.append(float(gs.norm() / gm.norm().clamp_min(1e-12)))
-					msg += f', r_seg = {rss[-1]:.4g} (cka_seg {float(out["cka_seg"]):.4f})'
+					msg += f', r_seg = {rss[-1]:.4g} (seg_pen {float(out["seg_pen"]):.4f}, cka_seg {float(out["cka_seg"]):.4f})'
 				print(msg, flush=True)
 			rule.update({'r': rs, 'r_median': float(np.median(rs)), 'lambda': 0.5 / float(np.median(rs))})
 			if rss:
@@ -515,12 +616,16 @@ def main():
 			if step % args.log_every == 0:
 				rec = {'step': step, 'epoch': step / steps_per_epoch, 'lr': opt.param_groups[0]['lr'],
 					   's_per_step': (time.time() - t0) / args.log_every, **{k: v / args.log_every for k, v in acc.items()}}
+				if r2_tr_loader is not None and args.seg_r2_every and step % args.seg_r2_every == 0:
+					rec.update(heldout_seg_r2(model, stft_mod, r2_tr_loader, val_loader, device, tg_train, tg_val, args.seg_ridge_c))
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()
 				acc, t0 = {}, time.time()
 			if step % steps_per_epoch == 0 or step == total_steps:
 				val = evaluate(model, stft_mod, val_loader, device, targets=tg_val)
 				if tg_val is not None:
 					val.update(full_val_cka(model, stft_mod, val_loader, device, tg_val))
+				if r2_tr_loader is not None:
+					val.update(heldout_seg_r2(model, stft_mod, r2_tr_loader, val_loader, device, tg_train, tg_val, args.seg_ridge_c))
 				ep = step // steps_per_epoch
 				rec = {'step': step, 'epoch': step / steps_per_epoch, 'val': val}
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()
