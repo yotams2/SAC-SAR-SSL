@@ -118,6 +118,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| rs2ft_raw_ep1 | ok | rs2ft_raw | unpaired-4s v1 | frz 1.10 |  |  |  |  | UNDESCRIBED |
 | specobjc3a_spec_on_spatial | ok | specobj_c3a | unpaired-4s v1 | frz 2.92 |  |  |  |  | Leakage: C3 (a) spectral encoder on the spatial tasks, frozen. |
 | specobjc2it2_spec_on_spatial | ok | specobj_c2it2 | unpaired-4s v1 | frz 2.92 | frz 0.136 | frz 2.44 |  |  | Leakage: C2-it2 spectral encoder on the spatial tasks, frozen. |
 | wavlm_L13z | ok | ? |  |  | frz 0.113 |  | frz 0.70 |  | Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13). |
