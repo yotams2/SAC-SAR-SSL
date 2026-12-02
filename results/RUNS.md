@@ -144,6 +144,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| specobjc4p_spec_on_spatial | ok | specobj_c4p | unpaired-4s v1 | frz 2.95 |  |  |  |  | Leakage: C4p spectral encoder on the spatial tasks, frozen. |
 | specobjc4_spec_on_spatial | ok | specobj_c4 | unpaired-4s v1 | frz 2.94 |  |  |  |  | Leakage: C4 spectral encoder on the spatial tasks, frozen. |
 | rs2ft_raw_ep1 | ok | rs2ft_raw | unpaired-4s v1 | frz 1.10 | frz 0.090 | frz 1.78 | frz 0.76 | frz 0.06 | UNDESCRIBED |
 | specobjc3a_spec_on_spatial | ok | specobj_c3a | unpaired-4s v1 | frz 2.92 | frz 0.116 | frz 2.44 |  |  | Leakage: C3 (a) spectral encoder on the spatial tasks, frozen. |
