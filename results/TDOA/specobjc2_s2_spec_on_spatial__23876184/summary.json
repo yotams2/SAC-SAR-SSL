@@ -1,0 +1,32 @@
+{
+  "task": "TDOA",
+  "experiment": "specobjc2_s2_spec_on_spatial",
+  "model": "upstream stage2spec\nckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/specobj_c2_s2/spec_encoder_final.pth",
+  "job_id": "23876184",
+  "status": "done",
+  "date": "2026-12-02T02:29:07+02:00",
+  "collected_at": "2026-12-02T02:29:08+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23876184/exp/TDOA/specobjc2_s2_spec_on_spatial",
+  "metrics": {
+    "lineareval": {
+      "lowest": 2.936603307723999,
+      "mean": 2.936603307723999,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 2.1422767639160156,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 1,
+          "bs_idx": 0,
+          "metric_test": 2.936603307723999,
+          "loss_test": 13.212987238407136
+        }
+      ]
+    }
+  }
+}

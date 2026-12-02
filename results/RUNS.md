@@ -87,7 +87,7 @@ C1 seed 2 (specobj_c1_s2) and C2 seed 2 (specobj_c2_s2, launched 12-02 by Yotam'
 | specobj_c1 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | mae 0.654, loss 0.654 (ep 10.0) | RQ3 C1 (12-01): spectral encoder, specmono10 recipe, MAE-style objective (mask 0.8, visible-only encoder, 8 x 512 decoder, norm-pix MSE). Compare with specmono10. |
 | specobj_c1_s2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=2, tar=simu_pretrain.tar | mae 0.663, loss 0.663 (ep 10.0) | RQ3 C1 seed 2 (12-01): as specobj_c1, only the seed differs. |
 | specobj_c2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 2.975, frame_acc 0.247, loss 2.975 (ep 10.0) | RQ3 C2 (12-01): spectral encoder, specmono10 recipe, HuBERT iteration 1 (k-means 100 on MFCC frames; 13/26 columns masked; 16 frame IDs per masked patch). Compare with specmono10. |
-| specobj_c2_s2 | joint | ok, running | unpaired-4s v1 | nepoch=10, num_train=50000, seed=2, tar=simu_pretrain.tar | ce 2.982, frame_acc 0.245, loss 2.982 (ep 8.0) | RQ3 C2 seed 2 (12-02, Yotam): as specobj_c2, only the seed differs. |
+| specobj_c2_s2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=2, tar=simu_pretrain.tar | ce 2.967, frame_acc 0.248, loss 2.967 (ep 10.0) | RQ3 C2 seed 2 (12-02, Yotam): as specobj_c2, only the seed differs. |
 | ipd16_nosac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.605, mpc 1.534, loss 9.484 (ep 30.0) | SSAMBA spatial encoder on ipd16 (logL, ILD, cos/sin IPD), MPG+MPC only, 30 ep. The no-SAC arm. |
 | ipd16_sac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.600, mpc 1.553, sac 4.155, loss 9.588 (ep 30.0) | Same as ipd16_nosac + in-batch CWCL SAC (lambda 0.02, spatial cues). The SAC arm. |
 | ipd3_nosac | ssamba | ok | unpaired-4s v1 | input=ipd3, nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.957, acc 0.137, mpc 3.175, loss 12.749 (ep 30.0) | A2 (card EXP-20261130-interaural): as ipd3_sac without SAC. |
@@ -100,6 +100,7 @@ C1 seed 2 (specobj_c1_s2) and C2 seed 2 (specobj_c2_s2, launched 12-02 by Yotam'
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| specobjc2_s2_spec_on_spatial | ok | specobj_c2_s2 | unpaired-4s v1 | frz 2.94 |  |  |  |  | Leakage: C2 seed 2 spectral encoder on the spatial tasks, frozen. |
 | specobjc1_s2_spec_on_spatial | ok | specobj_c1_s2 | unpaired-4s v1 | frz 2.92 | frz 0.126 | frz 2.32 |  |  | Leakage: C1 seed 2 spectral encoder on the spatial tasks, frozen. |
 | wavlm_L5r | ok | ? |  | frz 2.94 | frz 0.194 | frz 2.15 | frz 1.30 | frz 0.13 | Reverse stage 2 (a) room check: WavLM Base+ L5 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
 | wavlm_L13r | ok | ? |  | frz 2.95 | frz 0.180 | frz 2.53 | frz 1.50 | frz 0.10 | Reverse stage 2 (a) room check: WavLM Base+ L13 residual after the 5 SAC cues, frozen, on TDOA/T60/DRR/C50/ABS. |
@@ -374,8 +375,10 @@ C1 seed 2 (specobj_c1_s2) and C2 seed 2 (specobj_c2_s2, launched 12-02 by Yotam'
 | specobj_c1_attn_probe | ok | specobj_c1 | unpaired-4s v1 |  |  |  | C1: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
 | specobj_c1_s2_attn_probe | ok | specobj_c1_s2 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
 | specobj_c2_attn_probe | ok | specobj_c2 | unpaired-4s v1 |  |  |  | C2: asis + one-query attention probe (numbers in the RQ3 table, Decisions). |
+| specobj_c2_s2_attn_probe | ok | specobj_c2_s2 | unpaired-4s v1 |  |  |  | UNDESCRIBED |
 | specobjc1_s2_spec_probe | ok | specobj_c1_s2 | unpaired-4s v1 | 19.6 | 41.1 | 52.1 | C1 seed 2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc1_spec_probe | ok | specobj_c1 | unpaired-4s v1 | 22.1 | 44.0 | 53.8 | C1 spectral encoder on SC2/SID/ER (readout a). |
+| specobjc2_s2_spec_probe | ok | specobj_c2_s2 | unpaired-4s v1 | 27.9 | 38.6 | 53.7 | C2 seed 2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2_spec_probe | ok | specobj_c2 | unpaired-4s v1 | 28.8 | 38.6 | 52.4 | C2 spectral encoder on SC2/SID/ER (readout a). |
 | spectral_diag_a | ok | pilotc_v1bA_noanc_l01 | paired v2 | 24.7 | 45.1 | 54.7 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
 | spectral_diag_a | ok | pilotc_v1bA30noanc_l01_s1 | paired v2 | 22.5 | 47.5 | 55.3 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
