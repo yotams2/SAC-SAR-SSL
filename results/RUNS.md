@@ -108,6 +108,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| wavlm_L13z | ok | ? |  |  | frz 0.113 |  |  |  | Reverse stage 2 (a) sanity: WavLM L13 residual path with B = 0 (must equal wavlm_L13). |
 | wavlm_L5m | ok | ? |  |  | frz 0.161 |  |  |  | Reverse stage 2 (a) check: WavLM L5 minus its training-set mean only (no cue term), T60/C50: does mean-removal + the LayerNorm head explain the residual floor? |
 | wavlm_L10z | ok | ? |  |  | frz 0.136 |  |  |  | Reverse stage 2 (a) sanity: WavLM L10 residual path with B = 0 (must equal wavlm_L10). |
 | wavlm_L5z | ok | ? |  |  | frz 0.101 |  |  |  | Reverse stage 2 (a) sanity: WavLM L5 through the residual path with B = 0 (must equal wavlm_L5 on T60/C50). |

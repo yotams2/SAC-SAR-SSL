@@ -1,0 +1,32 @@
+{
+  "task": "T60",
+  "experiment": "wavlm_L13z",
+  "model": "upstream wavlm\nspec L13:resid=/scratch200/yotams2/SAC-SAR-SSL/exp/wavlm_targets/wavlm_resid_zero.npz",
+  "job_id": "23877045",
+  "status": "done",
+  "date": "2026-12-02T09:42:04+02:00",
+  "collected_at": "2026-12-02T09:42:05+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23877045/exp/T60/wavlm_L13z",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.11336998641490936,
+      "mean": 0.11336998641490936,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.08762861043214798,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.11336998641490936,
+          "loss_test": 0.020531531028449537
+        }
+      ]
+    }
+  }
+}
