@@ -268,7 +268,7 @@ class SSAMBASpatialPretrain(nn.Module):
 	def pooled(self, X):
 		return self.encoder._encode_with_mamba(X)[:, 1:].mean(dim=1)
 
-	def forward(self, reim, targets=None):
+	def forward(self, reim, targets=None, sac_feats=None):
 		X = (self.ipd(reim) - self.in_mean) / self.in_std
 		out = {}
 		loss = X.new_zeros(())
@@ -283,8 +283,11 @@ class SSAMBASpatialPretrain(nn.Module):
 			import model as at_model
 			h = self.encoder._encode_with_mamba(X)
 			z_proj = self.feat_sim_proj(h[:, 1:].mean(dim=1))
-			with torch.no_grad():
-				feats = at_module.spatial_features_from_stft(torch.view_as_complex(reim.contiguous()), sample_rate=FS)
+			if sac_feats is not None:  # --sac-shuffle-seed: another clip's cues (fixed dataset-level permutation)
+				feats = sac_feats
+			else:
+				with torch.no_grad():
+					feats = at_module.spatial_features_from_stft(torch.view_as_complex(reim.contiguous()), sample_rate=FS)
 			out['sac'], _ = at_model.SARSSL._calc_single_feat_sim_loss(
 				self, z_proj, feats, SAC_FEATURES, self.sac_temp, self.sac_sigma, 1e-8, False)
 			loss = loss + self.sac_lambda * out['sac']
@@ -422,7 +425,49 @@ def heldout_seg_r2(model, stft_mod, tr_loader, va_loader, device, tg_tr, tg_va, 
 
 
 @torch.no_grad()
-def evaluate(model, stft_mod, loader, device, seed=1234, targets=None):
+def sac_cue_table(stft_mod, ds, device, num_workers):
+	""" (len(ds), 5) raw SAC cues of every clip in dataset order, computed exactly as in forward() (deterministic data). """
+	ld = torch.utils.data.DataLoader(ds, batch_size=256, shuffle=False, num_workers=num_workers)
+	rows = []
+	for sig in ld:
+		_, reim = stft_reim(stft_mod, sig.to(device))
+		f = at_module.spatial_features_from_stft(torch.view_as_complex(reim.contiguous()), sample_rate=FS)
+		rows.append(torch.stack([f[k].float() for k in SAC_FEATURES], 1).cpu())
+	return torch.cat(rows)
+
+
+def shuffled_sac_tables(args, stft_mod, splits, device):
+	""" --sac-shuffle-seed S: per split, the cue table (cached in exp_dir) permuted by ONE fixed permutation,
+		perm = randperm(n, Generator.manual_seed(S)): clip i trains with the cues of clip perm[i]. """
+	out = {}
+	for name, ds in splits.items():
+		path = os.path.join(args.exp_dir, f'sac_cue_table_{name}.npy')
+		if os.path.exists(path):
+			T = torch.from_numpy(np.load(path))
+		else:
+			t0 = time.time()
+			T = sac_cue_table(stft_mod, ds, device, args.num_workers)
+			assert T.shape == (len(ds), len(SAC_FEATURES)) and torch.isfinite(T).all(), T.shape
+			np.save(path + '.tmp.npy', T.numpy()); os.replace(path + '.tmp.npy', path)
+			print(f'[sac shuffle] {name}: cue table {tuple(T.shape)} computed in {time.time() - t0:.0f}s -> {path}', flush=True)
+		perm = torch.randperm(len(ds), generator=torch.Generator().manual_seed(args.sac_shuffle_seed))
+		np.save(os.path.join(args.exp_dir, f'sac_shuffle_perm_{name}.npy'), perm.numpy())
+		print(f'[sac shuffle] {name}: perm seed {args.sac_shuffle_seed}, fixed points {int((perm == torch.arange(len(ds))).sum())}, '
+			  f'perm[:5] {perm[:5].tolist()}', flush=True)
+		out[name] = T[perm]
+	return out
+
+
+def sac_feats_of(table, idx, device):
+	""" the cue dict forward() expects, for dataset indices idx, from a (shuffled) cue table """
+	if table is None:
+		return None
+	c = table[torch.as_tensor(idx).long()].to(device)
+	return {k: c[:, j] for j, k in enumerate(SAC_FEATURES)}
+
+
+@torch.no_grad()
+def evaluate(model, stft_mod, loader, device, seed=1234, targets=None, sac_table=None):
 	model.eval()
 	rng_state = (torch.get_rng_state(), torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
 				 np.random.get_state(), random.getstate())
@@ -430,7 +475,7 @@ def evaluate(model, stft_mod, loader, device, seed=1234, targets=None):
 	tot, n = {}, 0
 	for sig, idx in loader:
 		_, reim = stft_reim(stft_mod, sig.to(device))
-		out = model(reim, targets.get(idx, device) if targets is not None else None)
+		out = model(reim, targets.get(idx, device) if targets is not None else None, sac_feats=sac_feats_of(sac_table, idx, device))
 		for k, v in out.items():
 			tot[k] = tot.get(k, 0.0) + float(v) * sig.shape[0]
 		n += sig.shape[0]
@@ -457,6 +502,9 @@ def main():
 	ap.add_argument('--sac-lambda', type=float, default=0.0)
 	ap.add_argument('--sac-sigma', type=float, default=0.613)
 	ap.add_argument('--sac-temp', type=float, default=0.15)
+	ap.add_argument('--sac-shuffle-seed', type=int, default=None,
+					help='shuffled-cue control (Yotam 12-02 21:25): SAC targets use the cues of another clip, by ONE fixed '
+						 'dataset-level permutation per split seeded with this (train and val); cue tables cached in exp_dir')
 	ap.add_argument('--lr-patience', type=int, default=2)
 	ap.add_argument('--seed', type=int, default=1)
 	ap.add_argument('--ckpt-every', type=int, default=200)
@@ -542,6 +590,10 @@ def main():
 				print(f"[stats] {k} mean {model.feature_stats[k]['mean']:.6f} std {model.feature_stats[k]['std']:.6f}", flush=True)
 	with open(os.path.join(args.exp_dir, 'args.json'), 'w') as f:
 		json.dump(vars(args), f, indent=1)
+	shuf = {}
+	if args.sac_shuffle_seed is not None:
+		assert args.sac_lambda > 0, '--sac-shuffle-seed needs --sac-lambda > 0'
+		shuf = shuffled_sac_tables(args, stft_mod, {'pretrain': ds_train, 'preval': ds_val}, device)
 	if args.hsic_rule_batches or (hsic_layers and args.max_steps == 0):
 		rule = {'init_encoder': args.init_encoder, 'layers': hsic_layers, 'resid': args.hsic_resid}
 		rule.update(full_val_cka(model, stft_mod, val_loader, device, tg_val))
@@ -604,7 +656,8 @@ def main():
 		for sig, bidx in loader:
 			set_warmup(step < args.warmup_head_steps)
 			_, reim = stft_reim(stft_mod, sig.to(device, non_blocking=True))
-			out = model(reim, tg_train.get(bidx, device) if tg_train is not None else None)
+			out = model(reim, tg_train.get(bidx, device) if tg_train is not None else None,
+						sac_feats=sac_feats_of(shuf.get('pretrain'), bidx, device))
 			if not torch.isfinite(out['loss']):
 				raise RuntimeError(f'non-finite loss at step {step}: { {k: float(v) for k, v in out.items()} }')
 			opt.zero_grad(set_to_none=True)
@@ -621,7 +674,7 @@ def main():
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()
 				acc, t0 = {}, time.time()
 			if step % steps_per_epoch == 0 or step == total_steps:
-				val = evaluate(model, stft_mod, val_loader, device, targets=tg_val)
+				val = evaluate(model, stft_mod, val_loader, device, targets=tg_val, sac_table=shuf.get('preval'))
 				if tg_val is not None:
 					val.update(full_val_cka(model, stft_mod, val_loader, device, tg_val))
 				if r2_tr_loader is not None:

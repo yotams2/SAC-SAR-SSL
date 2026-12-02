@@ -24,6 +24,7 @@ eval "A=(\"\${ARGS_${ARM}[@]}\")"
 case $ARM in C4|C4P) A+=(--clip-sac-lambda "$(python3 -c "import json;print(json.load(open('/scratch200/yotams2/SAC-SAR-SSL/exp/_${ARM,,}_clip_sac_rule.json'))['lambda'])")") ;; esac  # C4 / C4p seed 2 (12-02): seed 1's lambda_c
 cd "$REPO_ROOT/code"
 "$PYTHON" -u spec_objective_pretrain.py --tar $X/data/MicSig/simu_pretrain.tar --exp-dir "$OUT" "${A[@]}" --seed "$SEED" --max-steps 40 --num-val 512 --log-every 10
-"$PYTHON" -u _args_diff.py "$OUT/args.json" "$X/exp/joint_pretrain/$REF/args.json" --allow seed
+D=; [ "$ARM" = C4 ] && D=clip_target=median,clip_perplexity=10.0  # 12-02: keys added for C4p after C4 s1 ran (defaults = C4's code path)
+"$PYTHON" -u _args_diff.py "$OUT/args.json" "$X/exp/joint_pretrain/$REF/args.json" --allow seed --absent-default "$D"
 rm -rf "$OUT"
 echo "$(date) DRY RUN PASS"
