@@ -1,0 +1,32 @@
+{
+  "task": "C50",
+  "experiment": "wavlm_L5m",
+  "model": "upstream wavlm\nspec L5:resid=/scratch200/yotams2/SAC-SAR-SSL/exp/wavlm_targets/wavlm_resid_meanonly.npz",
+  "job_id": "23877099",
+  "status": "done",
+  "date": "2026-12-02T09:53:55+02:00",
+  "collected_at": "2026-12-02T09:53:56+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23877099/exp/C50/wavlm_L5m",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.7297878265380859,
+      "mean": 0.7297878265380859,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.61748206615448,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 1,
+          "bs_idx": 0,
+          "metric_test": 0.7297878265380859,
+          "loss_test": 0.9138745642900467
+        }
+      ]
+    }
+  }
+}
