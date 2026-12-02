@@ -5,12 +5,12 @@
   "job_id": "23881946",
   "status": "done",
   "date": "2026-12-02T18:18:02+02:00",
-  "collected_at": "2026-12-02T18:18:03+02:00",
+  "collected_at": "2026-12-02T18:36:12+02:00",
   "seed": null,
   "lr": null,
   "frozen": true,
   "git_commit": null,
-  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/T60/rs2ft_raw_final",
+  "ckpt_dir": "/tmp/job_23881946/exp/T60/rs2ft_raw_final",
   "metrics": {
     "lineareval": {
       "lowest": 0.08066920936107635,
