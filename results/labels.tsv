@@ -339,3 +339,5 @@ specobjc4p_spec_probe	-	ok	C4p spectral encoder on SC2/SID/ER (readout a).
 specobjc4p_spec_on_spatial	-	ok	Leakage: C4p spectral encoder on the spatial tasks, frozen.
 specobj_c4p_attn_probe	-	ok	C4p: asis + one-query attention probe.
 rs2ft_raw_ep1_probe	-	ok	rs2ft_raw epoch 1 / 2 speech probe (SC2/SID/ER, ipd16 readout; Yotam 12-02 ad hoc): did CKA -> 0 remove content? ipd16_sac final in the same job as reference.
+rs2seg	-	planned	rs2seg (Yotam 12-02 12:45): ipd16_sac + clip CKA (L5, L13, rs2 lambda) + within-clip 256-ms segment CKA to WavLM L13, 10 ep; launched only if rs2ft_raw final SC2 > 11.3. rs2 pass rule.
+rs2ft_raw_final_trigger_probe	-	planned	rs2ft_raw final-encoder speech probe (SC2/SID/ER, un-niced) that decides the rs2seg launch (SC2 > 11.3 -> launch).
