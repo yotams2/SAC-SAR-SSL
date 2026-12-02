@@ -100,8 +100,12 @@ print('\nWSJ0 speaker indices used: ' + ', '.join(f'{k} {len(v["spk"])}' for k, 
 NEW = os.environ.get('NEW_META')
 if NEW:
 	def meta_items(path):
+		# load each array ONCE (indexing the lazy NpzFile per clip re-reads the array, and numeric rows kept as views pin a
+		# full copy each: 50,000 copies OOM-killed geom_2x 23884542 / 23885565 at 16 / 64 GB); rows copied, logic unchanged
 		m = np.load(path, allow_pickle=True)
-		return [(int(m['clip'][i]), {k: m[k][i] for k in ('room_sz', 'T60_specify', 'array_pos', 'src_traj_pts')}) for i in range(len(m['clip']))]
+		keys = ('room_sz', 'T60_specify', 'array_pos', 'src_traj_pts')
+		arr = {k: m[k] for k in keys}; clip = m['clip']
+		return [(int(clip[i]), {k: np.array(arr[k][i], copy=True) for k in keys}) for i in range(len(clip))]
 	add('NEW', meta_items(NEW))
 	for name, path in (('paired_v1', f'{X}/simu_paired_pretrain.tar.meta.npz'), ('paired_v2', '/moshe-data/blaufer-data/yotams2/SAC-SAR-SSL/data/MicSig/archive_2026-12-02/simu_paired_pretrain_v2.tar.meta.npz'),
 					   ('unpaired8', f'{X}/simu_unpaired8_pretrain.tar.meta.npz')):
