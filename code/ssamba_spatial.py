@@ -37,6 +37,25 @@ def load_meta(ckpt_path):
 	return sd.get('meta') if isinstance(sd, dict) else None
 
 
+def attach_eraser(encoder, erase):
+	""" Post-hoc LEACE erasure (Yotam 2026-12-02 16:00; leace_fit.py): a FIXED affine projection applied to every output
+		token of encoder._encode_with_mamba, h -> h - ((h - bias) R^T) L^T (concept_erasure.LeaceEraser), from the
+		checkpoint meta's 'erase' = {proj_left L (d, k), proj_right R (k, d), bias (d,)}. Plain attributes, not buffers,
+		so state dicts are unchanged. """
+	L, R, b = (torch.as_tensor(erase[k]).float() for k in ('proj_left', 'proj_right', 'bias'))
+	orig = encoder._encode_with_mamba
+	cache = {}
+
+	def encode(x):
+		h = orig(x)
+		if cache.get('dev') != h.device:
+			cache.update(dev=h.device, L=L.to(h.device), R=R.to(h.device), b=b.to(h.device))
+		hf = h.float()
+		return (hf - ((hf - cache['b']) @ cache['R'].T) @ cache['L'].T).type_as(h)
+	encoder._encode_with_mamba = encode
+	print(f'[ssamba] LEACE eraser attached: rank {L.shape[1]} projection on every token', flush=True)
+
+
 def load_spatial_state_dict(ckpt_path):
 	""" Spatial-encoder weights from a BinauralSSAMBASACModel checkpoint (audio_model.*.pth, best_audio_model.pth or
 		latest.pth), with the prefix removed. Fails if the checkpoint holds none.
@@ -140,6 +159,8 @@ class SSAMBASpatialDownstream(nn.Module):
 			sd = load_spatial_state_dict(ckpt_path)
 			self.encoder.load_state_dict(sd, strict=True)
 			print(f'[ssamba] loaded {len(sd)} spatial-encoder tensors from {ckpt_path}', flush=True)
+			if self.meta is not None and self.meta.get('erase') is not None:
+				attach_eraser(self.encoder, self.meta['erase'])
 
 		if frozen:
 			for p in self.encoder.parameters():

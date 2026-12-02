@@ -36,6 +36,8 @@ def load_model(path, dev):
 		sd = {k[len(ssamba_spatial.SPATIAL_PREFIX):]: v for k, v in ck['state_dict'].items() if k.startswith(ssamba_spatial.SPATIAL_PREFIX)}
 		m.encoder.load_state_dict(sd, strict=True)
 	m.in_mean.copy_(torch.tensor(ck['meta']['in_mean']).view_as(m.in_mean)); m.in_std.copy_(torch.tensor(ck['meta']['in_std']).view_as(m.in_std))
+	if ck['meta'].get('erase') is not None:  # LEACE-erased checkpoint (leace_fit.py)
+		ssamba_spatial.attach_eraser(m.encoder, ck['meta']['erase'])
 	return m.to(dev).eval()
 
 
