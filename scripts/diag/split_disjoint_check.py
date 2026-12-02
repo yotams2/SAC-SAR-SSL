@@ -94,3 +94,22 @@ for a in [k for k in SETS if k.startswith('1x/')]:
 		seeds = len(A['seed'] & B['seed']) if B['seed'] else 'n/a (seeds ≥ 4e6)'
 		print(f'| {a} ({A["n"]}) | {b} ({B["n"]}) | {len(A["room"] & B["room"])} | {len(A["arr"] & B["arr"])} | {len(A["src"] & B["src"])} | {len(A["rir"] & B["rir"])} | {seeds} | {spk} |')
 print('\nWSJ0 speaker indices used: ' + ', '.join(f'{k} {len(v["spk"])}' for k, v in SETS.items() if v['spk']))
+
+# ---- NEW_META=<tar>.meta.npz (2x data track, Yotam 12-02 21:20 seed rule): the new set vs EVERY existing set
+# (1x stages, spatial + speech probes, probe-used clips, paired v2 (= v1 scenes; archived on moshe), unpaired8).
+NEW = os.environ.get('NEW_META')
+if NEW:
+	def meta_items(path):
+		m = np.load(path, allow_pickle=True)
+		return [(int(m['clip'][i]), {k: m[k][i] for k in ('room_sz', 'T60_specify', 'array_pos', 'src_traj_pts')}) for i in range(len(m['clip']))]
+	add('NEW', meta_items(NEW))
+	for name, path in (('paired_v1', f'{X}/simu_paired_pretrain.tar.meta.npz'), ('paired_v2', '/moshe-data/blaufer-data/yotams2/SAC-SAR-SSL/data/MicSig/archive_2026-12-02/simu_paired_pretrain_v2.tar.meta.npz'),
+					   ('unpaired8', f'{X}/simu_unpaired8_pretrain.tar.meta.npz')):
+		add(name, meta_items(path))
+	print('\n| new set | other set | rooms | array pos | source pos | room+array+source |\n|---|---|---|---|---|---|')
+	A = SETS['NEW']; tot = 0
+	for b in [k for k in SETS if k != 'NEW']:
+		B = SETS[b]; v = [len(A[x] & B[x]) for x in ('room', 'arr', 'src', 'rir')]; tot += sum(v)
+		print(f'| NEW ({A["n"]}) | {b} ({B["n"]}) | ' + ' | '.join(map(str, v)) + ' |')
+	print(f'\n[NEW] within-set: {A["n"]} clips, {len(A["room"])} rooms, {len(A["rir"])} geometries')
+	print('[NEW] GEOMETRY CHECK ' + ('PASS: 0 shared rooms / positions / geometries with every set' if tot == 0 else f'FAIL: {tot} shared items'))

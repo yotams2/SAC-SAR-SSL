@@ -13,6 +13,12 @@
     <tar>.meta.npz with per-clip scene / utterance ids, the scene config, utterance source, md5 of the dry source, and
     TDOA / DRR / C50 / T60 annotations. Readable by ssamba_spatial_pretrain.TarMicSigDataset(tar, split).
 
+    --clip_sec (added 2026-11-23, V3): longer clips, e.g. 8.224 s = two 4.112-s halves. With --k 1 the set is unpaired
+    (each scene one utterance, each utterance one scene). Default 4.112 s: output identical to before.
+
+    --seed_rirs / --save_rirs (added 2026-11-23, data version v2): per-scene gpuRIR seed (scene-reproducible tails) and
+    <tar>.rirs.npz with every scene's two-channel RIR and direct-path RIR (fp16, peak-normalised, + peak and lengths).
+
     Example:
         python gen_simu_paired.py --src_dir /scratch200/.../SrcSig/wsj0/tr --out_tar /scratch200/.../simu_paired.tar \
             --n_scenes 12500 --k 4 --workers 6
@@ -42,7 +48,17 @@ from utils_array import mic_array_cfg_2ch  # noqa: E402
 PRIORS = dict(room_sz_range=[(3, 15), (3, 10), (2.5, 6)], T60_range=(0.2, 1.3), abs_weights_range=[(0.5, 1)] * 6,
 			  array_pos_ratio_range=[(0.2, 0.8), (0.2, 0.8), (0.1, 0.5)], num_source_range=(1, 1),
 			  source_state='static', min_src_array_dist=0.3, min_src_boundary_dist=0.3, traj_pt_mode='time')
-FS, C, ISM_DB, T = 16000, 343.0, 12, 4.112
+FS, C, ISM_DB = 16000, 343.0, 12
+# clip length: 4.112 s (the pretraining clip) unless --clip_sec; read from the environment so spawned workers agree
+T = float(os.environ.get('PAIRED_CLIP_SEC', '4.112'))
+# --seed_rirs (2026-11-23): reseed gpuRIR's diffuse-tail generator per (scene, try), so every scene can be regenerated
+# exactly. Needs the patched gpuRIR (venvs/gpurir_seed: gpuRIR.setSeed). Off = the old behaviour (tails depend on the
+# worker's call history, not reproducible). Read from the environment so spawned workers agree.
+SEED_RIRS = os.environ.get('PAIRED_SEED_RIRS') == '1'
+SAVE_RIRS = os.environ.get('PAIRED_SAVE_RIRS') == '1'
+# --src_ext (2026-12-02, 2x data track): source file extension (wav = WSJ0; flac = LibriSpeech, <spk>/<chapter>/<utt>.flac).
+# Each speaker's utterances = all its files at any depth, sorted by path (for WSJ0's <spk>/<utt>.wav: the same list as before).
+SRC_EXT = os.environ.get('PAIRED_SRC_EXT', 'wav')
 NSAMPLE = int(T * FS)
 MAX_SCENE_TRIES = 20
 
@@ -61,12 +77,17 @@ def assign(n_scenes, k, rng):
 	raise RuntimeError('could not build a duplicate-free assignment')
 
 
+def _leaves(tree):
+	""" all file paths in an explore_corpus subtree, at any depth """
+	return [p for v in tree.values() for p in (_leaves(v) if isinstance(v, dict) else [v])]
+
+
 class Renderer:
 	""" Per-process state (one gpuRIR context per process). """
 	def __init__(self, src_dir, seed, snr_range):
-		corpus, _ = explore_corpus(src_dir, 'wav')
+		corpus, _ = explore_corpus(src_dir, SRC_EXT)
 		self.spks = sorted(corpus)
-		self.utts = [sorted(corpus[s].values()) for s in self.spks]
+		self.utts = [sorted(_leaves(corpus[s])) for s in self.spks]
 		self.seed, self.snr_range = seed, snr_range
 		self.sa = SpatialAcoustics()
 		self.roomir = RoomImpulseResponse(fs=FS, c=C, ism_db=ISM_DB)
@@ -100,7 +121,12 @@ class Renderer:
 															 idx=r + t * n_scenes, **PRIORS)
 			kw = dict(room_sz=cfg['room_sz'], beta=cfg['beta'], T60=cfg['T60_sabine'], mic_pos=cfg['mic_pos'],
 					  mic_orV=cfg['mic_orV'], mic_pattern=cfg['mic_pattern'], src_traj_pts=cfg['src_traj_pts'])
+			if SEED_RIRS:
+				import gpuRIR
+				gpuRIR.setSeed(self.seed + 3_000_000 + 2 * (r * MAX_SCENE_TRIES + t))
 			rir = self.roomir.generate_rir(**kw)
+			if SEED_RIRS:
+				gpuRIR.setSeed(self.seed + 3_000_000 + 2 * (r * MAX_SCENE_TRIES + t) + 1)
 			rir_dp = self.roomir.generate_rir(**kw, dp_gen=True)
 			if self.roomir.check_rir(rir) and self.roomir.check_rir(rir_dp):
 				ok, t60_edc = self.roomir.check_rir_envelope(rir, cfg['T60_specify'], FS)
@@ -133,6 +159,8 @@ class Renderer:
 						**desc, **{key: cfg[key] for key in ('room_sz', 'T60_specify', 'T60_edc', 'mic_pos', 'array_pos',
 															 'array_scale', 'src_traj_pts', 'scene_tries')},
 						**{key: np.asarray(v) for key, v in annos.items()})
+			if SAVE_RIRS and j == 0:  # popped by main() before the meta is written
+				info['_rir'], info['_rir_dp'] = np.asarray(rir, np.float32), np.asarray(rir_dp, np.float32)
 			out.append((cid, buf.getvalue(), info))
 		return out
 
@@ -161,17 +189,38 @@ def main():
 	p.add_argument('--workers', type=int, default=4, help='processes, all on the one GPU')
 	p.add_argument('--first_scene', type=int, default=0, help='render scenes [first, last) only (tests)')
 	p.add_argument('--last_scene', type=int, default=None)
+	p.add_argument('--seed_rirs', action='store_true', help='per-scene gpuRIR seed (needs the patched gpuRIR)')
+	p.add_argument('--save_rirs', action='store_true', help='write <out_tar>.rirs.npz')
+	p.add_argument('--clip_sec', type=float, default=None, help='clip length in s (default 4.112; V3 unpaired set: 8.224)')
+	p.add_argument('--src_ext', default='wav', help='source extension: wav (WSJ0) or flac (LibriSpeech), 2026-12-02')
 	a = p.parse_args()
+	global SRC_EXT
+	os.environ['PAIRED_SRC_EXT'] = SRC_EXT = a.src_ext
+	if a.clip_sec is not None:  # workers are spawned: they re-import this module and read the environment
+		global T, NSAMPLE
+		os.environ['PAIRED_CLIP_SEC'] = repr(a.clip_sec)
+		T = a.clip_sec
+		NSAMPLE = int(T * FS)
+	global SEED_RIRS, SAVE_RIRS
+	if a.seed_rirs:
+		import gpuRIR
+		assert hasattr(gpuRIR, 'setSeed'), f'--seed_rirs needs the patched gpuRIR (setSeed); got {gpuRIR.__file__}'
+		os.environ['PAIRED_SEED_RIRS'], SEED_RIRS = '1', True
+	if a.save_rirs:
+		os.environ['PAIRED_SAVE_RIRS'], SAVE_RIRS = '1', True
+	print(f'clip {T} s = {NSAMPLE} samples; per-scene RIR seed {SEED_RIRS}; save RIRs {SAVE_RIRS}', flush=True)
 	last = a.n_scenes if a.last_scene is None else a.last_scene
 	A = assign(a.n_scenes, a.k, np.random.RandomState(a.seed))
 	jobs = [(r, A[r], a.k, a.n_scenes) for r in range(a.first_scene, last)]
 	print(f'{len(jobs)} scenes x {a.k} = {len(jobs) * a.k} clips -> {a.out_tar} ({a.workers} workers)', flush=True)
 
-	t0, infos = time.time(), []
+	t0, infos, rirs = time.time(), [], {}
 	with tarfile.open(a.out_tar, 'w', format=tarfile.USTAR_FORMAT) as tar, \
 			mp.get_context('spawn').Pool(a.workers, _init, (a.src_dir, a.seed, a.snr_range)) as pool:
 		for n, clips in enumerate(pool.imap_unordered(_work, jobs, chunksize=4), 1):
 			for cid, wav, info in clips:
+				if '_rir' in info:
+					rirs[info['scene']] = (info.pop('_rir'), info.pop('_rir_dp'))
 				ti = tarfile.TarInfo(f'{a.split}/{cid}.wav')
 				ti.size, ti.mtime = len(wav), int(time.time())
 				tar.addfile(ti, io.BytesIO(wav))
@@ -185,6 +234,20 @@ def main():
 	np.savez(a.out_tar + '.meta.npz', assignment=A, k=a.k, n_scenes=a.n_scenes, seed=a.seed,
 			 **{key: np.array([d[key] for d in infos]) for key in keys})
 	open(a.out_tar + '.nfiles', 'w').write(f'{len(infos)}\n')
+	if SAVE_RIRS:
+		ch = lambda x: (lambda y: y if y.shape[0] == 2 else y.T)(np.squeeze(x))  # -> (2, L)
+		sc = sorted(rirs)
+		R, D = [ch(rirs[r][0]) for r in sc], [ch(rirs[r][1]) for r in sc]
+		peak = np.array([np.abs(x).max() for x in R], np.float32)
+		RR = np.zeros((len(sc), 2, max(x.shape[1] for x in R)), np.float16)
+		DD = np.zeros((len(sc), 2, max(x.shape[1] for x in D)), np.float16)
+		for i, (x, y) in enumerate(zip(R, D)):
+			RR[i, :, :x.shape[1]] = x / peak[i]
+			DD[i, :, :y.shape[1]] = y / peak[i]
+		np.savez(a.out_tar + '.rirs.npz', scene=np.array(sc), rir=RR, rir_len=np.array([x.shape[1] for x in R]), rir_dp=DD,
+				 rir_dp_len=np.array([y.shape[1] for y in D]), peak=peak, seeded=SEED_RIRS, seed=a.seed,
+				 note='rir and rir_dp divided by peak (max |rir|); multiply by peak for the simulated scale')
+		print(f'RIRs: {RR.shape} fp16 -> {a.out_tar}.rirs.npz', flush=True)
 	print(f'done: {len(infos)} clips in {(time.time() - t0) / 60:.1f} min', flush=True)
 
 

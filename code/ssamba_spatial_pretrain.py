@@ -493,6 +493,9 @@ def main():
 	ap.add_argument('--exp-dir', required=True)
 	ap.add_argument('--num-train', type=int, default=50000)
 	ap.add_argument('--num-val', type=int, default=None)
+	ap.add_argument('--extra-tar', action='append', default=[],
+					help="2x data (12-02): another tar's 'pretrain' split (first --num-train clips) appended to the training set; "
+						 "validation stays --tar's 'preval'. Repeatable.")
 	ap.add_argument('--bs', type=int, default=128)
 	ap.add_argument('--lr', type=float, default=4e-4)
 	ap.add_argument('--nepoch', type=int, default=30)
@@ -535,6 +538,8 @@ def main():
 	torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
 
 	ds_train = TarMicSigDataset(args.tar, 'pretrain', args.num_train)
+	if args.extra_tar:  # 2x data track (Yotam 12-02): more training clips, appended after --tar's (indices 0..n1-1 = --tar)
+		ds_train = torch.utils.data.ConcatDataset([ds_train] + [TarMicSigDataset(t, 'pretrain', args.num_train) for t in args.extra_tar])
 	ds_val = TarMicSigDataset(args.tar, 'preval', args.num_val)
 	print(f'[data] train {len(ds_train)}, val {len(ds_val)}', flush=True)
 	kw = dict(num_workers=args.num_workers, pin_memory=device == 'cuda', persistent_workers=args.num_workers > 0)
