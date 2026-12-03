@@ -231,7 +231,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| nosac2x_final | ok | ipd16_nosac_2x | unpaired-4s v1 + LS 2x half |  |  |  | frz 0.44 | frz 0.05 | UNDESCRIBED |
+| nosac2x_final | ok | ipd16_nosac_2x | unpaired-4s v1 + LS 2x half | frz 2.46 |  |  | frz 0.44 | frz 0.05 | UNDESCRIBED |
 | specobjc4p_s2_spec_on_spatial | ok | specobj_c4p_s2 | unpaired-4s v1 | frz 2.94 | frz 0.106 | frz 2.33 |  |  | C4p seed 2 leakage (TDOA/T60/DRR, frozen). |
 | specobjc4_s2_spec_on_spatial | ok | specobj_c4_s2 | unpaired-4s v1 | frz 2.94 | frz 0.108 | frz 2.50 |  |  | C4 seed 2 leakage (TDOA/T60/DRR, frozen). |
 | leace_random_ipd16 | ok | leace_random_ipd16 |  | frz 2.53 | frz 0.250 | frz 2.59 | frz 1.79 | frz 0.16 | LEACE control: random-init ipd16 with its own eraser. |
@@ -390,6 +390,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | clean_mono_v2 | ok | ? |  |  |  |  | Clean-mono probe with the FIXED mono draw (Yotam 12-02 18:45; sac-ssamba 63eb6a1): SID / ER = exactly the binaural draw mapped to clean files (asserted), SC2 own mono draw; official ssamba_base_250/300/400 + amba s1-s3, asis + attn1 + eGeMAPS R². |
 | clean_mono_v2 | ok | ? |  |  |  |  | Clean-mono probe with the FIXED mono draw (Yotam 12-02 18:45; sac-ssamba 63eb6a1): SID / ER = exactly the binaural draw mapped to clean files (asserted), SC2 own mono draw; official ssamba_base_250/300/400 + amba s1-s3, asis + attn1 + eGeMAPS R². |
 | gramt_probe_2026-11-29 | ok | gramt |  | 71.2 | 62.4 | 62.9 | GRAM-T binaural-frame (public) on binaural SC2 / SID / IEMOCAP ER, current pretrain_probe.py (rerun of the 11-17 ipd16_probe_2026-11-17 gramt row). |
+| ipd16_nosac_2x_probe | ok | ipd16_nosac_2x | unpaired-4s v1 + LS 2x half | 21.4 | 17.7 | 50.4 | UNDESCRIBED |
 | ipd16_probe_2026-11-17 | ok | ipd16_sac | unpaired-4s v1 | 19.4 | 13.0 | 51.3 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
 | ipd16_probe_2026-11-17 | ok | ipd16_nosac | unpaired-4s v1 | 19.1 | 15.7 | 49.5 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
 | ipd16_probe_2026-11-17 | ok | random init |  | 3.1 | 9.1 | 46.8 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
