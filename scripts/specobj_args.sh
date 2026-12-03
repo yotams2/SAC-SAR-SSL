@@ -30,3 +30,14 @@ ALLOW_C2IT2=$ALLOW_C2IT2,clip_sac_lambda,clip_cues_dir,clip_tau,clip_sac_rule_ba
 # 12-02 10:20 (Yotam): C4p = C4 with per-group perplexity-10 clip targets; lambda_c recomputed (exp/_c4p_clip_sac_rule.json).
 ARGS_C4P=("${ARGS_C4[@]}" --clip-target perplexity --clip-perplexity 10)
 ALLOW_C4P_VS_C4=clip_target,clip_perplexity,clip_sac_lambda
+# 12-03 12:45 (Yotam): spectral 2x = C2 / C4 seed 1 exactly, except data = 1x + the LibriSpeech 2x half (multi-tar),
+# 5 epochs (= the 10-ep 1x runs' optimiser steps), and targets / cues + their normalisation recomputed on the 2x data with
+# the 1x procedure (exp/hubert_labels_2x, exp/eg18_cues_2x). C4's lambda_c stays the fixed 0.08741255380096725 (NOT recomputed).
+LS2X=/scratch200/yotams2/SAC-SAR-SSL/data/MicSig/simu_ls2x_pretrain.tar
+ARGS_C2_2X=(--objective hubert --labels-dir /scratch200/yotams2/SAC-SAR-SSL/exp/hubert_labels_2x --mask-cols 13 --nepoch 5 --seed 1 --snapshot-epochs 2 5 --extra-tar $LS2X)
+ARGS_C4_2X=(--objective hubert --labels-dir /scratch200/yotams2/SAC-SAR-SSL/exp/hubert_labels_2x --mask-cols 13 --clip-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/eg18_cues_2x --clip-tau 0.12 --nepoch 5 --seed 1 --snapshot-epochs 2 5 --extra-tar $LS2X --clip-sac-lambda 0.08741255380096725)
+# dry-run diff vs specobj_c2 / specobj_c4 args.json: only these may differ; keys newer than the reference count as the trainer default
+ALLOW_C2_2X=extra_tar,nepoch,labels_dir
+ALLOW_C4_2X=extra_tar,nepoch,labels_dir,clip_cues_dir
+ABSENT_C2_2X='k=100,mfcc_dir=null,c3_frames=8,c3_dim=256,c3_tau=0.3,c3_target="median",c3_perplexity=30.0,c3_feats="raw",c3_mask_same_clip=false,c3_std_clips=2000,clip_sac_lambda=0.0,clip_cues_dir=null,clip_tau=0.12,clip_sac_rule_batches=0,clip_target="median",clip_perplexity=10.0'
+ABSENT_C4_2X='clip_target="median",clip_perplexity=10.0'
