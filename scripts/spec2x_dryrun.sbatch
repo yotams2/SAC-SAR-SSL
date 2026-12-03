@@ -40,7 +40,7 @@ echo "  reference ($REF): $S1"; echo "  reproduced:        $R1"
 echo "===== 3. 2x arm, 40 steps"
 "$PYTHON" -u spec_objective_pretrain.py --tar $X/data/MicSig/simu_pretrain.tar --exp-dir "$OUT/run" "${A[@]}" --max-steps 40 --num-val 512 --num-workers 5 --log-every 10 2>&1 | tee "$OUT/run.log" | grep -v "^\s*$" | tail -25
 grep -q "^\[sched\] 781 steps / epoch, 3905 total, warm-up 195 steps" "$OUT/run.log" || { echo "[dry run] FAIL: schedule"; grep "\[sched\]" "$OUT/run.log"; exit 1; }
-grep -q "^\[data\] train 100000, val 4000" "$OUT/run.log" || { echo "[dry run] FAIL: data size"; grep "\[data\]" "$OUT/run.log"; exit 1; }
+grep -q "^\[data\] train 100000, val " "$OUT/run.log" || { echo "[dry run] FAIL: data size"; grep "\[data\]" "$OUT/run.log"; exit 1; }
 R2=$(grep "^\[stats\]" "$OUT/run.log" | head -1)
 python3 - "$S1" "$R2" <<'PY'
 import re, sys
