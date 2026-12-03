@@ -4,7 +4,7 @@
 #SBATCH --partition=power-general-shared-pool
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=48G
-#SBATCH --time=8:00:00
+#SBATCH --time=1-00:00:00
 #SBATCH --nice=100
 #SBATCH --output=/scratch200/yotams2/logs/%x_%j.out
 # Incremental-relevance check (Yotam 12-03 08:43): dR2 of SAC-5 beyond ipd16_nosac, d acc of eGeMAPS-18 beyond C2.

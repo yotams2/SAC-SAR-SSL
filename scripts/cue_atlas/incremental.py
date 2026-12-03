@@ -4,7 +4,10 @@
 	  (tcues_spatial_train.npz sac5_*: ipd16_sac normalisation + clamp); atlas spatial-probe TRAIN subset (4,000 clips,
 	  250 rooms); grouped-by-room 5-fold CV, ridge with alpha by inner grouped 5-fold CV, both blocks standardised (inside
 	  each fold; label_relevance.grouped_family); R2 pooled over out-of-fold predictions. TDOA / T60 / DRR / C50 / ABS.
-	Speech: base = C2 pooled embedding (pemb_c2_speech_<task>_{ref,query}.npy), cues = eGeMAPS-18 as trained
+	Readout (Yotam 12-03 08:47): PRIMARY base embedding = each probe's own readout (SC2: mean over all patches; SID / ER:
+	  the 8 frequency-row means concatenated, pemb_c2_rowcat_*; spatial: the downstream's token='all' mean = the mean
+	  here); mean pooling as a SECONDARY column for SID / ER. The verdict uses the primary readout.
+	Speech: base = C2 pooled embedding (pemb_c2[_rowcat]_speech_<task>_{ref,query}.npy), cues = eGeMAPS-18 as trained
 	  (tcues eg18_*: eg18_stats normalisation + clamp); fit on ref, score on query; standardised; logistic regression
 	  with C by 5-fold CV on ref (label_relevance's settings); d accuracy in points (ER: balanced accuracy as context).
 	Per single cue: base (+) each SAC-5 cue; base (+) each eGeMAPS-18 group. Novelty (1 - held-out R2 from the
@@ -68,22 +71,27 @@ def speech():
 	for task, L in (('sc2', 'SC2'), ('sid', 'SID'), ('iemocap', 'ER')):
 		zz = {p: np.load(f'{D}/feats_speech_{task}_{p}.npz', allow_pickle=True) for p in ('ref', 'query')}
 		y = {p: np.asarray(zz[p]['labels']).astype(str) for p in zz}
-		E = {p: np.load(f'{D}/pemb_c2_speech_{task}_{p}.npy').astype(np.float64) for p in zz}
 		C = {}
 		for p in zz:
 			X, nm, tids = tc(f'speech_{task}_{p}'); assert tids == [str(i) for i in zz[p]['ids']]
 			C[p] = X[:, [j for j, n in enumerate(nm) if n.startswith('eg18_')]]; cn = [n for n in nm if n.startswith('eg18_')]
-		b = logit(E['ref'], y['ref'], E['query'], y['query'])
-		f = logit(np.hstack([E['ref'], C['ref']]), y['ref'], np.hstack([E['query'], C['query']]), y['query'])
-		d = {'acc_base': b[0], 'acc_base_cues': f[0], 'dacc': f[0] - b[0], 'bacc_base': b[1], 'bacc_base_cues': f[1],
-			 'dbacc': f[1] - b[1], 'per_group': {}}
-		for g in EG:
-			cols = [j for j, n in enumerate(cn) if n.startswith(f'eg18_{g}_')]
-			r = logit(np.hstack([E['ref'], C['ref'][:, cols]]), y['ref'], np.hstack([E['query'], C['query'][:, cols]]), y['query'])
-			d['per_group'][g] = r[0] - b[0]
-		out[L] = d
-		print(f'[speech] {L}: base {b[0]:.1f} base+eg18 {f[0]:.1f} dacc {f[0] - b[0]:+.1f} (balanced {f[1] - b[1]:+.1f}) per group ' +
-			  ' '.join(f'{k} {v:+.1f}' for k, v in d['per_group'].items()) + f' ({time.time() - t00:.0f}s)', flush=True)
+		readouts = {'primary': 'mean' if task == 'sc2' else 'rowcat'}
+		if task != 'sc2':
+			readouts['secondary'] = 'mean'
+		out[L] = {}
+		for role, ro in readouts.items():
+			E = {p: np.load(f'{D}/pemb_c2_' + ('rowcat_' if ro == 'rowcat' else '') + f'speech_{task}_{p}.npy').astype(np.float64) for p in zz}
+			b = logit(E['ref'], y['ref'], E['query'], y['query'])
+			f = logit(np.hstack([E['ref'], C['ref']]), y['ref'], np.hstack([E['query'], C['query']]), y['query'])
+			d = {'readout': ro, 'dim': int(E['ref'].shape[1]), 'acc_base': b[0], 'acc_base_cues': f[0], 'dacc': f[0] - b[0],
+				 'bacc_base': b[1], 'bacc_base_cues': f[1], 'dbacc': f[1] - b[1], 'per_group': {}}
+			for g in EG:
+				cols = [j for j, n in enumerate(cn) if n.startswith(f'eg18_{g}_')]
+				r = logit(np.hstack([E['ref'], C['ref'][:, cols]]), y['ref'], np.hstack([E['query'], C['query'][:, cols]]), y['query'])
+				d['per_group'][g] = r[0] - b[0]
+			out[L][role] = d
+			print(f'[speech] {L} {role} ({ro}, {d["dim"]}-d): base {b[0]:.1f} base+eg18 {f[0]:.1f} dacc {f[0] - b[0]:+.1f} (balanced {f[1] - b[1]:+.1f}) per group ' +
+				  ' '.join(f'{k} {v:+.1f}' for k, v in d['per_group'].items()) + f' ({time.time() - t00:.0f}s)', flush=True)
 	return out
 
 
@@ -93,7 +101,7 @@ nov = {k: {'novelty': lf[k]['novelty_spatial'], 'r2_ipd16_nosac': lf[k]['r2_ipd1
 dr = {L: S[L]['dR2'] for L in SPAT}
 order = sorted(SPAT, key=lambda L: -dr[L]); nxt = dr[order[1]] if order[0] == 'TDOA' else dr[order[0]]
 a = order[0] == 'TDOA' and dr['TDOA'] >= 2 * dr[order[1]]
-bpass = all(P[L]['dacc'] <= 1.5 for L in P)
+bpass = all(P[L]['primary']['dacc'] <= 1.5 for L in P)
 verdict = 'PREDICTS' if a and bpass else ('PARTIAL' if a or bpass else 'FAILS')
 rho = float(spearmanr([dr[L] for L in SPAT], [GAIN[L] for L in SPAT]).correlation)
 R = {'spatial': S, 'speech': P, 'novelty': nov, 'a': bool(a), 'b': bool(bpass), 'verdict': verdict, 'spearman_dR2_gain': rho,
@@ -107,11 +115,15 @@ for L in SPAT:
 	d = S[L]
 	md.append(f"| {L} | {d['R2_base']:.3f} | {d['R2_base_cues']:.3f} | **{f3(d['dR2'])}** | {d['R2_cues_only']:.3f} | " +
 			  ' | '.join(f3(v) for v in d['per_cue'].values()) + f" | MAE {-GAIN[L]:+d} % |")
-md += ['', '| task | acc base (C2) | acc base ⊕ eGeMAPS-18 | **Δacc (pts)** | Δ balanced acc | ' + ' | '.join(f'Δ {g}' for g in EG) + ' |',
-	   '|---|---|---|---|---|' + '---|' * len(EG)]
-for L, d in P.items():
-	md.append(f"| {L} | {d['acc_base']:.1f} | {d['acc_base_cues']:.1f} | **{d['dacc']:+.1f}** | {d['dbacc']:+.1f} | " + ' | '.join(f'{v:+.1f}' for v in d['per_group'].values()) + ' |')
+md += ['', '| task | readout | acc base (C2) | acc base ⊕ eGeMAPS-18 | **Δacc (pts)** | Δ balanced acc | ' + ' | '.join(f'Δ {g}' for g in EG) + ' |',
+	   '|---|---|---|---|---|---|' + '---|' * len(EG)]
+for L, dd in P.items():
+	for role, d in dd.items():
+		lab = f"{d['readout']} ({d['dim']}-d){', PRIMARY' if role == 'primary' else ', secondary'}"
+		dv = f"**{d['dacc']:+.1f}**" if role == 'primary' else f"{d['dacc']:+.1f}"
+		md.append(f"| {L} | {lab} | {d['acc_base']:.1f} | {d['acc_base_cues']:.1f} | {dv} | {d['dbacc']:+.1f} | " + ' | '.join(f'{v:+.1f}' for v in d['per_group'].values()) + ' |')
 md += ['', 'Novelty under ipd16_nosac (pretraining clips; 1 − held-out R²): ' + ', '.join(f"{k} {v['novelty']:.2f} (R² {v['r2_ipd16_nosac']:.2f})" for k, v in nov.items()) + '.', '',
+	   'Spatial readout: the spatial probes\' own readout (token=\'all\' mean over all real patches of the single 65,792-sample window) IS the mean pooling, so primary = secondary there.', '',
 	   f"(a) ΔR² order: {' > '.join(f'{L} {f3(dr[L])}' for L in order)} → {'PASS' if a else 'FAIL'}; (b) Δacc ≤ 1.5 on all three → {'PASS' if bpass else 'FAIL'}. "
 	   f"**Verdict: {verdict}.** Context: Spearman(ΔR², SAC gain) over the 5 spatial tasks = {rho:+.2f} (n = 5)."]
 open(f'{D}/incremental.md', 'w').write('\n'.join(md))
