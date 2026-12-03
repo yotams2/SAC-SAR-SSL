@@ -3,6 +3,7 @@
  "exp_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/ssamba_pretrain/ipd16_sacshuf",
  "num_train": 50000,
  "num_val": null,
+ "extra_tar": [],
  "bs": 128,
  "lr": 0.0004,
  "nepoch": 30,
