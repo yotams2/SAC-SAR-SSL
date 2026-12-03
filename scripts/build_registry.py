@@ -25,6 +25,11 @@ TASKS = ('TDOA', 'T60', 'DRR', 'C50', 'ABS')
 MODES = (('finetune', 'ft'), ('lineareval', 'frz'), ('scratchLOW', 'scr'))
 RECIPE_KEYS = ('streams', 'fusion', 'input', 'nepoch', 'num_train', 'sac_lambda', 'sac_form', 'swap_lambda',
                'own_scale', 'seed', 'tar')
+# pretraining data versions (asked 2026-11-23): v1 paired set's diffuse RIR tails are not reproducible (gpuRIR seeded
+# per worker process); v2 sets are seeded per scene with RIRs saved (data_generation/gen_simu_paired.py --seed_rirs)
+DATA_VERSIONS = {'simu_pretrain.tar': 'unpaired-4s v1', 'simu_paired_pretrain.tar': 'paired v1',
+                 'simu_paired_pretrain_v2.tar': 'paired v2', 'simu_unpaired8_pretrain.tar': 'unpaired-8s v2',
+                 'simu_ls2x_pretrain.tar': 'LS 2x half'}
 MAX_COPY = 1 << 20  # the results branch never stores files over 1 MB
 
 
@@ -141,20 +146,33 @@ def main():
          '`n=2` = the label has 2 collected jobs for that task; the newest is shown. Status void/smoke/old rows are',
          'kept for the record, not for comparison.', '']
 
-    L += ['## Pretraining runs', '', '| run | family | status | recipe | last val (epoch) | description |',
-          '|---|---|---|---|---|---|']
-    for r in pretrain_runs(a.exp, R) if os.path.isdir(a.exp) else []:
+    pre_rows = pretrain_runs(a.exp, R) if os.path.isdir(a.exp) else []
+    data_of = {r['run']: DATA_VERSIONS.get(os.path.basename(str(r['args'].get('tar', ''))),
+                                           os.path.basename(str(r['args'].get('tar', ''))) or '?')
+                   + ''.join(' + ' + DATA_VERSIONS.get(os.path.basename(t), os.path.basename(t)) for t in (r['args'].get('extra_tar') or []))
+               for r in pre_rows}
+    dv = lambda run: ' + '.join(dict.fromkeys(data_of.get(x, '') for x in (run or '').split('+'))).strip(' +')
+    L += ['Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reproducible, no RIRs kept); '
+          '2x half = simu_ls2x_pretrain.tar (12-02; 50,000 clips rendered 1x-style, seed 2e7, from a 31.1-h LibriSpeech tc100 subset: 23.23 unique h, 2.458 crop-h per unique h vs 1x 23.41 / 2.439; reuse matched per second of speech, not per utterance: 5.8 vs 3.2 crops per touched utterance; used with --extra-tar next to simu_pretrain.tar); '
+          'paired v2 = simu_paired_pretrain_v2.tar (11-23; same scenes / utterances, per-scene gpuRIR seed, RIRs saved; ARCHIVED 12-02 with its RIRs to /moshe-data/blaufer-data/yotams2/SAC-SAR-SSL/data/MicSig/archive_2026-12-02, sha256 verified, removed from scratch); '
+          'unpaired-4s v1 = simu_pretrain.tar (Pilot A); unpaired-8s v2 = simu_unpaired8_pretrain.tar (V3; ARCHIVED 12-03 with its RIRs (rirs.npz, rirs_pad60.npz) to /moshe-data/blaufer-data/yotams2/SAC-SAR-SSL/data/MicSig/archive_2026-12-03, sha256 verified (SHA256SUMS there + ~/exp-records/archive/simu_unpaired8_pretrain.SHA256SUMS), removed from scratch).', '']
+    dec = os.path.join(R, 'decisions.md')  # hand-edited, newest first (added 2026-11-23 for the go/no-go)
+    if os.path.isfile(dec):
+        L += ['## Decisions', ''] + open(dec).read().rstrip('\n').split('\n') + ['']
+    L += ['## Pretraining runs', '', '| run | family | status | data | recipe | last val (epoch) | description |',
+          '|---|---|---|---|---|---|---|']
+    for r in pre_rows:
         rec = ', '.join('%s=%s' % (k, os.path.basename(str(r['args'][k])) if k == 'tar' else r['args'][k])
                         for k in RECIPE_KEYS if r['args'].get(k) not in (None, ''))
         val = ', '.join('%s %.3f' % (k, v) for k, v in (r['val'] or {}).items() if isinstance(v, (int, float)))
         lab = labels.get(r['run'], {})
-        L.append('| %s | %s | %s | %s | %s (ep %s) | %s |' % (
+        L.append('| %s | %s | %s | %s | %s | %s (ep %s) | %s |' % (
             r['run'], r['family'].replace('_pretrain', ''), lab.get('status', 'ok') + ('' if r['done'] else ', running'),
-            rec, val, r['ep'], lab.get('desc', 'UNDESCRIBED')))
+            data_of[r['run']], rec, val, r['ep'], lab.get('desc', 'UNDESCRIBED')))
 
     L += ['', '## Spatial evals (SAR-SSL tasks)', '',
-          '| label | status | pretrain run (ckpt) | ' + ' | '.join(TASKS) + ' | description |',
-          '|---|---|---|' + '---|' * len(TASKS) + '---|']
+          '| label | status | pretrain run (ckpt) | data | ' + ' | '.join(TASKS) + ' | description |',
+          '|---|---|---|---|' + '---|' * len(TASKS) + '---|']
     by = evals(R)
     order = sorted(by, key=lambda k: max((s.get('date') or '') for s in by[k].values()), reverse=True)
     for lab in order:
@@ -170,20 +188,21 @@ def main():
             parts = ['%s %s' % (short, fmt(s['metrics'][m].get('lowest'), t)) for m, short in MODES if m in s['metrics']]
             cells.append(' / '.join(parts) + (' (n=%d)' % s['_n'] if s['_n'] > 1 else ''))
         pre = meta.get('pretrain') if meta.get('pretrain') not in (None, '', '-') else ckpt_run(anyS.get('model'))
-        L.append('| %s | %s | %s | %s | %s |' % (lab, meta.get('status', 'ok'), pre, ' | '.join(cells),
+        L.append('| %s | %s | %s | %s | %s | %s |' % (lab, meta.get('status', 'ok'), pre, dv(pre), ' | '.join(cells),
                                                  meta.get('desc', 'UNDESCRIBED')))
 
-    L += ['', '## Speech probes (SC2 / SID, frozen, linear accuracy %)', '',
-          '| probe file | status | model (ckpt) | SC2 linear | SID linear | description |', '|---|---|---|---|---|---|']
+    L += ['', '## Speech probes (SC2 / SID linear accuracy %, ER = binaural IEMOCAP fold 1 linear UA %; frozen)', '',
+          '| probe file | status | model (ckpt) | data | SC2 linear | SID linear | ER linear UA | description |', '|---|---|---|---|---|---|---|---|']
     if os.path.isdir(a.probes):
         for p in probes(a.probes, R):
             j, meta = p['j'], labels.get(p['file'], {})
             st = meta.get('status') or ('void' if 'VOID' in p['file'] else 'ok')
             pct = lambda k: '%.1f' % (100 * j[k]) if isinstance(j.get(k), (int, float)) else ''
             m = p['model']
-            L.append('| %s | %s | %s | %s | %s | %s |' % (
-                p['file'], st, ckpt_run(m) if m not in ('', 'gramt') else (m or '?'),
-                pct('sc2/linear_acc'), pct('sid/linear_acc'), meta.get('desc', 'UNDESCRIBED')))
+            run = ckpt_run(m) if m not in ('', 'gramt') else (m or '?')
+            L.append('| %s | %s | %s | %s | %s | %s | %s | %s |' % (
+                p['file'], st, run, dv(run),
+                pct('sc2/linear_acc'), pct('sid/linear_acc'), pct('emo/linear_ua'), meta.get('desc', 'UNDESCRIBED')))
 
     open(os.path.join(R, 'RUNS.md'), 'w').write('\n'.join(L) + '\n')
     print('[build_registry] wrote %s' % os.path.join(R, 'RUNS.md'))
