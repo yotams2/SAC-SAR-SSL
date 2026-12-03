@@ -218,7 +218,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | ipd16_nosac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.605, mpc 1.534, loss 9.484 (ep 30.0) | SSAMBA spatial encoder on ipd16 (logL, ILD, cos/sin IPD), MPG+MPC only, 30 ep. The no-SAC arm. |
 | ipd16_nosac_2x | ssamba | ok | unpaired-4s v1 + LS 2x half | input=ipd, nepoch=15, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.790, acc 0.607, mpc 1.517, loss 9.420 (ep 15.0) | UNDESCRIBED |
 | ipd16_sac | ssamba | ok | unpaired-4s v1 | nepoch=30, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.795, acc 0.600, mpc 1.553, sac 4.155, loss 9.588 (ep 30.0) | Same as ipd16_nosac + in-batch CWCL SAC (lambda 0.02, spatial cues). The SAC arm. |
-| ipd16_sac_2x | ssamba | ok, running | unpaired-4s v1 + LS 2x half | input=ipd, nepoch=15, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.793, acc 0.575, mpc 1.625, sac 4.150, loss 9.640 (ep 10.0) | UNDESCRIBED |
+| ipd16_sac_2x | ssamba | ok, running | unpaired-4s v1 + LS 2x half | input=ipd, nepoch=15, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.793, acc 0.583, mpc 1.599, sac 4.144, loss 9.609 (ep 11.0) | UNDESCRIBED |
 | ipd16_sacshuf | ssamba | ok, running | unpaired-4s v1 | input=ipd, nepoch=30, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.796, acc 0.591, mpc 1.572, sac 4.834, loss 9.625 (ep 24.0) | B2 shuffled-cue control (Yotam 12-02 21:25): ipd16_sac exactly, SAC cue vectors permuted across clips by one fixed permutation (--sac-shuffle-seed 20261202, train + val). Readout: CUES MATTER TDOA ≥ 1.87; UNIFORMITY ≤ 1.61. |
 | ipd3_nosac | ssamba | ok | unpaired-4s v1 | input=ipd3, nepoch=30, num_train=50000, sac_lambda=0.0, seed=1, tar=simu_pretrain.tar | mpg 0.957, acc 0.137, mpc 3.175, loss 12.749 (ep 30.0) | A2 (card EXP-20261130-interaural): as ipd3_sac without SAC. |
 | ipd3_sac | ssamba | ok | unpaired-4s v1 | input=ipd3, nepoch=30, num_train=50000, sac_lambda=0.02, seed=1, tar=simu_pretrain.tar | mpg 0.955, acc 0.241, mpc 2.820, sac 4.183, loss 12.454 (ep 30.0) | A1 (card EXP-20261130-interaural): interaural-only spatial SSAMBA, input ILD + cos IPD + sin IPD (ipd16 without log|L|), MPG+MPC + SAC lambda 0.02 on the 5 signal cues, unpaired-4s v1, 30 ep, seed 1. |
@@ -231,7 +231,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| nosac2x_final | ok | ipd16_nosac_2x | unpaired-4s v1 + LS 2x half | frz 2.46 |  |  | frz 0.44 | frz 0.05 | UNDESCRIBED |
+| nosac2x_final | ok | ipd16_nosac_2x | unpaired-4s v1 + LS 2x half | frz 2.46 | frz 0.050 |  | frz 0.44 | frz 0.05 | UNDESCRIBED |
 | specobjc4p_s2_spec_on_spatial | ok | specobj_c4p_s2 | unpaired-4s v1 | frz 2.94 | frz 0.106 | frz 2.33 |  |  | C4p seed 2 leakage (TDOA/T60/DRR, frozen). |
 | specobjc4_s2_spec_on_spatial | ok | specobj_c4_s2 | unpaired-4s v1 | frz 2.94 | frz 0.108 | frz 2.50 |  |  | C4 seed 2 leakage (TDOA/T60/DRR, frozen). |
 | leace_random_ipd16 | ok | leace_random_ipd16 |  | frz 2.53 | frz 0.250 | frz 2.59 | frz 1.79 | frz 0.16 | LEACE control: random-init ipd16 with its own eraser. |
