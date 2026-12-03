@@ -367,3 +367,44 @@ Speech tasks (rank out of ~249; LF = label-free rank under the speech base encod
 
 Nothing is changed or trained from this (23:20 rule). Yotam decides the next steps.
 
+## Incremental relevance vs SAC's per-task gain (Yotam 2026-12-03 08:43, pre-registered; readout rule 08:48) — **PARTIAL**
+
+Does "relevant AND not already learned" predict where SAC helps? ΔR²(task) = R²(label | base embedding ⊕ training cues) − R²(label | base
+embedding). Spatial: base = ipd16_nosac, cues = SAC-5 as trained, 4,000 spatial-train clips (250 rooms), grouped-by-room 5-fold CV, ridge
+with inner-CV α, both blocks standardised. Speech: base = C2, cues = eGeMAPS-18 as trained, binaural SC2 / SID / ER draws (fit on ref,
+score on query), logistic regression with C by CV. PRIMARY base embedding = each probe's own readout: the spatial probes' token='all'
+mean (identical to mean pooling), the SC2 mean, and the 8-row concatenation for SID / ER. Mean pooling is the secondary readout.
+Code: SAC-SAR-SSL scripts/cue_atlas/{embeddings_probe,incremental}.py; jobs 23887891 → 23887894.
+
+| task | R² base (ipd16_nosac) | R² base ⊕ SAC-5 | **ΔR²** | SAC-5 alone | Δ coherence_low | Δ coherence_mid | Δ coherence_high | Δ gcc_phat_max | Δ tdoa | observed SAC gain |
+|---|---|---|---|---|---|---|---|---|---|---|
+| TDOA | 0.677 | 0.918 | **+0.241** | 0.917 | -0.000 | +0.000 | +0.001 | -0.000 | +0.241 | MAE -46 % |
+| T60 | 0.951 | 0.952 | **+0.000** | 0.480 | +0.000 | +0.000 | -0.000 | -0.000 | -0.000 | MAE -8 % |
+| DRR | 0.747 | 0.751 | **+0.004** | 0.552 | +0.000 | +0.000 | -0.000 | +0.003 | +0.000 | MAE +1 % |
+| C50 | 0.956 | 0.957 | **+0.001** | 0.760 | +0.000 | +0.001 | +0.000 | +0.000 | -0.000 | MAE -7 % |
+| ABS | 0.687 | 0.690 | **+0.003** | 0.390 | +0.001 | +0.001 | -0.000 | +0.002 | -0.000 | MAE +2 % |
+
+| task | readout | acc base (C2) | acc base ⊕ eGeMAPS-18 | **Δacc (pts)** | Δ balanced acc | Δ Prosody | Δ Vocal_Tract | Δ Timbre | Δ Voice_Quality | Δ Scene |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SC2 | mean (768-d), PRIMARY | 29.2 | 32.6 | **+3.3** | +3.3 | +0.2 | +1.2 | +1.0 | +0.3 | +0.7 |
+| SID | rowcat (6144-d), PRIMARY | 40.0 | 39.2 | **-0.8** | -0.8 | +0.0 | -0.8 | -0.1 | -0.2 | -0.6 |
+| SID | mean (768-d), secondary | 33.9 | 36.1 | +2.2 | +2.2 | +0.8 | +0.6 | -0.1 | -0.1 | +0.2 |
+| ER | rowcat (6144-d), PRIMARY | 51.7 | 51.6 | **-0.1** | -0.0 | +0.1 | -0.1 | -0.1 | +0.1 | +0.0 |
+| ER | mean (768-d), secondary | 52.3 | 51.9 | -0.4 | -0.6 | -0.6 | +0.1 | +0.0 | -0.3 | -0.5 |
+
+Novelty under ipd16_nosac (pretraining clips; 1 − held-out R²): gcc_lag 0.35 (R² 0.65), sac5_coherence_high 0.11 (R² 0.89), sac5_tdoa 0.35 (R² 0.65).
+
+Spatial readout: the spatial probes' own readout (token='all' mean over all real patches of the single 65,792-sample window) IS the mean pooling, so primary = secondary there.
+
+(a) ΔR² order: TDOA +0.241 > DRR +0.004 > ABS +0.003 > C50 +0.001 > T60 +0.000 → PASS; (b) Δacc ≤ 1.5 on all three → FAIL. **Verdict: PARTIAL.** Context: Spearman(ΔR², SAC gain) over the 5 spatial tasks = +0.10 (n = 5).
+
+**Reading.**
+- **TDOA:** the whole spatial increment sits in one cue. sac5_tdoa lifts R² from 0.68 to 0.92, and every other SAC-5 cue adds ≤ 0.003. This fits
+  SAC's large TDOA gain (MAE −46 %).
+- **Room tasks:** the base embedding is already near ceiling for T60 and C50 (R² 0.95). SAC-5 adds ≤ 0.004 linearly on T60 / DRR / C50 / ABS, yet
+  SAC still cut T60 and C50 MAE by 7–8 %. Those gains are not explained by linearly new information; Spearman(ΔR², gain) is only +0.10 (n = 5,
+  context only).
+- **Speech (b) fails on SC2:** eGeMAPS-18 adds +3.3 points over C2's mean readout. SID (−0.8, row-concat readout) and ER (−0.1) pass. On the
+  secondary mean readout, SID would gain +2.2, so the speech result depends on the readout.
+- **EXPLORATORY, not part of the verdict:** the pre-registered (b) compares against C4p vs C4 ≈ 0. The spectral SAC gain itself is C4 vs C2,
+  which is +3.8 SC2 / +3.7 SID / +1.4 ER on 2-seed means. Against that, the ΔSC2 of +3.3 lines up, while SID (−0.8) and ER (−0.1) do not.
