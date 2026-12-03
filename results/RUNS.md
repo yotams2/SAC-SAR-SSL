@@ -231,7 +231,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| sacshuf_final | ok | ipd16_sacshuf | unpaired-4s v1 | frz 2.32 |  |  | frz 0.42 |  | ipd16_sacshuf final (30 ep), frozen evals. |
+| sacshuf_final | ok | ipd16_sacshuf | unpaired-4s v1 | frz 2.32 | frz 0.052 |  | frz 0.42 |  | ipd16_sacshuf final (30 ep), frozen evals. |
 | nosac2x_final | ok | ipd16_nosac_2x | unpaired-4s v1 + LS 2x half | frz 2.46 | frz 0.050 | frz 1.64 | frz 0.44 | frz 0.05 | UNDESCRIBED |
 | specobjc4p_s2_spec_on_spatial | ok | specobj_c4p_s2 | unpaired-4s v1 | frz 2.94 | frz 0.106 | frz 2.33 |  |  | C4p seed 2 leakage (TDOA/T60/DRR, frozen). |
 | specobjc4_s2_spec_on_spatial | ok | specobj_c4_s2 | unpaired-4s v1 | frz 2.94 | frz 0.108 | frz 2.50 |  |  | C4 seed 2 leakage (TDOA/T60/DRR, frozen). |
@@ -560,6 +560,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobj_c4p_s2_attn_probe | ok | specobj_c4p_s2 | unpaired-4s v1 |  |  |  | C4p seed 2: asis + one-query attention probe. |
 | specobjc1_s2_spec_probe | ok | specobj_c1_s2 | unpaired-4s v1 | 19.6 | 41.1 | 52.1 | C1 seed 2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc1_spec_probe | ok | specobj_c1 | unpaired-4s v1 | 22.1 | 44.0 | 53.8 | C1 spectral encoder on SC2/SID/ER (readout a). |
+| specobjc2_2x_spec_probe | ok | specobj_c2_2x | unpaired-4s v1 + LS 2x half | 28.7 | 36.4 | 53.7 | UNDESCRIBED |
 | specobjc2_s2_spec_probe | ok | specobj_c2_s2 | unpaired-4s v1 | 27.9 | 38.6 | 53.7 | C2 seed 2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2_spec_probe | ok | specobj_c2 | unpaired-4s v1 | 28.8 | 38.6 | 52.4 | C2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2it2_spec_probe | ok | specobj_c2it2 | unpaired-4s v1 | 26.2 | 34.6 | 53.6 | C2-it2 spectral encoder on SC2/SID/ER (readout a). |

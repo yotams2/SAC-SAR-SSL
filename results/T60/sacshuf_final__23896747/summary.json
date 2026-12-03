@@ -1,0 +1,32 @@
+{
+  "task": "T60",
+  "experiment": "sacshuf_final",
+  "model": "upstream ssamba_spatial\nssamba_ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/ssamba_pretrain/ipd16_sacshuf/encoder_final.pth\nfill none\ntoken all\ninput ipd\npatch 16x16\nstem False\nnframes None",
+  "job_id": "23896747",
+  "status": "done",
+  "date": "2026-12-04T01:10:51+02:00",
+  "collected_at": "2026-12-04T01:10:52+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23896747/exp/T60/sacshuf_final",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.0522284135222435,
+      "mean": 0.0522284135222435,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.0418429896235466,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 1,
+          "bs_idx": 0,
+          "metric_test": 0.0522284135222435,
+          "loss_test": 0.0044786423635669054
+        }
+      ]
+    }
+  }
+}
