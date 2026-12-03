@@ -401,12 +401,17 @@ def main():
 	ap.add_argument('--num-workers', type=int, default=4)
 	ap.add_argument('--snapshot-epochs', type=int, nargs='*', default=[2, 5])
 	ap.add_argument('--device', default='cuda')
+	ap.add_argument('--extra-tar', action='append', default=[],
+					help="2x data (Yotam 12-03 12:45): more training clips, each tar's whole 'pretrain' split appended after --tar's "
+						 "(indices 0..n1-1 = --tar); labels / clip cues must cover the combined index; val stays --tar's preval")
 	args = ap.parse_args()
 	os.makedirs(args.exp_dir, exist_ok=True)
 	device = args.device
 	torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
 
 	ds_train = TarMicSigDataset(args.tar, 'pretrain', args.num_train)
+	if args.extra_tar:
+		ds_train = torch.utils.data.ConcatDataset([ds_train] + [TarMicSigDataset(t, 'pretrain', None) for t in args.extra_tar])
 	ds_val = TarMicSigDataset(args.tar, 'preval', args.num_val)
 	labels_tr = labels_val = None
 	if args.objective == 'hubert':

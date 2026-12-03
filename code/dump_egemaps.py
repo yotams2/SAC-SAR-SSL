@@ -26,6 +26,7 @@ def main():
 	ap.add_argument('--bs', type=int, default=64)
 	ap.add_argument('--num-workers', type=int, default=5)
 	ap.add_argument('--seed', type=int, default=1)
+	ap.add_argument('--extra-tar', action='append', default=[], help="2x (12-03): whole 'pretrain' split of each tar appended after --tar's")
 	args = ap.parse_args()
 	os.makedirs(args.out_dir, exist_ok=True)
 	sys.path.insert(0, os.environ['SAC_SSAMBA_SRC'])
@@ -36,6 +37,8 @@ def main():
 	raw = {}
 	for split, n in (('pretrain', args.num_train), ('preval', None)):
 		ds = TarMicSigDataset(args.tar, split, n)
+		if split == 'pretrain' and args.extra_tar:
+			ds = torch.utils.data.ConcatDataset([ds] + [TarMicSigDataset(t, 'pretrain', None) for t in args.extra_tar])
 		loader = torch.utils.data.DataLoader(ds, batch_size=args.bs, shuffle=False, num_workers=args.num_workers)
 		out = []
 		for i, sig in enumerate(loader):

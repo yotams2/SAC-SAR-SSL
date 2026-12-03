@@ -49,11 +49,14 @@ def main():
 	ap.add_argument('--fit-frac', type=float, default=0.1)
 	ap.add_argument('--seed', type=int, default=1)
 	ap.add_argument('--num-workers', type=int, default=6)
+	ap.add_argument('--extra-tar', action='append', default=[], help="2x (12-03): whole 'pretrain' split of each tar appended after --tar's")
 	args = ap.parse_args()
 	os.makedirs(args.out_dir, exist_ok=True)
 	torch.set_num_threads(2)
 	from sklearn.cluster import MiniBatchKMeans
 	tr = TarMicSigDataset(args.tar, 'pretrain', args.num_train)
+	if args.extra_tar:
+		tr = torch.utils.data.ConcatDataset([tr] + [TarMicSigDataset(t, 'pretrain', None) for t in args.extra_tar])
 	va = TarMicSigDataset(args.tar, 'preval', None)
 	rng = np.random.default_rng(args.seed)
 	fit_idx = sorted(rng.choice(len(tr), int(round(args.fit_frac * len(tr))), replace=False).tolist())
