@@ -231,7 +231,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| sac2x_final | ok | ipd16_sac_2x | unpaired-4s v1 + LS 2x half | frz 1.05 | frz 0.056 |  |  |  | UNDESCRIBED |
+| sac2x_final | ok | ipd16_sac_2x | unpaired-4s v1 + LS 2x half | frz 1.05 | frz 0.056 |  | frz 0.42 |  | UNDESCRIBED |
 | specobjc4_2x_spec_on_spatial | ok | specobj_c4_2x | unpaired-4s v1 + LS 2x half | frz 2.93 | frz 0.095 | frz 2.45 |  |  | UNDESCRIBED |
 | specobjc2_2x_spec_on_spatial | ok | specobj_c2_2x | unpaired-4s v1 + LS 2x half | frz 2.93 | frz 0.111 | frz 2.53 |  |  | UNDESCRIBED |
 | sacshuf_final | ok | ipd16_sacshuf | unpaired-4s v1 | frz 2.32 | frz 0.052 | frz 1.60 | frz 0.42 | frz 0.05 | ipd16_sacshuf final (30 ep), frozen evals. |
@@ -399,6 +399,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | ipd16_probe_2026-11-17 | ok | ipd16_nosac | unpaired-4s v1 | 19.1 | 15.7 | 49.5 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
 | ipd16_probe_2026-11-17 | ok | random init |  | 3.1 | 9.1 | 46.8 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
 | ipd16_probe_2026-11-17 | ok | gramt |  | 71.2 | 62.4 | 62.9 | RQ2: ipd16 encoders (SAC, no-SAC, random) and GRAM-T on binaural SC2/SID. |
+| ipd16_sac_2x_probe | ok | ipd16_sac_2x | unpaired-4s v1 + LS 2x half | 20.2 | 9.0 | 51.3 | UNDESCRIBED |
 | ipd16_sacshuf_probe | ok | ipd16_sacshuf | unpaired-4s v1 | 20.4 | 16.2 | 50.1 | UNDESCRIBED |
 | ipd16sac_probe_2026-11-30 | ok | ipd16_sac | unpaired-4s v1 | 19.4 | 13.0 | 51.3 | Stage 1 (card EXP-20261130-stage1profile): ipd16_sac (+ random init) on binaural SC2/SID/ER, current probe code (fp32); replaces ipd16_probe_2026-11-17 (pre-fp32-fix) for this encoder. Readout: SC2 mean over patches, SID/ER 16 row means concatenated. |
 | ipd16sac_probe_2026-11-30 | ok | random init |  | 3.1 | 9.1 | 46.8 | Stage 1 (card EXP-20261130-stage1profile): ipd16_sac (+ random init) on binaural SC2/SID/ER, current probe code (fp32); replaces ipd16_probe_2026-11-17 (pre-fp32-fix) for this encoder. Readout: SC2 mean over patches, SID/ER 16 row means concatenated. |
