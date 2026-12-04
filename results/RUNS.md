@@ -211,7 +211,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobj_c2it2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 1.825, frame_acc 0.462, loss 1.825 (ep 10.0) | RQ3 C2-it2 (12-02, Yotam): HuBERT iteration 2, k-means 500 on C2 s1 layer-12 column features (160 ms labels), otherwise as specobj_c2, from scratch, seed 1. |
 | specobj_c3a | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | same_clip_mass 0.070, same_clip_mass_p90 0.268, sac 6.556, eff_nb 30.000, sigma 9.940, loss 6.556 (ep 10.0) | RQ3 C3 v2 (12-02, Yotam rule: (a) chosen, same-clip mass 5.6 % <= 50 %): soft HuBERT with SAC perplexity-30 targets on globally standardised it1 MFCC (39 dims), 8 masked frames / clip, tau 0.3, masking as specobj_c2, seed 1. |
 | specobj_c4 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 2.974, frame_acc 0.247, loss 3.381, clip_sac 4.650, clip_eff_nb 100.475 (ep 10.0) | DIAGNOSTIC (12-02 10:20: near-uniform clip targets; control for C4p, no COEXIST verdict). RQ3 C4 (12-02, Yotam): C2 it1 + lambda_c x clip-level SAC on eGeMAPS-18 (unmasked pass, mean pool, factorised CWCL, tau 0.12, offline group medians), lambda_c by gradient share 0.5, seed 1. |
-| specobj_c4_2x | joint | ok, running | unpaired-4s v1 + LS 2x half | nepoch=5, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 3.074, frame_acc 0.214, loss 3.485, clip_sac 4.697, clip_eff_nb 106.408, clip_eff_Prosody 102.622, clip_eff_Vocal_Tract 111.739, clip_eff_Timbre 101.405, clip_eff_Voice_Quality 105.127, clip_eff_Scene 111.147 (ep 5.0) | UNDESCRIBED |
+| specobj_c4_2x | joint | ok | unpaired-4s v1 + LS 2x half | nepoch=5, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 3.074, frame_acc 0.214, loss 3.485, clip_sac 4.697, clip_eff_nb 106.408, clip_eff_Prosody 102.622, clip_eff_Vocal_Tract 111.739, clip_eff_Timbre 101.405, clip_eff_Voice_Quality 105.127, clip_eff_Scene 111.147 (ep 5.0) | UNDESCRIBED |
 | specobj_c4_s2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=2, tar=simu_pretrain.tar | ce 2.971, frame_acc 0.247, loss 3.377, clip_sac 4.650, clip_eff_nb 100.475, clip_eff_Prosody 99.227, clip_eff_Vocal_Tract 108.876, clip_eff_Timbre 92.823, clip_eff_Voice_Quality 102.107, clip_eff_Scene 99.344 (ep 10.0) | C4 (diagnostic) seed 2 (Yotam 12-02 16:00): seed only, seed 1 λ_c 0.0874; C4 vs C4p on 2-seed means. |
 | specobj_c4p | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=1, tar=simu_pretrain.tar | ce 2.969, frame_acc 0.248, loss 3.318, clip_sac 3.468, clip_eff_nb 10.000, clip_eff_Prosody 10.000, clip_eff_Vocal_Tract 10.000, clip_eff_Timbre 10.000, clip_eff_Voice_Quality 10.000, clip_eff_Scene 10.000 (ep 10.0) | RQ3 C4p (12-02 10:20, Yotam): as specobj_c4 but per-group SAC perplexity-10 clip targets and lambda_c recomputed by the gradient-share rule; carries the COEXIST / CONFLICT verdict. |
 | specobj_c4p_s2 | joint | ok | unpaired-4s v1 | nepoch=10, num_train=50000, seed=2, tar=simu_pretrain.tar | ce 2.965, frame_acc 0.248, loss 3.311, clip_sac 3.430, clip_eff_nb 10.000, clip_eff_Prosody 10.000, clip_eff_Vocal_Tract 10.000, clip_eff_Timbre 10.000, clip_eff_Voice_Quality 10.000, clip_eff_Scene 10.000 (ep 10.0) | C4p seed 2 (pre-registered on COEXIST, 12-02 15:50): seed only, seed 1 λ_c 0.1008. |
@@ -231,6 +231,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| specobjc4_2x_spec_on_spatial | ok | specobj_c4_2x | unpaired-4s v1 + LS 2x half | frz 2.93 |  |  |  |  | UNDESCRIBED |
 | specobjc2_2x_spec_on_spatial | ok | specobj_c2_2x | unpaired-4s v1 + LS 2x half | frz 2.93 | frz 0.111 | frz 2.53 |  |  | UNDESCRIBED |
 | sacshuf_final | ok | ipd16_sacshuf | unpaired-4s v1 | frz 2.32 | frz 0.052 | frz 1.60 | frz 0.42 | frz 0.05 | ipd16_sacshuf final (30 ep), frozen evals. |
 | nosac2x_final | ok | ipd16_nosac_2x | unpaired-4s v1 + LS 2x half | frz 2.46 | frz 0.050 | frz 1.64 | frz 0.44 | frz 0.05 | UNDESCRIBED |
@@ -555,6 +556,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobj_c2_s2_attn_probe | ok | specobj_c2_s2 | unpaired-4s v1 |  |  |  | C2 seed 2: asis + one-query attention probe (SC2/SID/ER attn1 33.0 / 31.4 / 53.5). |
 | specobj_c2it2_attn_probe | ok | specobj_c2it2 | unpaired-4s v1 |  |  |  | C2-it2: asis + one-query attention probe (SC2 / SID / ER attn1 26.9 / 24.6 / 56.7). |
 | specobj_c3a_attn_probe | ok | specobj_c3a | unpaired-4s v1 |  |  |  | C3 (a): asis + one-query attention probe. |
+| specobj_c4_2x_attn_probe | ok | specobj_c4_2x | unpaired-4s v1 + LS 2x half |  |  |  | UNDESCRIBED |
 | specobj_c4_attn_probe | ok | specobj_c4 | unpaired-4s v1 |  |  |  | C4: asis + one-query attention probe. |
 | specobj_c4_s2_attn_probe | ok | specobj_c4_s2 | unpaired-4s v1 |  |  |  | C4 seed 2: asis + one-query attention probe. |
 | specobj_c4p_attn_probe | ok | specobj_c4p | unpaired-4s v1 |  |  |  | C4p: asis + one-query attention probe. |
@@ -566,6 +568,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobjc2_spec_probe | ok | specobj_c2 | unpaired-4s v1 | 28.8 | 38.6 | 52.4 | C2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc2it2_spec_probe | ok | specobj_c2it2 | unpaired-4s v1 | 26.2 | 34.6 | 53.6 | C2-it2 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc3a_spec_probe | ok | specobj_c3a | unpaired-4s v1 | 19.7 | 33.4 | 52.0 | C3 (a) spectral encoder on SC2/SID/ER (readout a). |
+| specobjc4_2x_spec_probe | ok | specobj_c4_2x | unpaired-4s v1 + LS 2x half | 29.8 | 38.9 | 53.9 | UNDESCRIBED |
 | specobjc4_s2_spec_probe | ok | specobj_c4_s2 | unpaired-4s v1 | 32.9 | 43.4 | 54.2 | C4 seed 2 spectral encoder on SC2/SID/ER. |
 | specobjc4_spec_probe | ok | specobj_c4 | unpaired-4s v1 | 31.5 | 41.1 | 54.7 | C4 spectral encoder on SC2/SID/ER (readout a). |
 | specobjc4p_s2_spec_probe | ok | specobj_c4p_s2 | unpaired-4s v1 | 31.7 | 41.2 | 54.3 | C4p seed 2 spectral encoder on SC2/SID/ER. |
