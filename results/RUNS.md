@@ -231,6 +231,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| sac2x_final | ok | ipd16_sac_2x | unpaired-4s v1 + LS 2x half | frz 1.05 |  |  |  |  | UNDESCRIBED |
 | specobjc4_2x_spec_on_spatial | ok | specobj_c4_2x | unpaired-4s v1 + LS 2x half | frz 2.93 | frz 0.095 | frz 2.45 |  |  | UNDESCRIBED |
 | specobjc2_2x_spec_on_spatial | ok | specobj_c2_2x | unpaired-4s v1 + LS 2x half | frz 2.93 | frz 0.111 | frz 2.53 |  |  | UNDESCRIBED |
 | sacshuf_final | ok | ipd16_sacshuf | unpaired-4s v1 | frz 2.32 | frz 0.052 | frz 1.60 | frz 0.42 | frz 0.05 | ipd16_sacshuf final (30 ep), frozen evals. |
