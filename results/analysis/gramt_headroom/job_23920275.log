@@ -1,0 +1,20 @@
+Sat Dec  5 17:20:22 IST 2026 compute-0-1.powerslurm job 23920275
+/scratch200/yotams2/venvs/sac/lib64/python3.11/site-packages/torch/functional.py:507: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at ../aten/src/ATen/native/TensorShape.cpp:3549.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+[gramt] in_channels 2 grid 8x25 layers 12 out_dim 6144
+  32/4000 (4s)
+  672/4000 (122s)
+  1312/4000 (245s)
+  1952/4000 (363s)
+  2592/4000 (497s)
+  3232/4000 (623s)
+  3872/4000 (745s)
+[saved] pemb_gramt_spatial_train (4000, 6144) in 767s; clip lengths (samples) [65792]
+[data] 4000 clips, 250 rooms, GRAM-T dim 6144, cues ['sac5_coherence_low', 'sac5_coherence_mid', 'sac5_coherence_high', 'sac5_gcc_phat_max', 'sac5_tdoa']
+[TDOA] GRAM-T base 0.253 +SAC5 0.845 dR2 +0.5923 | PCA256 base 0.005 +SAC5 0.910 dR2 +0.9046 | per cue coherence_low -0.0002 coherence_mid -0.0000 coherence_high -0.0001 gcc_phat_max -0.0000 tdoa +0.5923 | ipd16_nosac dR2 +0.2415 (4468s)
+[T60] GRAM-T base 0.951 +SAC5 0.951 dR2 +0.0002 | PCA256 base 0.944 +SAC5 0.946 dR2 +0.0013 | per cue coherence_low +0.0001 coherence_mid +0.0000 coherence_high +0.0001 gcc_phat_max +0.0000 tdoa -0.0000 | ipd16_nosac dR2 +0.0004 (8729s)
+[DRR] GRAM-T base 0.846 +SAC5 0.848 dR2 +0.0019 | PCA256 base 0.821 +SAC5 0.829 dR2 +0.0073 | per cue coherence_low +0.0002 coherence_mid -0.0000 coherence_high +0.0001 gcc_phat_max +0.0015 tdoa +0.0003 | ipd16_nosac dR2 +0.0037 (12903s)
+[C50] GRAM-T base 0.974 +SAC5 0.974 dR2 +0.0002 | PCA256 base 0.966 +SAC5 0.967 dR2 +0.0007 | per cue coherence_low -0.0000 coherence_mid +0.0000 coherence_high +0.0000 gcc_phat_max +0.0000 tdoa +0.0001 | ipd16_nosac dR2 +0.0013 (17240s)
+[ABS] GRAM-T base 0.767 +SAC5 0.768 dR2 +0.0008 | PCA256 base 0.722 +SAC5 0.724 dR2 +0.0023 | per cue coherence_low +0.0005 coherence_mid +0.0001 coherence_high -0.0000 gcc_phat_max +0.0001 tdoa +0.0001 | ipd16_nosac dR2 +0.0031 (22067s)
+[verdict] HEADROOM (dR2 TDOA +0.5923, T60 +0.0002, DRR +0.0019, C50 +0.0002, ABS +0.0008)
+Sat Dec  5 23:41:39 IST 2026 done
