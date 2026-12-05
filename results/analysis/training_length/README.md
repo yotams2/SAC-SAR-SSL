@@ -1,13 +1,13 @@
 # Is "30 epochs is too few" why our frozen probes are weak?
 
 Question and pre-registered rules: `results/decisions.md`, 2026-12-05 16:36 (Yotam). Analysis only. No training was run.
-The only new GPU work is the eval-only §4 reads (25 jobs, nice 100).
+No GPU work was run: the 25 eval-only §4 jobs were cancelled before they started (Yotam 12-05 17:15; see §4).
 
 Files in this folder:
 - `loss_curves.py`: §2. Writes `loss_curves.{md,json}` and `fig_val_loss.png`.
 - `inventory_link.py`: §1 and §3. Writes `inventory.{md,json}`, `probe_link.json`, `fig_metric_vs_steps.png` and `fig_loss_vs_probe.png`.
 - `run_analysis.sbatch`: runs both scripts as a CPU job. Never run them on the 1 GB Jupyter node, which they can crash.
-- §4 eval launcher: SAC-SAR-SSL `scripts/evals/training_length_ckpts.sh`.
+- §4 eval launcher (never run): SAC-SAR-SSL `scripts/evals/training_length_ckpts.sh`.
 
 ## Verdict: **UNCLEAR** under the pre-registered rule
 
@@ -27,20 +27,20 @@ Read plainly: the loss is nearly flat, but the probes kept moving between epochs
 
 ## §1 Inventory: runs that exist in a short and a long version, or at two data sizes
 
-Full table: `inventory.md`, one row per checkpoint with steps, batch, clips, samples seen, audio-hours seen, val loss and all 8 probes. Plot: `fig_metric_vs_steps.png`.
+"n/r" = not read (the §4 reads were cancelled). Full table: `inventory.md`, one row per checkpoint with steps, batch, clips, samples seen, audio-hours seen, val loss and all 8 probes. Plot: `fig_metric_vs_steps.png`.
 
 All rows use batch 128 and 4.112-s clips. The 1× set is 50,000 clips (57.1 h rendered from 23.4 unique hours of WSJ0). Paired v2 is 48,000 clips. The 2× set is 100,000 clips (114 h rendered, 46.6 unique hours of speech).
 
 | family (schedule) | short → long | steps | audio-h seen | TDOA | T60 | DRR | C50 | ABS | SC2 / SID / ER |
 |---|---|---|---|---|---|---|---|---|---|
-| ipd16 no-SAC (const LR) | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | 2.51 → 2.43 | 0.068 → 0.051 | §4 → 1.56 | §4 → 0.42 | §4 → 0.049 | §4 → 19.1 / 15.7 / 49.5 |
-| ipd16 SAC (const LR) | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | 1.43 → 1.31 | 0.065 → 0.047 | §4 → 1.57 | §4 → 0.39 | §4 → 0.051 | §4 → 19.4 / 13.0 / 51.3 |
-| ipd16 SAC-shuffled | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | §4 → 2.32 | §4 → 0.052 | §4 → 1.60 | §4 → 0.415 | §4 → 0.050 | §4 → 20.4 / 16.2 / 50.1 |
+| ipd16 no-SAC (const LR) | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | 2.51 → 2.43 | 0.068 → 0.051 | n/r → 1.56 | n/r → 0.42 | n/r → 0.049 | n/r → 19.1 / 15.7 / 49.5 |
+| ipd16 SAC (const LR) | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | 1.43 → 1.31 | 0.065 → 0.047 | n/r → 1.57 | n/r → 0.39 | n/r → 0.051 | n/r → 19.4 / 13.0 / 51.3 |
+| ipd16 SAC-shuffled | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | n/r → 2.32 | n/r → 0.052 | n/r → 1.60 | n/r → 0.415 | n/r → 0.050 | n/r → 20.4 / 16.2 / 50.1 |
 | ipd16 1× → 2× at matched steps (no-SAC) | 30 ep 1× → 15 ep 2× | 11,700 → 11,715 | 1,711 → 1,713 | 2.43 → 2.46 | 0.051 → 0.050 | 1.56 → 1.64 | 0.42 → 0.44 | 0.049 → 0.052 | 19.1/15.7/49.5 → 21.4/17.7/50.4 |
 | ipd16 1× → 2× at matched steps (SAC) | 30 ep 1× → 15 ep 2× | 11,700 → 11,715 | 1,711 → 1,713 | 1.31 → **1.05** | 0.047 → 0.056 | 1.57 → 1.54 | 0.39 → 0.42 | 0.051 → 0.050 | 19.4/13.0/51.3 → 20.2/9.0/51.3 |
-| ipd3 SAC / no-SAC (const LR) | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | §4 → 2.45 / 2.13 | §4 → 0.101 / 0.110 | §4 → 1.65 / 1.71 | §4 → 0.72 / 0.71 | §4 → 0.055 / 0.054 | §4 → 7.1/0.7/40.5 · 5.0/0.0/38.3 |
+| ipd3 SAC / no-SAC (const LR) | ep10 → ep30 | 3,900 → 11,700 | 570 → 1,711 | n/r → 2.45 / 2.13 | n/r → 0.101 / 0.110 | n/r → 1.65 / 1.71 | n/r → 0.72 / 0.71 | n/r → 0.055 / 0.054 | n/r → 7.1/0.7/40.5 · 5.0/0.0/38.3 |
 | Pilot C (cosine) | 10-ep run → 30-ep run | 3,750 → 11,250 | 548 → 1,645 | 2.38 → 2.47 | 0.067 → 0.070 | 1.40 → 1.27 | 0.45 → 0.39 | 0.066 → 0.075 | 19.4/43.6/54.1 → 23.8/45.9/55.9 |
-| Pilot C, inside the 30-ep run | ep10 / ep20 (mid-cosine) | 3,750 / 7,500 | 548 / 1,097 | §4 | §4 | §4 | §4 | §4 | §4 |
+| Pilot C, inside the 30-ep run | ep10 / ep20 (mid-cosine) | 3,750 / 7,500 | 548 / 1,097 | n/r | §4 | n/r | §4 | n/r | §4 |
 | V1b-A′-noanc (cosine), 2-seed mean | 10-ep → 30-ep | 3,750 → 11,250 | 548 → 1,645 | 1.29 → 1.36 | 0.092 → 0.089 | 1.49 → 1.41 | 0.56 → 0.57 (s1 only at 10 ep) | 0.072 → 0.075 | 23.4/45.2/– → 23.6/46.0/54.6 |
 | Spectral C2 (cosine) 1× → 2× | 10 ep 1× → 5 ep 2× | 3,900 → 3,905 | 570 → 571 | (leakage) | | | | | 28.4/38.6/53.1 → 28.7/36.4/53.7 |
 | Spectral C4 (cosine) 1× → 2× | 10 ep 1× → 5 ep 2× | 3,900 → 3,905 | 570 → 571 | (leakage) | | | | | 32.2/42.3/54.5 → 29.8/38.9/53.9 |
@@ -74,7 +74,7 @@ Notes on the fits:
 
 ## §3 Does val loss predict the probes? Weakly or not at all
 
-Numbers: `inventory.md` (bottom table) and `probe_link.json`. Plot: `fig_loss_vs_probe.png`. The ipd16 loss is the reconstruction part only (10·MPG + MPC), so the SAC and no-SAC arms are comparable. The C and ipd3 families get their points from §4.
+Numbers: `inventory.md` (bottom table) and `probe_link.json`. Plot: `fig_loss_vs_probe.png`. The ipd16 loss is the reconstruction part only (10·MPG + MPC), so the SAC and no-SAC arms are comparable. The C and ipd3 families have too few points (the §4 reads were cancelled).
 
 - **ipd16 family** (n = 7 for TDOA/T60, 5 for the others). Spearman ρ between val loss and MAE: TDOA +0.14, T60 +0.54, DRR −0.10, C50 −1.00, ABS −0.10. Three of five have the wrong sign, and none is significant.
   - The clearest single case: ipd16_sac and ipd16_nosac reach the same reconstruction val loss (9.50 vs 9.48) yet differ 1.9× on TDOA (1.31 vs 2.43).
@@ -82,22 +82,25 @@ Numbers: `inventory.md` (bottom table) and `probe_link.json`. Plot: `fig_loss_vs
 - **Spectral CE family** (C2 / C4 / C4p, 2 seeds each, n = 6). Val CE spans only 2.965–2.975, while SC2 spans 27.9–32.9. ρ is −0.09 (SC2) and −0.26 (SID, ER). The C4 gain over C2 (+3.8 SC2 / +3.7 SID) is invisible in the loss.
 - **V1b-A′-noanc** (n = 4): ρ is −1.00 for TDOA (wrong sign), +1.00 for DRR, +0.8 for T60, and ±0.4 for SC2 / SID.
 
-Conclusion: across runs, val loss does not order the probes. The per-run curves are flat (§2) while probes moved between epochs 10 and 30 (§1). So the extrapolated loss gain (−2 to −3 % at 10× the steps, power law) says little about what longer training would do to the probes. Only real probe-vs-epoch points (§4) can answer that.
+Conclusion: across runs, val loss does not order the probes. The per-run curves are flat (§2) while probes moved between epochs 10 and 30 (§1). So the extrapolated loss gain (−2 to −3 % at 10× the steps, power law) says little about what longer training would do to the probes. Only probe-vs-epoch points could answer that, and those reads were cancelled (§4).
 
-## §4 Intermediate checkpoints: eval-only reads (PENDING)
+## §4 Intermediate checkpoints: NOT RUN (cancelled, Yotam 12-05 17:15)
 
-What survives on /scratch200 and moshe:
+The intermediate checkpoints for the 30-ep runs were found and kept, but never probed.
+
+Checkpoints that exist, now pinned in `sac-ssamba/scripts/backup/keep.txt` so pruning never touches them:
 - **Epoch 10** of ipd16_nosac, ipd16_sac, ipd16_sacshuf, ipd3_sac and ipd3_nosac.
 - **Epoch 10 and 20** of pilotC30_v2r (spatial and spectral encoders).
 - **Best-val checkpoints** of V1b-A′-noanc 30 s1 (epoch 27) and s2 (epoch 23).
 
-The ipd16 epoch-2/5/20 snapshots and best_encoder files were pruned on 11-27 and were never backed up. No other periodic or resume checkpoints exist for 30-ep runs.
+The ipd16 epoch-2/5/20 snapshots and best_encoder files had been pruned on 11-27 and were never backed up.
 
-Jobs 23920063–23920087 (nice 100, standard frozen protocol) were submitted 12-05 16:43:
-- the 5 spatial tasks on each checkpoint (only DRR/C50/ABS for ipd16 epoch 10, since TDOA/T60 exist);
-- SC2 / SID / ER (the ipd16 readout for ssamba encoders; the spectral encoder for joint runs).
+The 25 eval-only jobs (23920063–23920087, nice 100; launcher `scripts/evals/training_length_ckpts.sh`) were **cancelled while still pending**, so no reads exist. Yotam's reasons:
+- they cannot change the verdict, which rests on the training logs plus the existing 10 → 30-ep probe gains;
+- longer training is not being pursued;
+- the GRAM-T headroom check takes priority.
 
-When they finish, rerun `sbatch run_analysis.sbatch`. The §1 and §3 tables fill in by themselves, adding C (n = 4) and ipd3 (n = 2 per arm) to §3.
+As a result, the §1 cells marked "§4" stay empty, and §3 has no points for the C or ipd3 families.
 
 ## §5 Compute and data: ours vs the references
 
@@ -169,7 +172,7 @@ There is no "GRAM-B" model under that name. The binaural GRAM is GRAM-T binaural
 ## Takeaways
 
 1. **The loss is nearly flat, but that is not evidence of convergence.** Every 30-ep run's val loss improved by under 0.5 % over its last 5 epochs, and the power-law fits put another 10× the steps at only −2 to −3 %. But the spatial runs never reduced their LR (constant 4e-4) and the joint runs were cosine-annealed by design, so the pre-registered verdict is **UNCLEAR**.
-2. **The probes kept improving when the loss barely moved,** and val loss does not order the probes across runs (§3). So loss curves can't answer "would 100 epochs help?". The §4 epoch reads (pending) give the only direct evidence we can get without training.
+2. **The probes kept improving when the loss barely moved,** and val loss does not order the probes across runs (§3). So loss curves can't answer "would 100 epochs help?". The §4 epoch reads that could give direct evidence were cancelled, since longer training is not being pursued.
 3. **Training longer on the same 57 h mostly fits the training set.** In ipd16 the val − train gap grows from +0.31 to +0.53 between epochs 10 and 30. Doubling the data halves that gap at the same step count, but it did not improve the probes.
 4. **Data scale alone is not what separates us from the references.** Official SSAMBA, with about 37× our audio seen, is only at our level. GRAM-T, at similar data scale to SSAMBA, is 30–37 points better on SC2 / SID. The gap points to objective, front end and architecture, not epochs.
 5. **Fine-tuning GRAM-T is a low-cost option to evaluate.** Its binaural-frame weights (MIT, encoder + decoder) are already in our cache and our front end already reproduces its extractor. Continuing its MAE objective with an extra loss term needs the repo's masking and decoder code and roughly 1–2 s per step on one L40S. No download or launch without Yotam's go.
