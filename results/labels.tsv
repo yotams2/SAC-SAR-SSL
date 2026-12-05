@@ -361,3 +361,19 @@ amba_mono	-	ok	SID / ER SUPERSEDED 12-02 18:45 (protocol mismatch: mono SID / ER
 clean_mono_v2	-	ok	Clean-mono probe with the FIXED mono draw (Yotam 12-02 18:45; sac-ssamba 63eb6a1): SID / ER = exactly the binaural draw mapped to clean files (asserted), SC2 own mono draw; official ssamba_base_250/300/400 + amba s1-s3, asis + attn1 + eGeMAPS R².
 ipd16_sacshuf	-	ok	B2 shuffled-cue control (Yotam 12-02 21:25): ipd16_sac exactly, SAC cue vectors permuted across clips by one fixed permutation (--sac-shuffle-seed 20261202, train + val). Readout: CUES MATTER TDOA ≥ 1.87; UNIFORMITY ≤ 1.61.
 sacshuf_final	ipd16_sacshuf	ok	ipd16_sacshuf final (30 ep), frozen evals.
+sacshuf_ep10	ipd16_sacshuf	ok	Training-length §4 (Yotam 12-05): ipd16_sacshuf epoch-10 snapshot (constant LR: = a 10-ep run), frozen 5 spatial tasks; eval-only, nice 100.
+ia_sac_ep10	ipd3_sac	ok	Training-length §4 (Yotam 12-05): ipd3_sac (A1) epoch-10 snapshot, frozen 5 spatial tasks (--ssamba-input ipd3).
+ia_nosac_ep10	ipd3_nosac	ok	Training-length §4 (Yotam 12-05): ipd3_nosac (A2) epoch-10 snapshot, frozen 5 spatial tasks (--ssamba-input ipd3).
+jointC30v2r_ep10_spat	pilotC30_v2r	ok	Training-length §4 (Yotam 12-05): C 30 ep epoch-10 snapshot (MID cosine schedule, not a 10-ep run), spatial encoder, frozen 5 spatial tasks.
+jointC30v2r_ep20_spat	pilotC30_v2r	ok	Training-length §4 (Yotam 12-05): C 30 ep epoch-20 snapshot (mid cosine schedule), spatial encoder, frozen 5 spatial tasks.
+jointcv1bA30noancl01s1_best_spat	pilotc_v1bA30noanc_l01_s1	ok	Training-length §4 (Yotam 12-05): V1b-A′-noanc 30 ep s1 best-val checkpoint (epoch 27), spatial encoder, frozen 5 spatial tasks.
+jointcv1bA30noancl01s2_best_spat	pilotc_v1bA30noanc_l01_s2	ok	Training-length §4 (Yotam 12-05): V1b-A′-noanc 30 ep s2 best-val checkpoint (epoch 23), spatial encoder, frozen 5 spatial tasks.
+ipd16_nosac_ep10_probe	ipd16_nosac	ok	Training-length §4: ipd16_nosac epoch 10, speech SC2 / SID / ER (ipd16 probe readout).
+ipd16_sac_ep10_probe	ipd16_sac	ok	Training-length §4: ipd16_sac epoch 10, speech SC2 / SID / ER.
+ipd16_sacshuf_ep10_probe	ipd16_sacshuf	ok	Training-length §4: ipd16_sacshuf epoch 10, speech SC2 / SID / ER.
+ipd3_sac_ep10_probe	ipd3_sac	ok	Training-length §4: ipd3_sac epoch 10, speech SC2 / SID / ER.
+ipd3_nosac_ep10_probe	ipd3_nosac	ok	Training-length §4: ipd3_nosac epoch 10, speech SC2 / SID / ER.
+jointC30v2r_ep10_spec_probe	pilotC30_v2r	ok	Training-length §4: C 30 ep epoch 10, spectral encoder, SC2 / SID / ER.
+jointC30v2r_ep20_spec_probe	pilotC30_v2r	ok	Training-length §4: C 30 ep epoch 20, spectral encoder, SC2 / SID / ER.
+jointcv1bA30noancl01s1_best_spec_probe	pilotc_v1bA30noanc_l01_s1	ok	Training-length §4: V1b-A′-noanc 30 ep s1 best (epoch 27), spectral encoder, SC2 / SID / ER.
+jointcv1bA30noancl01s2_best_spec_probe	pilotc_v1bA30noanc_l01_s2	ok	Training-length §4: V1b-A′-noanc 30 ep s2 best (epoch 23), spectral encoder, SC2 / SID / ER.
