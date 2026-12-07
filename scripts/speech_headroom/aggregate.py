@@ -57,3 +57,28 @@ for L, v in S['repro_1203'].items():
 json.dump(S, open(f'{OUT}/summary.json', 'w'), indent=1)
 open(f'{OUT}/summary.md', 'w').write('\n'.join(md))
 print('\n'.join(md))
+
+# ---- missingness follow-up (Yotam 12-07 10:05; best block per base x task, full-dim base)
+md2 = ['', '### Missingness follow-up (best block ⊕ binary NaN indicators for block features > 10 % NaN on ref)', '',
+	   '| base | task | best block | n indicators | Δ block | Δ block ⊕ indicators | change | indicators alone | top indicators |',
+	   '|---|---|---|---|---|---|---|---|---|']
+S['missing'] = {}
+for b, bl in BASES:
+	for t, L in TASKS:
+		fn = f'{OUT}/{b}_{t}_missing.json'
+		if not os.path.exists(fn):
+			md2.append(f'| {bl} | {L} | (missing file) | | | | | | |'); continue
+		m = json.load(open(fn)); S['missing'][f'{b}_{L}'] = m
+		if m['n_indicators'] == 0:
+			md2.append(f"| {bl} | {L} | {m['best_block']} | 0 | {m['dacc_block']:+.1f} | = | 0 (no feature > 10 % NaN) | – | – |")
+		else:
+			md2.append(f"| {bl} | {L} | {m['best_block']} | {m['n_indicators']} | {m['dacc_block']:+.1f} | {m['dacc_block_ind']:+.1f} | "
+					   f"**{m['change']:+.1f}** | {m['acc_indicators_alone']:.1f} | " + ', '.join(n for n, _ in m['top_indicators'][:3]) + ' |')
+for t, L in TASKS:
+	m = S['missing'].get(f'c2_{L}') or S['missing'].get(f'gramt_{L}')
+	if m:
+		md2.append(f"\n{L}: features > 10 % NaN on ref ({len(m['all_features_over_thr'])}): " +
+				   ', '.join(f'{n} [{f}, {100 * x:.0f} %]' for n, f, x in sorted(m['all_features_over_thr'], key=lambda r: -r[2])))
+json.dump(S, open(f'{OUT}/summary.json', 'w'), indent=1)
+open(f'{OUT}/summary.md', 'a').write('\n'.join(md2))
+print('\n'.join(md2))
