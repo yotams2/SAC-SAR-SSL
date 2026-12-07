@@ -233,6 +233,9 @@ def mode_test():
 	N = np.array([[naive(a, b) for b in seqs] for a in seqs])
 	err = float(np.abs(M - N).max()); print(f'[test] max |batched - naive| = {err:.2e}; diag max {np.abs(np.diag(M)).max():.2e}', flush=True)
 	assert err < 1e-4
+	B = dm.dtw_matrix_block(seqs, seqs, na=5, nb=7).numpy()
+	eb = float(np.abs(B - N).max()); print(f'[test] max |block - naive| = {eb:.2e}', flush=True)
+	assert eb < 1e-4
 
 
 if __name__ == '__main__':

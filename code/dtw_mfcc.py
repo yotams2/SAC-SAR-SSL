@@ -107,6 +107,45 @@ def dtw_pairs(X, lx, Y, ly, band=BAND):
 	return out / (lx + ly).to(out.dtype)
 
 
+def dtw_from_cost(C, lx, ly, band=BAND):
+	""" DTW DP of dtw_pairs on precomputed frame costs C (P, N, M) (values past the lengths ignored) """
+	P, N, M = C.shape
+	dev = C.device
+	i = torch.arange(N, device=dev).view(1, N, 1)
+	j = torch.arange(M, device=dev).view(1, 1, M)
+	r = torch.maximum(torch.ceil(band * torch.maximum(lx, ly).float()).long(), (lx - ly).abs()).view(P, 1, 1)
+	valid = (i < lx.view(P, 1, 1)) & (j < ly.view(P, 1, 1)) & ((i - j).abs() <= r)
+	C = C.masked_fill(~valid, float('inf'))
+	D = torch.full((P, N + 1, M + 1), float('inf'), device=dev, dtype=C.dtype)
+	D[:, 0, 0] = 0.0
+	for k in range(N + M - 1):
+		i0, i1 = max(0, k - M + 1), min(N, k + 1)
+		ii = torch.arange(i0, i1, device=dev)
+		jj = k - ii
+		c = C[:, ii, jj]
+		D[:, ii + 1, jj + 1] = torch.minimum(torch.minimum(D[:, ii, jj + 1] + c, D[:, ii + 1, jj] + c), D[:, ii, jj] + 2 * c)
+	out = D[torch.arange(P, device=dev), lx, ly]
+	return out / (lx + ly).to(out.dtype)
+
+
+def dtw_matrix_block(A, B, na=16, nb=256):
+	""" all-pairs DTW between lists of L2-normalised sequences, cosine frame cost computed per (na x nb) block with ONE
+	matmul (no per-pair copies: for high-dimensional frames, e.g. 6,144-d GRAM-T tokens). Same DP as dtw_pairs. """
+	la = torch.tensor([a.shape[0] for a in A]); lb = torch.tensor([b.shape[0] for b in B])
+	oa, ob = torch.argsort(la), torch.argsort(lb)
+	out = torch.empty(len(A), len(B))
+	for s in range(0, len(A), na):
+		ia = oa[s:s + na]
+		Xa, lxa = pad_seqs([A[int(t)] for t in ia])
+		for u in range(0, len(B), nb):
+			ib = ob[u:u + nb]
+			Yb, lyb = pad_seqs([B[int(t)] for t in ib])
+			p, N, d = Xa.shape; q, M, _ = Yb.shape
+			C = 1.0 - (Xa.reshape(p * N, d) @ Yb.reshape(q * M, d).T).view(p, N, q, M).permute(0, 2, 1, 3).reshape(p * q, N, M)
+			out[ia.view(-1, 1), ib.view(1, -1)] = dtw_from_cost(C, lxa.repeat_interleave(q), lyb.repeat(p)).view(p, q)
+	return out
+
+
 def dtw_matrix(A, B, chunk=4096, device='cpu', progress=None):
 	""" all pairs between lists of sequences A (n_a) and B (n_b) -> (n_a, n_b) costs. Pairs are processed in
 	length-sorted blocks to limit padding. """
