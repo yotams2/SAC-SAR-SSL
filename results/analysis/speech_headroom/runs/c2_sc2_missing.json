@@ -1,0 +1,50 @@
+{
+ "base": "c2",
+ "task": "sc2",
+ "best_block": "speaker-paralinguistic",
+ "n_block": 123,
+ "threshold": 0.1,
+ "n_indicators": 0,
+ "indicators": [],
+ "all_features_over_thr": [
+  [
+   "decay_slope_1000",
+   "room",
+   0.32
+  ],
+  [
+   "decay_slope_2000",
+   "room",
+   0.52
+  ],
+  [
+   "decay_slope_250",
+   "room",
+   0.18476190476190477
+  ],
+  [
+   "decay_slope_4000",
+   "room",
+   0.5838095238095238
+  ],
+  [
+   "decay_slope_500",
+   "room",
+   0.19904761904761906
+  ],
+  [
+   "early_late_db",
+   "room",
+   0.25333333333333335
+  ],
+  [
+   "tail_flatness",
+   "room",
+   0.25333333333333335
+  ]
+ ],
+ "note": "no block feature above the threshold: indicators cannot change \u0394",
+ "dacc_block": 3.523809523809522,
+ "dacc_block_ind": 3.523809523809522,
+ "change": 0.0
+}

@@ -1,0 +1,129 @@
+{
+ "base": "gramt",
+ "task": "sc2",
+ "best_block": "ALL-226",
+ "n_block": 226,
+ "threshold": 0.1,
+ "n_indicators": 7,
+ "indicators": [
+  {
+   "name": "decay_slope_1000",
+   "nan_ref": 0.32,
+   "nan_query": 0.3361904761904762,
+   "eta2_query": 0.06867148158233788
+  },
+  {
+   "name": "decay_slope_2000",
+   "nan_ref": 0.52,
+   "nan_query": 0.5171428571428571,
+   "eta2_query": 0.061627091801337436
+  },
+  {
+   "name": "decay_slope_250",
+   "nan_ref": 0.18476190476190477,
+   "nan_query": 0.19142857142857142,
+   "eta2_query": 0.030905542956595113
+  },
+  {
+   "name": "decay_slope_4000",
+   "nan_ref": 0.5838095238095238,
+   "nan_query": 0.6038095238095238,
+   "eta2_query": 0.11565760737685028
+  },
+  {
+   "name": "decay_slope_500",
+   "nan_ref": 0.19904761904761906,
+   "nan_query": 0.2180952380952381,
+   "eta2_query": 0.04704030126217362
+  },
+  {
+   "name": "early_late_db",
+   "nan_ref": 0.25333333333333335,
+   "nan_query": 0.24,
+   "eta2_query": 0.04587858535226955
+  },
+  {
+   "name": "tail_flatness",
+   "nan_ref": 0.25333333333333335,
+   "nan_query": 0.24,
+   "eta2_query": 0.04587858535226955
+  }
+ ],
+ "all_features_over_thr": [
+  [
+   "decay_slope_1000",
+   "room",
+   0.32
+  ],
+  [
+   "decay_slope_2000",
+   "room",
+   0.52
+  ],
+  [
+   "decay_slope_250",
+   "room",
+   0.18476190476190477
+  ],
+  [
+   "decay_slope_4000",
+   "room",
+   0.5838095238095238
+  ],
+  [
+   "decay_slope_500",
+   "room",
+   0.19904761904761906
+  ],
+  [
+   "early_late_db",
+   "room",
+   0.25333333333333335
+  ],
+  [
+   "tail_flatness",
+   "room",
+   0.25333333333333335
+  ]
+ ],
+ "acc_base": 73.14285714285714,
+ "acc_block": 73.33333333333333,
+ "acc_block_stored": 73.33333333333333,
+ "acc_block_ind": 73.52380952380952,
+ "dacc_block": 0.1904761904761898,
+ "dacc_block_ind": 0.3809523809523796,
+ "dbacc_block": 0.1904761904761898,
+ "dbacc_block_ind": 0.3809523809523796,
+ "change": 0.1904761904761898,
+ "acc_indicators_alone": 3.8095238095238098,
+ "top_indicators": [
+  [
+   "early_late_db",
+   0.05098153266368118
+  ],
+  [
+   "tail_flatness",
+   0.05098153266368118
+  ],
+  [
+   "decay_slope_1000",
+   0.049206973424695405
+  ],
+  [
+   "decay_slope_2000",
+   0.04878861040547765
+  ],
+  [
+   "decay_slope_4000",
+   0.04540740640207761
+  ],
+  [
+   "decay_slope_250",
+   0.04366574330456455
+  ],
+  [
+   "decay_slope_500",
+   0.043583189179620875
+  ]
+ ]
+}

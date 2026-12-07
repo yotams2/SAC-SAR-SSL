@@ -1,0 +1,40 @@
+{
+ "base": "gramt",
+ "task": "sid",
+ "best_block": "speaker-paralinguistic",
+ "n_block": 123,
+ "threshold": 0.1,
+ "n_indicators": 0,
+ "indicators": [],
+ "all_features_over_thr": [
+  [
+   "decay_slope_1000",
+   "room",
+   0.110625
+  ],
+  [
+   "decay_slope_2000",
+   "room",
+   0.3025
+  ],
+  [
+   "decay_slope_4000",
+   "room",
+   0.3925
+  ],
+  [
+   "early_late_db",
+   "room",
+   0.17625
+  ],
+  [
+   "tail_flatness",
+   "room",
+   0.17375
+  ]
+ ],
+ "note": "no block feature above the threshold: indicators cannot change \u0394",
+ "dacc_block": 0.0,
+ "dacc_block_ind": 0.0,
+ "change": 0.0
+}

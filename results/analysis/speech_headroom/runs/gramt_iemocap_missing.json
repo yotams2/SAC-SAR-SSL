@@ -1,0 +1,55 @@
+{
+ "base": "gramt",
+ "task": "iemocap",
+ "best_block": "eGeMAPS-88",
+ "n_block": 88,
+ "threshold": 0.1,
+ "n_indicators": 0,
+ "indicators": [],
+ "all_features_over_thr": [
+  [
+   "decay_slope_1000",
+   "room",
+   0.38
+  ],
+  [
+   "decay_slope_2000",
+   "room",
+   0.535
+  ],
+  [
+   "decay_slope_250",
+   "room",
+   0.255
+  ],
+  [
+   "decay_slope_4000",
+   "room",
+   0.558
+  ],
+  [
+   "decay_slope_500",
+   "room",
+   0.291
+  ],
+  [
+   "decay_t60",
+   "room",
+   0.177
+  ],
+  [
+   "early_late_db",
+   "room",
+   0.417
+  ],
+  [
+   "tail_flatness",
+   "room",
+   0.415
+  ]
+ ],
+ "note": "no block feature above the threshold: indicators cannot change \u0394",
+ "dacc_block": 0.0921658986175018,
+ "dacc_block_ind": 0.0921658986175018,
+ "change": 0.0
+}

@@ -1,0 +1,53 @@
+{
+ "base": "c2",
+ "task": "sid",
+ "variant": "alone",
+ "smoke": false,
+ "n_ref": 1600,
+ "n_query": 800,
+ "n_classes": 200,
+ "block_sizes": {
+  "speaker-paralinguistic": 123,
+  "content-ish": 10,
+  "room": 13,
+  "level-noise": 4,
+  "spatial-interaural": 76,
+  "eGeMAPS-88": 88,
+  "eGeMAPS-18": 18,
+  "ALL-226": 226
+ },
+ "blocks": {
+  "speaker-paralinguistic": {
+   "acc": 29.125,
+   "bacc": 29.125
+  },
+  "content-ish": {
+   "acc": 2.0,
+   "bacc": 2.0
+  },
+  "room": {
+   "acc": 1.0,
+   "bacc": 1.0
+  },
+  "level-noise": {
+   "acc": 1.0,
+   "bacc": 1.0
+  },
+  "spatial-interaural": {
+   "acc": 0.75,
+   "bacc": 0.75
+  },
+  "eGeMAPS-88": {
+   "acc": 17.375,
+   "bacc": 17.375
+  },
+  "eGeMAPS-18": {
+   "acc": 17.25,
+   "bacc": 17.25
+  },
+  "ALL-226": {
+   "acc": 19.0,
+   "bacc": 19.0
+  }
+ }
+}

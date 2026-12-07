@@ -1,0 +1,522 @@
+{
+ "base": "gramt",
+ "task": "sid",
+ "variant": "full",
+ "smoke": false,
+ "n_ref": 1600,
+ "n_query": 800,
+ "n_classes": 200,
+ "block_sizes": {
+  "speaker-paralinguistic": 123,
+  "content-ish": 10,
+  "room": 13,
+  "level-noise": 4,
+  "spatial-interaural": 76,
+  "eGeMAPS-88": 88,
+  "eGeMAPS-18": 18,
+  "ALL-226": 226
+ },
+ "blocks": {
+  "speaker-paralinguistic": {
+   "acc": 68.125,
+   "bacc": 68.125,
+   "dacc": 0.0,
+   "dbacc": 0.0,
+   "top": [
+    [
+     "egemaps88_logRelF0-H1-H2_sma3nz_amean",
+     0.10579668197261166
+    ],
+    [
+     "egemaps88_mfcc2_sma3_stddevNorm",
+     0.10404949815968549
+    ],
+    [
+     "mfcc3_std",
+     0.09982009130543071
+    ],
+    [
+     "mfcc6_std",
+     0.0977579567647795
+    ],
+    [
+     "mfcc7_std",
+     0.09718719964000276
+    ],
+    [
+     "mfcc9_std",
+     0.09685094410053144
+    ],
+    [
+     "mfcc10_std",
+     0.09680426983659926
+    ],
+    [
+     "mfcc11_std",
+     0.09606517218995587
+    ],
+    [
+     "egemaps88_mfcc3_sma3_stddevNorm",
+     0.09461305380899071
+    ],
+    [
+     "mfcc4_std",
+     0.09364106235686011
+    ],
+    [
+     "egemaps88_mfcc4V_sma3nz_stddevNorm",
+     0.09318019335863462
+    ],
+    [
+     "ltas_b02",
+     0.09226117469093073
+    ],
+    [
+     "mfcc12_std",
+     0.09198528338810963
+    ],
+    [
+     "egemaps88_mfcc4_sma3_stddevNorm",
+     0.09042312132664303
+    ],
+    [
+     "mfcc8_std",
+     0.09039385394795531
+    ]
+   ],
+   "block_norm": 0.8475294305545473,
+   "base_norm": 5.689430999060874,
+   "C": 3.7275937203149416
+  },
+  "content-ish": {
+   "acc": 68.125,
+   "bacc": 68.125,
+   "dacc": 0.0,
+   "dbacc": 0.0,
+   "top": [
+    [
+     "egemaps88_VoicedSegmentsPerSec",
+     0.07370610202767966
+    ],
+    [
+     "mod_0.5_4",
+     0.07215379992540091
+    ],
+    [
+     "praat_voiced_frac",
+     0.07015070917156187
+    ],
+    [
+     "egemaps88_StddevVoicedSegmentLengthSec",
+     0.0695806186817903
+    ],
+    [
+     "mod_16_64",
+     0.06922602312986693
+    ],
+    [
+     "egemaps88_StddevUnvoicedSegmentLength",
+     0.06775592242367792
+    ],
+    [
+     "mod_4_16",
+     0.06768014184618111
+    ],
+    [
+     "egemaps88_loudnessPeaksPerSec",
+     0.066916452590594
+    ],
+    [
+     "egemaps88_MeanUnvoicedSegmentLength",
+     0.06614014141800874
+    ],
+    [
+     "egemaps88_MeanVoicedSegmentLengthSec",
+     0.06592712455121438
+    ]
+   ],
+   "block_norm": 0.21809119514798744,
+   "base_norm": 5.203362376293627,
+   "C": 0.7196856730011522
+  },
+  "room": {
+   "acc": 67.5,
+   "bacc": 67.5,
+   "dacc": -0.625,
+   "dbacc": -0.625,
+   "top": [
+    [
+     "decay_slope_500",
+     0.08117792114217265
+    ],
+    [
+     "early_late_db",
+     0.07899147790754577
+    ],
+    [
+     "decay_slope_250",
+     0.07824433920770339
+    ],
+    [
+     "decay_slope_2000",
+     0.07771736557619217
+    ],
+    [
+     "decay_t60",
+     0.07533216351051607
+    ],
+    [
+     "decay_slope_1000",
+     0.07406103508272863
+    ],
+    [
+     "tail_flatness",
+     0.06577356865078952
+    ],
+    [
+     "decay_slope_4000",
+     0.06205727181903622
+    ],
+    [
+     "cdr_b0",
+     0.0567747747111404
+    ],
+    [
+     "cdr_b1",
+     0.05249677874771526
+    ],
+    [
+     "cdr_b3",
+     0.052092770192045446
+    ],
+    [
+     "cdr_b2",
+     0.049044620684327016
+    ],
+    [
+     "n_free_decays",
+     0.046141151330407144
+    ]
+   ],
+   "block_norm": 0.23990881034541545,
+   "base_norm": 5.121750272462457,
+   "C": 0.7196856730011522
+  },
+  "level-noise": {
+   "acc": 67.5,
+   "bacc": 67.5,
+   "dacc": -0.625,
+   "dbacc": -0.625,
+   "top": [
+    [
+     "rms_db",
+     0.07872176462973038
+    ],
+    [
+     "egemaps88_equivalentSoundLevel_dBp",
+     0.07871457950779591
+    ],
+    [
+     "wada_snr",
+     0.0713862641785486
+    ],
+    [
+     "dyn_range_db",
+     0.0699802116519467
+    ]
+   ],
+   "block_norm": 0.14962062020232567,
+   "base_norm": 5.480820999522965,
+   "C": 0.7196856730011522
+  },
+  "spatial-interaural": {
+   "acc": 67.75,
+   "bacc": 67.75,
+   "dacc": -0.375,
+   "dbacc": -0.375,
+   "top": [
+    [
+     "gcc_curve_+16",
+     0.09093921109815765
+    ],
+    [
+     "ipd_cos_b6",
+     0.09076860247832134
+    ],
+    [
+     "ild_b4",
+     0.09027181507711181
+    ],
+    [
+     "gcc_curve_-12",
+     0.0881450549306828
+    ],
+    [
+     "gcc_curve_-11",
+     0.08723558913263108
+    ],
+    [
+     "gcc_curve_+03",
+     0.08700630037500623
+    ],
+    [
+     "gcc_curve_+12",
+     0.08679521243556766
+    ],
+    [
+     "ild_b6",
+     0.08555524304313993
+    ],
+    [
+     "ild_b3",
+     0.08551848926824754
+    ],
+    [
+     "ild_b1",
+     0.08525492109421873
+    ],
+    [
+     "ild_b0",
+     0.08489141307268554
+    ],
+    [
+     "ipd_cos_b7",
+     0.08436822967905871
+    ],
+    [
+     "gcc_curve_-06",
+     0.08380423151921347
+    ],
+    [
+     "ild_b2",
+     0.08288179748097282
+    ],
+    [
+     "ipd_sin_b0",
+     0.08211893162442295
+    ]
+   ],
+   "block_norm": 0.6444271267842846,
+   "base_norm": 5.441363539710833,
+   "C": 0.7196856730011522
+  },
+  "eGeMAPS-88": {
+   "acc": 66.25,
+   "bacc": 66.25,
+   "dacc": -1.875,
+   "dbacc": -1.875,
+   "top": [
+    [
+     "egemaps88_logRelF0-H1-H2_sma3nz_amean",
+     0.09646892433690936
+    ],
+    [
+     "egemaps88_mfcc2_sma3_stddevNorm",
+     0.09139965207405261
+    ],
+    [
+     "egemaps88_mfcc4V_sma3nz_stddevNorm",
+     0.08419504834054346
+    ],
+    [
+     "egemaps88_mfcc3_sma3_stddevNorm",
+     0.08283904677946356
+    ],
+    [
+     "egemaps88_mfcc4_sma3_stddevNorm",
+     0.0820733188144241
+    ],
+    [
+     "egemaps88_F3bandwidth_sma3nz_amean",
+     0.08040491566773593
+    ],
+    [
+     "egemaps88_jitterLocal_sma3nz_stddevNorm",
+     0.07971300393429914
+    ],
+    [
+     "egemaps88_F0semitoneFrom27.5Hz_sma3nz_pctlrange0-2",
+     0.07962223028756135
+    ],
+    [
+     "egemaps88_F3bandwidth_sma3nz_stddevNorm",
+     0.07930643061333575
+    ],
+    [
+     "egemaps88_F0semitoneFrom27.5Hz_sma3nz_meanRisingSlope",
+     0.0792429181864667
+    ],
+    [
+     "egemaps88_loudness_sma3_stddevFallingSlope",
+     0.07888018352098972
+    ],
+    [
+     "egemaps88_logRelF0-H1-H2_sma3nz_stddevNorm",
+     0.07797220483165025
+    ],
+    [
+     "egemaps88_loudness_sma3_stddevRisingSlope",
+     0.07747997655985595
+    ],
+    [
+     "egemaps88_F0semitoneFrom27.5Hz_sma3nz_stddevFallingSlope",
+     0.07736513759116113
+    ],
+    [
+     "egemaps88_F0semitoneFrom27.5Hz_sma3nz_stddevNorm",
+     0.07735535104051595
+    ]
+   ],
+   "block_norm": 0.6294846913216785,
+   "base_norm": 5.17478969576658,
+   "C": 19.306977288832496
+  },
+  "eGeMAPS-18": {
+   "acc": 66.625,
+   "bacc": 66.625,
+   "dacc": -1.5,
+   "dbacc": -1.5,
+   "top": [
+    [
+     "eg18_Vocal_Tract_5",
+     0.08104567729263726
+    ],
+    [
+     "eg18_Voice_Quality_1",
+     0.07529406864118071
+    ],
+    [
+     "eg18_Vocal_Tract_2",
+     0.07479909518535245
+    ],
+    [
+     "eg18_Prosody_2",
+     0.07429932616167224
+    ],
+    [
+     "eg18_Vocal_Tract_4",
+     0.07206441048061724
+    ],
+    [
+     "eg18_Vocal_Tract_3",
+     0.07068326283811249
+    ],
+    [
+     "eg18_Prosody_1",
+     0.07051826700160527
+    ],
+    [
+     "eg18_Scene_1",
+     0.068865553158435
+    ],
+    [
+     "eg18_Voice_Quality_0",
+     0.0680205407511975
+    ],
+    [
+     "eg18_Scene_2",
+     0.0668272726351077
+    ],
+    [
+     "eg18_Timbre_2",
+     0.0632805162114918
+    ],
+    [
+     "eg18_Vocal_Tract_1",
+     0.062296866110176645
+    ],
+    [
+     "eg18_Vocal_Tract_0",
+     0.06086638218840305
+    ],
+    [
+     "eg18_Timbre_3",
+     0.06039190970653822
+    ],
+    [
+     "eg18_Scene_0",
+     0.05503559398652072
+    ]
+   ],
+   "block_norm": 0.2786538404584109,
+   "base_norm": 5.3353156237101,
+   "C": 3.7275937203149416
+  },
+  "ALL-226": {
+   "acc": 67.5,
+   "bacc": 67.5,
+   "dacc": -0.625,
+   "dbacc": -0.625,
+   "top": [
+    [
+     "egemaps88_logRelF0-H1-H2_sma3nz_amean",
+     0.09336510612247434
+    ],
+    [
+     "egemaps88_mfcc2_sma3_stddevNorm",
+     0.08970369826806773
+    ],
+    [
+     "mfcc3_std",
+     0.08762803016739694
+    ],
+    [
+     "mfcc6_std",
+     0.08540849152776549
+    ],
+    [
+     "mfcc7_std",
+     0.08517973962413201
+    ],
+    [
+     "mfcc10_std",
+     0.08481254126251837
+    ],
+    [
+     "mfcc9_std",
+     0.08445910875423654
+    ],
+    [
+     "mfcc11_std",
+     0.08411125356150072
+    ],
+    [
+     "ild_b4",
+     0.08242199896223532
+    ],
+    [
+     "gcc_curve_+16",
+     0.0823744277885453
+    ],
+    [
+     "ipd_cos_b6",
+     0.08212530707054777
+    ],
+    [
+     "egemaps88_mfcc4V_sma3nz_stddevNorm",
+     0.08187183289212793
+    ],
+    [
+     "mfcc4_std",
+     0.08185710171204431
+    ],
+    [
+     "egemaps88_mfcc3_sma3_stddevNorm",
+     0.08152158494696221
+    ],
+    [
+     "ltas_b02",
+     0.0813886146038702
+    ]
+   ],
+   "block_norm": 1.0078188767583298,
+   "base_norm": 5.033903382488111,
+   "C": 0.7196856730011522
+  }
+ },
+ "readout": "gramt last layer, mean over real time tokens, 8 x 768",
+ "dim": 6144,
+ "acc_base": 68.125,
+ "bacc_base": 68.125,
+ "C_base": 0.7196856730011522
+}
