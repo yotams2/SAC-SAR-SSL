@@ -70,3 +70,34 @@ Asked by Yotam on 2026-12-07 at 11:15. The design and all rules were pre-registe
 Launched 12:13 (r = 1, 0.25, 2.5): specobj_segsac_r1 23954151, r025 23954153, r25 23954155, each followed by the standard eval gate.
 
 **GPU estimate (L40S).** About 27 GPU-h for all six runs plus their evals.
+
+## Phase 0 headroom controls (Yotam 12-07 12:55; decisions a351176; context only, the gate stands)
+
+**Setup.** Same refs, queries, logistic regression and 35-d score construction as Phase 0: the per-class 1-NN distance, negated, with refs scored leave-one-out.
+- Control (1) builds the scores from the base's own pooled embedding, using cosine distance.
+- Control (2) runs DTW over the encoder's own token sequences, using Phase 0's DTW settings. The sequences are exactly the tokens the pooled readout averages; their mean reproduces the stored pooled embeddings (rel. diff ≤ 1.4e-4).
+  - C2: 13 columns of 160 ms, 768-d (mean over the 8 frequency rows).
+  - GRAM-T: 13 time tokens over its 1-s SC2 crop, 6,144-d.
+- The block DTW matches the naive loop to 2e-7.
+- Jobs: 23954670 / 71 (tokens), 23954672 / 73 (controls). Output: exp/segsac/phase0/controls_{c2,gramt}.json.
+
+| Base | Score source | 1-NN | Scores alone | Base → base ⊕ scores | Δ |
+|---|---|---|---|---|---|
+| C2 (base 28.9) | **MFCC-DTW (Phase 0)** | 37.9 | **42.4** | 28.9 → 43.8 | **+14.8** |
+| | (1) pooled kNN, raw | 8.8 | 11.6 | → 28.1 | −0.9 |
+| | (1) pooled kNN, centred | 10.0 | 12.2 | → 25.9 | −3.1 |
+| | (2) token DTW, raw | 11.9 | 14.7 | → 27.6 | −1.4 |
+| | (2) token DTW, CMVN | 14.5 | 19.9 | → 28.4 | −0.6 |
+| | (2) token DTW, VAD columns, raw | 12.8 | 18.7 | → 26.8 | −2.1 |
+| GRAM-T (base 74.3) | **MFCC-DTW (Phase 0)** | 37.9 | **42.4** | 74.3 → 75.2 | **+1.0** |
+| | (1) pooled kNN, raw | 25.0 | 31.0 | → 74.5 | +0.2 |
+| | (1) pooled kNN, centred | 26.2 | 29.9 | → 74.1 | −0.2 |
+| | (2) token DTW, raw | 39.1 | 47.3 | → 74.5 | +0.2 |
+| | (2) token DTW, CMVN | 51.5 | **60.7** | → 74.4 | +0.1 |
+
+**Reading (interpretation only; no thresholds were pre-registered).**
+- **C2, control (1): the headroom is not the classifier type.** The nearest-neighbour scores from C2's own pooled embedding are weak on their own (11.6–12.2) and add nothing, or hurt (−0.9 / −3.1). MFCC-DTW adds +14.8.
+- **C2, control (2): DTW over C2's own tokens falls far short of MFCC-DTW.** On its own it reaches 14.7–19.9, against 42.4, and it adds nothing beyond the pooled base (−0.6 to −2.1). By the pre-agreed reading, this means **"absent from the encoder"**: the duration-tolerant keyword match that MFCC-DTW finds is not present in C2's final-layer tokens in a cosine/DTW-comparable form. It is not a case of information sitting in the tokens and being lost by mean pooling.
+- **Caveat on resolution.** C2's sequences are 13 steps of 160 ms, versus about 76 MFCC frames of 10 ms. But GRAM-T's token DTW works at the same 13 steps (47.3 / 60.7 on its own), so coarse steps alone do not explain C2's gap.
+- **GRAM-T.** Its own tokens carry more than MFCC-DTW (60.7 vs 42.4 on its own), and all of it is already readable from its pooled embedding (Δ ≤ +0.2 for every score type).
+- **Implication for segSAC.** segSAC is not a readout fix for C2: the information has to be put into C2's tokens by training. That is what the segSAC term does, since its targets come from MFCC-DTW and not from C2. The Phase 2 probes test whether it succeeds.
