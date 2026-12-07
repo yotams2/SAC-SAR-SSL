@@ -118,3 +118,36 @@ That is about 7 h of runs, starting once the code is ready.
 | **B: no LR sweep.** One LR per model family (SSAMBA 2.5e-4-style for Mamba, a GRAM-style value for GRAM-T), SC2 5 ep, SID 15 ep, spatial R8 with SAR-SSL's own 2-LR selection | ≈ 10.5 | LR is not tuned per model, so the comparison can favour whichever model the LR suits (the Transformer and Mamba optima differ). SC2 / SID may be under-trained. |
 | **C: spatial only, no new code.** ipd16_sac_2x through the existing SAR-SSL finetune path (old recipe, R8, 2 LRs), plus the existing GRAM-T and ipd16_sac 1× fine-tuned rows | ≈ 1 (3 runs × 2 LRs × 0.15) | No speech side. Keeps the old recipe, which already shows instability (fine-tuned worse than frozen on C50 / T60). Results could be ready Sun 12-06. |
 | **D: C + speech without a sweep, SID and ER only** (skip SC2, the most expensive task) | ≈ 7 | No SC2. That is the task where GRAM-T leads by the most frozen (71.2 vs 31.5–34.5), so it is a weak omission. |
+
+## 6. Reduced scope (Yotam 2026-12-07)
+
+Scope:
+- Spatial: ipd16_sac_2x fine-tuned on R8 through the **existing** SAR-SSL path. That is the old recipe: Adam re-created every epoch, constant LR, the better of {1e-3, 1e-4} chosen on val, 20 epochs, batch 8. No new code.
+- Speech: **SID-200 and ER only (no SC2)**, for C4, official base_250 and GRAM-T.
+- GRAM-T spatial: the existing `gramt_bf` fine-tuned rows, made with the same old recipe.
+
+Costs are fp32 measured rates + 30 %, as in §3.
+
+| block | runs | GPU-h |
+|---|---|---|
+| ipd16_sac_2x TDOA / T60 / C50, R8, 2 LRs each (the path's own sweep) | 3 jobs | 0.9 |
+| (optional) GRAM-T TDOA / T60 / C50 rerun with the current eval code (`gramt_bf` is from 11-16) | 3 jobs | 0.9 |
+| SID-200, 30 ep, 4.1-s crops: C4 / official / GRAM-T | 3 | 2.4 + 1.9 + 3.2 = 7.5 |
+| ER fold 1, 30 ep: C4 / official / GRAM-T | 3 | 0.5 + 0.4 + 0.7 = 1.6 |
+| LR sweep, speech: 3 LRs × 6 ep on SID per model; the chosen LR is reused for ER | 9 | 4.5 |
+| **total** | | **≈ 14.5** (≈ 15.4 with the GRAM-T rerun) |
+
+Notes:
+- **bf16** would bring this to about 8 GPU-h, after a NaN check.
+- **Implementation:** the spatial half needs none. The speech half needs the shared script (SID-200 + ER datasets, local-disk staging, C4 / official / GRAM-T front ends, AdamW + cosine + warm-up, val selection, test on the probe query sets): **about 1 day** including dry runs. Dropping SC2 saves little code.
+- **Protocol caveat:** spatial uses the old SAR-SSL recipe and speech uses AdamW + cosine, so the two families are not tuned identically. The old recipe already gave fine-tuned < frozen on ipd16_sac 1× C50 (0.63 vs 0.39) and GRAM-T T60 (0.095 vs 0.070). Read spatial fine-tuned numbers with that in mind.
+
+**Wall clock after go:**
+- Spatial: about 1 h including queue, so results the same day.
+- Speech: code + dry runs about 1 day; then a sweep phase (about 1 h; the longest job is GRAM-T SID at 6 ep, about 0.65 h) and a full phase (about 3.2 h, set by GRAM-T SID), with 4–6 jobs in parallel and waits under 1 h per phase.
+- Go Mon 12-07 morning → spatial Mon 12-07; speech Tue 12-08 evening, Wed 12-09 morning at the latest.
+
+**Cheaper fallback (≈ 6.3 GPU-h):**
+- What changes: no speech LR sweep (one LR per model: SSAMBA's 2.5e-4-style for the two Mamba models, a GRAM-style value for GRAM-T), SID 15 ep, ER 30 ep, spatial as above.
+- What it gives up: per-model LR tuning, so the comparison can favour whichever model the fixed LR suits; and SID may stop short of convergence.
+- **Spatial-only (0.9 GPU-h, no code)** could run today.
