@@ -21,6 +21,10 @@ import stage2_pretrain as s2  # noqa: E402
 from ssamba_spatial_pretrain import TarMicSigDataset  # noqa: E402
 
 
+SHORT_OK = False  # --short-ok (segSAC Phase 2B, 12-07): clips shorter than 4.112 s (SC2 2.0 s); only their real frames
+# are used for the fit and labelled; frames past them stay -1 (= padded, excluded from the CE)
+
+
 def mfcc39(sig):
 	""" (nsample, 2) raw clip -> (409, 39) float32. """
 	mid = 0.5 * (sig[:, 0] + sig[:, 1]).float()
@@ -36,7 +40,7 @@ def feats(ds, idx, nw):
 	out = []
 	for sig in loader:
 		f = mfcc39(sig)
-		assert f.shape[0] == s2.FB_FRAMES, f.shape
+		assert f.shape[0] == s2.FB_FRAMES or (SHORT_OK and f.shape[0] < s2.FB_FRAMES), f.shape
 		out.append(f)
 	return out
 
@@ -50,7 +54,10 @@ def main():
 	ap.add_argument('--seed', type=int, default=1)
 	ap.add_argument('--num-workers', type=int, default=6)
 	ap.add_argument('--extra-tar', action='append', default=[], help="2x (12-03): whole 'pretrain' split of each tar appended after --tar's")
+	ap.add_argument('--short-ok', action='store_true', help='allow clips shorter than 4.112 s (real frames labelled, rest -1)')
 	args = ap.parse_args()
+	global SHORT_OK
+	SHORT_OK = args.short_ok
 	os.makedirs(args.out_dir, exist_ok=True)
 	torch.set_num_threads(2)
 	from sklearn.cluster import MiniBatchKMeans
@@ -76,7 +83,9 @@ def main():
 		lab = np.full((len(ds), s2.SPEC_T), -1, dtype=np.int16)
 		loader = torch.utils.data.DataLoader(ds, batch_size=None, shuffle=False, num_workers=args.num_workers)
 		for i, sig in enumerate(loader):
-			lab[i, :s2.FB_FRAMES] = km.predict(mfcc39(sig))
+			f = mfcc39(sig)
+			assert f.shape[0] == s2.FB_FRAMES or (SHORT_OK and f.shape[0] < s2.FB_FRAMES), f.shape
+			lab[i, :f.shape[0]] = km.predict(f)
 			if i % 5000 == 0:
 				print(f'[{name}] {i} / {len(ds)} ({time.time() - t0:.0f} s)', flush=True)
 		np.save(os.path.join(args.out_dir, f'kmeans_labels_{name}.npy'), lab)

@@ -436,7 +436,6 @@ def load_targets(arr, idx, device):
 	return t.float() if t.dim() == 3 else t.long()
 
 
-@torch.no_grad()
 def load_seg(segc, idx, device):
 	""" segSAC: (mfcc13, edb) arrays -> on-device (B, 409, 13), (B, 409) """
 	if segc is None:
@@ -446,6 +445,7 @@ def load_seg(segc, idx, device):
 			torch.as_tensor(np.ascontiguousarray(segc[1][ii]), device=device))
 
 
+@torch.no_grad()
 def evaluate(model, loader, device, labels_val, seed=1234, cues_val=None, seg_val=None):
 	model.eval()
 	rng = (torch.get_rng_state(), torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
