@@ -172,4 +172,4 @@ Per-cue ΔR² beyond CCSR-only (base ⊕ one cue):
 - `job_23962954.log`: CPU, 26 min in total, of which the embeddings took 4 + 3 min. The smoke run was 23962952 (64 clips).
 - Code (SAC-SAR-SSL 924b460): `scripts/cue_atlas/sarssl_pemb.py`, `sarssl_incremental.py`, `sarssl_headroom.sbatch`.
 - Embeddings: `exp/cue_atlas/pemb_sarssl_{ccsr,ccsrsac}_spatial_train.npy` (4000 × 256).
-- The PinnaNet numbers come from `exp/cue_atlas/pinnanet_incremental.json` (job 23958783, 21:17).
+- The PinnaNet numbers come from `pinnanet_incremental.json` in this folder (= exp/cue_atlas copy) (job 23958783, 21:17).
