@@ -80,3 +80,96 @@ Per-cue ΔR² (base ⊕ one cue at a time):
   - `scripts/cue_atlas/gramt_incremental.py`
   - `scripts/cue_atlas/gramt_headroom.sbatch`
 - Smoke test: job 23920260.
+
+## Headroom across bases (Yotam 12-07 ~23:10; pre-registered in decisions.md 12-07 23:15)
+
+**Question.** Is the "SAC-5 adds only TDOA" result specific to our bases? Here the same test runs on the Interspeech SAR-SSL (MC-Conformer) checkpoints, where SAC was shown to help in linear eval. We use CCSR-only as the base. CCSR + SAC is also reported.
+
+**Prediction (Yotam, from the Interspeech Table 1 linear-eval gains).** ΔR² of SAC-5 beyond CCSR-only is ≥ 0.05 on each of TDOA, T60, DRR and C50. That would be unlike ipd16_nosac and GRAM-T, which are ≤ 0.004 on reverb. A task is CONFIRMED if its full-dim ΔR² is ≥ 0.05, otherwise REFUTED. ABS is reported without a prediction.
+
+### Verdict: TDOA, DRR, C50 CONFIRMED; T60 REFUTED
+
+| task | ΔR² beyond CCSR-only | prediction |
+|---|---|---|
+| TDOA | **+0.180** | CONFIRMED |
+| T60 | +0.021 | **REFUTED** (still 50× ipd16_nosac's) |
+| DRR | **+0.155** | CONFIRMED |
+| C50 | **+0.095** | CONFIRMED |
+| ABS | +0.032 | (no prediction) |
+
+### Checkpoints (RunAI copies, used before in B3, 11-29)
+
+| | path (`/scratch200/yotams2/SAC-SAR-SSL/exp/pretrain/…`) | config |
+|---|---|---|
+| CCSR-only | `sarssl_02041034_r1129/best_model.tar` (best epoch 30) | RunAI 02041034, "RETRY original architecture"; masked CCSR pretraining; `feature_sim_loss` off; 30 ep, lr 1e-3, bs 128; 50k samples; spec / spat dembed 512 / 256 |
+| CCSR + SAC | `sarssl_02010901_r1129/best_model.tar` (best epoch 29) | RunAI 02010901, the same, plus SAC (`feature_sim_loss` weight 1, 5 cues: coherence low / mid / high, GCC max, TDOA; temperature 0.15, σ 1; BN in the projection head) |
+
+### Embedding and method
+
+**Embedding.** We use the Interspeech linear-eval readout exactly, i.e. `run_downstream.py --upstream sarssl` with its defaults `ds_embed spat` and `ds_token all`:
+- The front end is the `STFTLearner`: 16 kHz, 512-point STFT, hop 256, DC bin dropped, then scaled by the mean |STFT| of mic 1. The input is 256 × 256.
+- We take the **spatial encoder's final output, averaged over all 256 time patches**. This 256-d vector is what the LayerNorm + Linear probe head reads.
+- The encoder is frozen and in eval mode. Weights are loaded with `load_checkpoint_best` as in lineareval: 210 keys matched, and all 145 spatial-encoder tensors were checked equal to the checkpoint.
+
+**Clips.** These are the same 4,000 atlas spatial-probe train clips (250 rooms) used for the other bases. They are 4.112 s, 2-ch, 16 kHz, which is already SAR-SSL's input format, so the input pipeline did not change.
+
+**Method.** This is `gramt_incremental.py`'s method, unchanged:
+- grouped-by-room 5-fold CV;
+- ridge regression, α chosen by inner grouped CV;
+- SAC-5 = `tcues_spatial_train` `sac5_*` (ipd16 normalisation + clamp).
+
+The PCA-256 check is only a whitening rotation here, because D = 256. It agrees with full-dim within 0.03 everywhere.
+
+### Base × task ΔR² of SAC-5 (full-dim; PCA-256 in brackets)
+
+| base | TDOA | T60 | DRR | C50 | ABS |
+|---|---|---|---|---|---|
+| **SAR-SSL CCSR-only** | **+0.180** (+0.202) | +0.021 (+0.025) | **+0.155** (+0.163) | **+0.095** (+0.100) | +0.032 (+0.044) |
+| SAR-SSL CCSR + SAC (context) | +0.007 (+0.007) | +0.007 (+0.007) | +0.000 (+0.000) | +0.008 (+0.009) | +0.001 (+0.003) |
+| ipd16_nosac | +0.242 | +0.000 | +0.004 | +0.001 | +0.003 |
+| GRAM-T (binaural-frame) | +0.592 (+0.905) | +0.000 (+0.001) | +0.002 (+0.007) | +0.000 (+0.001) | +0.001 (+0.002) |
+| PinnaNet | +0.010 (+0.051) | +0.000 (+0.001) | +0.001 (+0.007) | +0.000 (+0.001) | +0.001 (+0.005) |
+
+### Base R², and what SAC training did
+
+| task | CCSR-only | CCSR + SAC | CCSR-only ⊕ SAC-5 | ipd16_nosac | GRAM-T | PinnaNet |
+|---|---|---|---|---|---|---|
+| TDOA | 0.745 | **0.951** | 0.925 | 0.677 | 0.253 | 0.920 |
+| T60 | 0.690 | **0.827** | 0.711 | 0.951 | 0.951 | 0.947 |
+| DRR | 0.475 | **0.701** | 0.630 | 0.747 | 0.846 | 0.840 |
+| C50 | 0.774 | **0.898** | 0.870 | 0.956 | 0.974 | 0.973 |
+| ABS | 0.509 | **0.636** | 0.541 | 0.687 | 0.767 | 0.754 |
+
+Per-cue ΔR² beyond CCSR-only (base ⊕ one cue):
+
+| task | coh_low | coh_mid | coh_high | gcc_phat_max | tdoa |
+|---|---|---|---|---|---|
+| TDOA | −0.000 | +0.001 | −0.000 | −0.000 | **+0.180** |
+| T60 | +0.000 | +0.003 | +0.015 | +0.001 | −0.000 |
+| DRR | +0.024 | +0.038 | **+0.128** | **+0.124** | +0.000 |
+| C50 | +0.007 | +0.032 | **+0.088** | +0.036 | +0.000 |
+| ABS | +0.015 | +0.008 | +0.023 | +0.019 | −0.000 |
+
+### Reading
+
+1. **The headroom depends on the base.** On the room tasks, SAC-5 adds a lot to CCSR-only (DRR +0.16, C50 +0.10) and nothing to ipd16_nosac, GRAM-T or PinnaNet (≤ 0.004).
+   - CCSR-only is by far the weakest of the four bases on the room tasks. Its DRR R² is 0.48, against 0.75–0.85 for the others, and its C50 R² is 0.77, against ≥ 0.96.
+   - The coherence and GCC-max cues therefore carry linearly readable reverb information that CCSR-only lacks but the other bases already contain.
+   - On T60 the gap is smaller (+0.02), even though CCSR-only's T60 base is also weak (0.69). Most of the T60 information it lacks is not in SAC-5 either.
+2. **SAC training raised R² on every task, and by more than appending the cues does.**
+   - On TDOA, T60, DRR, C50 and ABS, R²(CCSR + SAC) is higher than R²(CCSR-only ⊕ SAC-5): 0.951 / 0.827 / 0.701 / 0.898 / 0.636 vs 0.925 / 0.711 / 0.630 / 0.870 / 0.541.
+   - Once SAC is trained in, the cues add ≤ 0.008.
+   - So the SAC loss did more than copy the 5 cues into the embedding. T60 is the clearest case: +0.137 from training vs +0.021 from the cues.
+3. **Our bases are already where SAR-SSL + SAC ends up on the reverb tasks, or beyond it.** ipd16_nosac reaches T60 / C50 R² 0.95 / 0.96 and GRAM-T 0.95 / 0.97, against 0.83 / 0.90 for CCSR + SAC. This explains why the Interspeech reverb gains do not carry over to our encoders: those gains closed a gap that our bases do not have.
+
+**Caveats.**
+- The SAC-5 values here use the ipd16 run's normalisation. The Interspeech run used its own p1 / p99 stats. With in-fold standardisation the two differ only through clamping.
+- These are train-split ridge R² values with room-grouped CV. They do not reproduce the frozen-probe MAEs on the test split. In B3 (11-29, current eval code), CCSR + SAC had a *worse* T60 MAE than CCSR-only (0.214 vs 0.192), while the Feb RunAI grid gave 0.115. Here its T60 R² is clearly higher.
+- Each checkpoint is a single seed.
+
+**Files.**
+- `sarssl_incremental.json`: all numbers above.
+- `job_23962954.log`: CPU, 26 min in total, of which the embeddings took 4 + 3 min. The smoke run was 23962952 (64 clips).
+- Code (SAC-SAR-SSL 924b460): `scripts/cue_atlas/sarssl_pemb.py`, `sarssl_incremental.py`, `sarssl_headroom.sbatch`.
+- Embeddings: `exp/cue_atlas/pemb_sarssl_{ccsr,ccsrsac}_spatial_train.npy` (4000 × 256).
+- The PinnaNet numbers come from `exp/cue_atlas/pinnanet_incremental.json` (job 23958783, 21:17).
