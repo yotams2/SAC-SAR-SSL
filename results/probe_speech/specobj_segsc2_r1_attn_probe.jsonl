@@ -1,0 +1,1 @@
+{"model": "stage2:/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/specobj_segsc2_r1/spec_encoder_final.pth", "sc2/asis": 0.4476190507411957, "sc2/attn1": 0.4476190507411957, "sid/asis": 0.1574999988079071, "sid/attn1": 0.03374999761581421, "emo/asis": 0.4984225034713745, "emo/attn1": 0.5265386700630188}
