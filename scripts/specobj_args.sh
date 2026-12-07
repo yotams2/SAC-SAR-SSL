@@ -41,3 +41,9 @@ ALLOW_C2_2X=extra_tar,nepoch,labels_dir
 ALLOW_C4_2X=extra_tar,nepoch,labels_dir,clip_cues_dir
 ABSENT_C2_2X='k=100,mfcc_dir=null,c3_frames=8,c3_dim=256,c3_tau=0.3,c3_target="median",c3_perplexity=30.0,c3_feats="raw",c3_mask_same_clip=false,c3_std_clips=2000,clip_sac_lambda=0.0,clip_cues_dir=null,clip_tau=0.12,clip_sac_rule_batches=0,clip_target="median",clip_perplexity=10.0'
 ABSENT_C4_2X='clip_target="median",clip_perplexity=10.0'
+# 12-07 11:15 (Yotam; results decisions c248295): segSAC = C2 it1 + lambda x segment-level SAC (DTW-MFCC cue,
+# code/dump_segcues.py cues). lambda = r / median(|grad segSAC| / |grad CE|) from the dry run's rule (exp/segsac/seg_sac_rule.json);
+# r = 1 primary, 0.25 / 2.5 sensitivity. --seg-sac-lambda is appended by the launcher.
+ARGS_SEGSAC=(--objective hubert --labels-dir /scratch200/yotams2/SAC-SAR-SSL/exp/hubert_labels --mask-cols 13 --nepoch 10 --seed 1 --snapshot-epochs 2 5 --seg-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/segsac/cues_wsj0)
+ALLOW_SEGSAC=seg_cues_dir,seg_sac_lambda,seg_S,seg_tau,seg_perplexity,seg_proj,seg_vad_db,seg_keep,seg_dist,seg_sac_rule_batches
+ABSENT_SEGSAC=$ABSENT_C2_2X
