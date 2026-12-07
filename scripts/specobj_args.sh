@@ -47,3 +47,13 @@ ABSENT_C4_2X='clip_target="median",clip_perplexity=10.0'
 ARGS_SEGSAC=(--objective hubert --labels-dir /scratch200/yotams2/SAC-SAR-SSL/exp/hubert_labels --mask-cols 13 --nepoch 10 --seed 1 --snapshot-epochs 2 5 --seg-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/segsac/cues_wsj0)
 ALLOW_SEGSAC=seg_cues_dir,seg_sac_lambda,seg_S,seg_tau,seg_perplexity,seg_proj,seg_vad_db,seg_keep,seg_dist,seg_sac_rule_batches
 ABSENT_SEGSAC=$ABSENT_C2_2X
+# 12-07 (Yotam 11:15 / 12:08) segSAC Phase 2B: pretraining on UNLABELLED SC2 train audio (sc2_simu_pretrain.tar, 84,843
+# 2.0-s clips = 198 real fbank frames = 13 real columns), exactly 3,900 steps (cosine over 3,900, warm-up 195; 6 epochs
+# of 662 steps capped by --max-steps), mask 7 of the 13 real columns (50 %, rounded up; C2: 13 of 26), labels = k-means
+# refit on SC2 audio (exp/hubert_labels_sc2). PAIRED_TAR = the SC2 tar.
+SC2TAR=/scratch200/yotams2/SAC-SAR-SSL/data/MicSig/sc2_simu_pretrain.tar
+ARGS_C2SC2=(--objective hubert --labels-dir /scratch200/yotams2/SAC-SAR-SSL/exp/hubert_labels_sc2 --mask-cols 7 --nepoch 6 --sched-steps 3900 --max-steps 3900 --seed 1 --snapshot-epochs 2 5 --num-train 84843 --real-frames 198)
+ARGS_SEGSC2=("${ARGS_C2SC2[@]}" --seg-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/segsac/cues_sc2)
+ARGS_CLIPSC2=("${ARGS_C2SC2[@]}" --clip-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/eg18_cues_sc2 --clip-tau 0.12 --clip-target perplexity --clip-perplexity 10)
+ALLOW_SC2DATA=tar,labels_dir,mask_cols,nepoch,sched_steps,num_train,real_frames
+ABSENT_SC2=$ABSENT_C2_2X,seg_cues_dir=null,seg_sac_lambda=0.0,seg_S=256,seg_tau=0.3,seg_perplexity=10.0,seg_proj=128,seg_vad_db=30.0,seg_keep=0.5,seg_dist="dtw",seg_sac_rule_batches=0,real_frames=null,sched_steps=null
