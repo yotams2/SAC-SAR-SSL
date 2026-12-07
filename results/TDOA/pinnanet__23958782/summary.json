@@ -1,0 +1,32 @@
+{
+  "task": "TDOA",
+  "experiment": "pinnanet",
+  "model": "upstream gramt\ngramt_model labhamlet/PinnaNet",
+  "job_id": "23958782",
+  "status": "done",
+  "date": "2026-12-07T22:08:01+02:00",
+  "collected_at": "2026-12-07T22:08:02+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/TDOA/pinnanet",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.9816487431526184,
+      "mean": 0.9816487431526184,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.9710155129432678,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.9816487431526184,
+          "loss_test": 1.906505536675453
+        }
+      ]
+    }
+  }
+}

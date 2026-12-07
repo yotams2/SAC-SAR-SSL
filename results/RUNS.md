@@ -222,6 +222,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| pinnanet | running | labhamlet/PinnaNet |  | frz 0.982 |  |  |  |  | PinnaNet (labhamlet/PinnaNet @1629902, GRAM-Binaural + ITD input channel; public, no licence), frozen lineareval TDOA / T60 / DRR / C50 / ABS, gramt_bf_r1129 protocol; PinnaNet headroom test (Yotam 12-07 16:25). Job 23958782. |
 | specobjc2sc2_spec_on_spatial | ok | specobj_c2sc2 | sc2_simu_pretrain.tar | frz 2.93 |  |  |  |  | Leakage: c2sc2 spectral encoder on the spatial tasks, frozen. |
 | specobjsegsac_r025_spec_on_spatial | ok | specobj_segsac_r025 | unpaired-4s v1 | frz 2.94 | frz 0.116 | frz 2.44 |  |  | Leakage: segSAC r 0.25 (sensitivity) spectral encoder on the spatial tasks, frozen. |
 | sac2x_final | ok | ipd16_sac_2x | unpaired-4s v1 + LS 2x half | frz 1.05 | frz 0.056 | frz 1.54 | frz 0.42 | frz 0.05 | UNDESCRIBED |
