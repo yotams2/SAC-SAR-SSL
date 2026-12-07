@@ -1,0 +1,44 @@
+Mon Dec  7 23:18:51 IST 2026 compute-0-37.powerslurm job 23962954 smoke 0
+# matched keys:  210
+Best model at 30 epoch loaded.
+[sarssl_ccsr] /scratch200/yotams2/SAC-SAR-SSL/exp/pretrain/sarssl_02041034_r1129: 145 spat_encoder tensors loaded and verified; nf 256 nt 256
+  32/4000 (2s)
+  672/4000 (44s)
+  1312/4000 (86s)
+  1952/4000 (125s)
+  2592/4000 (164s)
+  3232/4000 (204s)
+  3872/4000 (244s)
+[sarssl_ccsr] embedding std: min 0.0267 median 0.076; dims with std 0: 0
+[saved] pemb_sarssl_ccsr_spatial_train (4000, 256) in 252s
+# matched keys:  210
+Best model at 29 epoch loaded.
+[sarssl_ccsrsac] /scratch200/yotams2/SAC-SAR-SSL/exp/pretrain/sarssl_02010901_r1129: 145 spat_encoder tensors loaded and verified; nf 256 nt 256
+  32/4000 (2s)
+  672/4000 (33s)
+  1312/4000 (64s)
+  1952/4000 (95s)
+  2592/4000 (128s)
+  3232/4000 (159s)
+  3872/4000 (189s)
+[sarssl_ccsrsac] embedding std: min 0.0726 median 0.149; dims with std 0: 0
+[saved] pemb_sarssl_ccsrsac_spatial_train (4000, 256) in 196s
+[data] sarssl_ccsr = CCSR-only (RunAI 02041034): 4000 clips, 250 rooms, dim 256, cues ['sac5_coherence_low', 'sac5_coherence_mid', 'sac5_coherence_high', 'sac5_gcc_phat_max', 'sac5_tdoa']
+[sarssl_ccsr TDOA] base 0.745 +SAC5 0.925 dR2 +0.1797 | PCA base 0.717 +SAC5 0.919 dR2 +0.2020 | per cue coherence_low -0.0000 coherence_mid +0.0005 coherence_high -0.0000 gcc_phat_max -0.0001 tdoa +0.1799 (163s)
+[sarssl_ccsr T60] base 0.690 +SAC5 0.711 dR2 +0.0209 | PCA base 0.635 +SAC5 0.660 dR2 +0.0247 | per cue coherence_low +0.0001 coherence_mid +0.0032 coherence_high +0.0154 gcc_phat_max +0.0008 tdoa -0.0000 (310s)
+[sarssl_ccsr DRR] base 0.475 +SAC5 0.630 dR2 +0.1553 | PCA base 0.447 +SAC5 0.610 dR2 +0.1626 | per cue coherence_low +0.0239 coherence_mid +0.0377 coherence_high +0.1284 gcc_phat_max +0.1236 tdoa +0.0001 (468s)
+[sarssl_ccsr C50] base 0.774 +SAC5 0.870 dR2 +0.0951 | PCA base 0.748 +SAC5 0.848 dR2 +0.0998 | per cue coherence_low +0.0065 coherence_mid +0.0322 coherence_high +0.0884 gcc_phat_max +0.0361 tdoa +0.0001 (638s)
+[sarssl_ccsr ABS] base 0.509 +SAC5 0.541 dR2 +0.0324 | PCA base 0.445 +SAC5 0.489 dR2 +0.0442 | per cue coherence_low +0.0153 coherence_mid +0.0075 coherence_high +0.0229 gcc_phat_max +0.0194 tdoa -0.0001 (785s)
+[data] sarssl_ccsrsac = CCSR + SAC (RunAI 02010901): 4000 clips, 250 rooms, dim 256, cues ['sac5_coherence_low', 'sac5_coherence_mid', 'sac5_coherence_high', 'sac5_gcc_phat_max', 'sac5_tdoa']
+[sarssl_ccsrsac TDOA] base 0.951 +SAC5 0.959 dR2 +0.0074 | PCA base 0.950 +SAC5 0.957 dR2 +0.0071 | per cue coherence_low -0.0000 coherence_mid -0.0000 coherence_high -0.0000 gcc_phat_max +0.0002 tdoa +0.0075 (953s)
+[sarssl_ccsrsac T60] base 0.827 +SAC5 0.833 dR2 +0.0067 | PCA base 0.823 +SAC5 0.830 dR2 +0.0071 | per cue coherence_low +0.0001 coherence_mid +0.0002 coherence_high +0.0065 gcc_phat_max +0.0000 tdoa -0.0001 (1096s)
+[sarssl_ccsrsac DRR] base 0.701 +SAC5 0.701 dR2 +0.0002 | PCA base 0.688 +SAC5 0.689 dR2 +0.0001 | per cue coherence_low -0.0001 coherence_mid -0.0001 coherence_high -0.0002 gcc_phat_max +0.0007 tdoa -0.0001 (1251s)
+[sarssl_ccsrsac C50] base 0.898 +SAC5 0.906 dR2 +0.0082 | PCA base 0.895 +SAC5 0.904 dR2 +0.0088 | per cue coherence_low -0.0000 coherence_mid +0.0005 coherence_high +0.0078 gcc_phat_max +0.0001 tdoa -0.0001 (1397s)
+[sarssl_ccsrsac ABS] base 0.636 +SAC5 0.637 dR2 +0.0012 | PCA base 0.617 +SAC5 0.621 dR2 +0.0034 | per cue coherence_low +0.0001 coherence_mid -0.0003 coherence_high +0.0020 gcc_phat_max +0.0002 tdoa -0.0005 (1558s)
+[TDOA] R2 CCSR 0.745 | CCSR+SAC 0.951 | CCSR (+) SAC-5 0.925 | dR2 beyond CCSR +0.1797, beyond CCSR+SAC +0.0074 | ipd16_nosac +0.2415 GRAM-T +0.5923 PinnaNet +0.0103
+[T60] R2 CCSR 0.690 | CCSR+SAC 0.827 | CCSR (+) SAC-5 0.711 | dR2 beyond CCSR +0.0209, beyond CCSR+SAC +0.0067 | ipd16_nosac +0.0004 GRAM-T +0.0002 PinnaNet +0.0001
+[DRR] R2 CCSR 0.475 | CCSR+SAC 0.701 | CCSR (+) SAC-5 0.630 | dR2 beyond CCSR +0.1553, beyond CCSR+SAC +0.0002 | ipd16_nosac +0.0037 GRAM-T +0.0019 PinnaNet +0.0011
+[C50] R2 CCSR 0.774 | CCSR+SAC 0.898 | CCSR (+) SAC-5 0.870 | dR2 beyond CCSR +0.0951, beyond CCSR+SAC +0.0082 | ipd16_nosac +0.0013 GRAM-T +0.0002 PinnaNet +0.0001
+[ABS] R2 CCSR 0.509 | CCSR+SAC 0.636 | CCSR (+) SAC-5 0.541 | dR2 beyond CCSR +0.0324, beyond CCSR+SAC +0.0012 | ipd16_nosac +0.0031 GRAM-T +0.0008 PinnaNet +0.0007
+[prediction] TDOA CONFIRMED, T60 REFUTED, DRR CONFIRMED, C50 CONFIRMED
+Mon Dec  7 23:52:33 IST 2026 done
