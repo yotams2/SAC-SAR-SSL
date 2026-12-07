@@ -1,8 +1,11 @@
 # External spatial benchmarks: BMLD and SARL
 
 Requested by Yotam on 2026-12-07 at 14:55. Plan and predictions are pre-registered in decisions.md (2026-12-07 15:05).
-**Status (15:05): feasibility done, no model has been run on either benchmark.** Waiting for Yotam on two points:
-SARL is over the ping thresholds, and the rule "12-07: no new launches at all (incl. benchmarks)" conflicts with these runs.
+**Status:**
+- 15:05: feasibility done.
+- 15:15: Yotam's decisions (decisions.md).
+  - **BMLD GO.** It runs eval-only and overrides the 12-07 "no new launches" rule, for BMLD only.
+  - **SARL DEFERRED, not dropped.** Nothing is downloaded. The clone and the protocol notes below are kept.
 
 ## 1. BMLD (arXiv 2606.14820, Chen, Yu & He, June 2026, CC BY 4.0)
 
@@ -118,7 +121,7 @@ The required deviation is to cache embeddings for one fixed scene set: 21k passe
 
 That is over the 4 h threshold.
 
-**Possible route.** One job per family on a node-local disk:
+**Intended approach, if SARL is resumed (Yotam 15:15).** One job per family on a node-local disk:
 1. Download.
 2. Build.
 3. Embed with all models.
