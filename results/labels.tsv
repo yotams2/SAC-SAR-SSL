@@ -347,6 +347,30 @@ specobj_c4p_s2	-	ok	C4p seed 2 (pre-registered on COEXIST, 12-02 15:50): seed on
 specobjc4p_s2_spec_probe	-	ok	C4p seed 2 spectral encoder on SC2/SID/ER.
 specobjc4p_s2_spec_on_spatial	-	ok	C4p seed 2 leakage (TDOA/T60/DRR, frozen).
 specobj_c4p_s2_attn_probe	-	ok	C4p seed 2: asis + one-query attention probe.
+specobj_segsac_r1	-	ok	segSAC (12-07, Yotam; decisions c248295): specobj_c2 recipe + lambda x segment-level SAC (4-col windows hop 2, DTW-MFCC cue, perplexity 10, tau 0.3, same-clip masked, unmasked pass, head 128), r = 1 (PRIMARY), lambda 0.531; WSJ0 1x, 10 ep, seed 1.
+specobjsegsac_r1_spec_probe	-	ok	segSAC r 1 (PRIMARY): spectral encoder on SC2/SID/ER.
+specobjsegsac_r1_spec_on_spatial	-	ok	Leakage: segSAC r 1 (PRIMARY) spectral encoder on the spatial tasks, frozen.
+specobj_segsac_r1_attn_probe	-	ok	segSAC r 1 (PRIMARY): asis + one-query attention probe.
+specobj_segsac_r025	-	ok	segSAC (12-07, Yotam; decisions c248295): specobj_c2 recipe + lambda x segment-level SAC (4-col windows hop 2, DTW-MFCC cue, perplexity 10, tau 0.3, same-clip masked, unmasked pass, head 128), r = 0.25 (sensitivity), lambda 0.133; WSJ0 1x, 10 ep, seed 1.
+specobjsegsac_r025_spec_probe	-	ok	segSAC r 0.25 (sensitivity): spectral encoder on SC2/SID/ER.
+specobjsegsac_r025_spec_on_spatial	-	ok	Leakage: segSAC r 0.25 (sensitivity) spectral encoder on the spatial tasks, frozen.
+specobj_segsac_r025_attn_probe	-	ok	segSAC r 0.25 (sensitivity): asis + one-query attention probe.
+specobj_segsac_r25	-	ok	segSAC (12-07, Yotam; decisions c248295): specobj_c2 recipe + lambda x segment-level SAC (4-col windows hop 2, DTW-MFCC cue, perplexity 10, tau 0.3, same-clip masked, unmasked pass, head 128), r = 2.5 (sensitivity), lambda 1.33; WSJ0 1x, 10 ep, seed 1.
+specobjsegsac_r25_spec_probe	-	ok	segSAC r 2.5 (sensitivity): spectral encoder on SC2/SID/ER.
+specobjsegsac_r25_spec_on_spatial	-	ok	Leakage: segSAC r 2.5 (sensitivity) spectral encoder on the spatial tasks, frozen.
+specobj_segsac_r25_attn_probe	-	ok	segSAC r 2.5 (sensitivity): asis + one-query attention probe.
+specobj_c2sc2	-	ok	segSAC Phase 2B in-domain diagnostic (12-07, Yotam): C2 recipe pretrained on UNLABELLED SC2 train audio (84,843 2-s clips), k-means refit on SC2, mask 7 of 13 real columns, 3,900 steps; seed 1.
+specobjc2sc2_spec_probe	-	ok	c2sc2: spectral encoder on SC2/SID/ER.
+specobjc2sc2_spec_on_spatial	-	ok	Leakage: c2sc2 spectral encoder on the spatial tasks, frozen.
+specobj_c2sc2_attn_probe	-	ok	c2sc2: asis + one-query attention probe.
+specobj_segsc2_r1	-	ok	segSAC Phase 2B in-domain diagnostic (12-07, Yotam): c2sc2 + segSAC r = 1 (lambda from the SC2 rule); seed 1.
+specobjsegsc2_r1_spec_probe	-	ok	segsc2_r1: spectral encoder on SC2/SID/ER.
+specobjsegsc2_r1_spec_on_spatial	-	ok	Leakage: segsc2_r1 spectral encoder on the spatial tasks, frozen.
+specobj_segsc2_r1_attn_probe	-	ok	segsc2_r1: asis + one-query attention probe.
+specobj_clipsc2	-	ok	segSAC Phase 2B in-domain diagnostic (12-07, Yotam): c2sc2 + clip-level SAC, C4p recipe (eGeMAPS-18 on SC2 audio, perplexity 10, lambda_c 0.5 rule); seed 1.
+specobjclipsc2_spec_probe	-	ok	clipsc2: spectral encoder on SC2/SID/ER.
+specobjclipsc2_spec_on_spatial	-	ok	Leakage: clipsc2 spectral encoder on the spatial tasks, frozen.
+specobj_clipsc2_attn_probe	-	ok	clipsc2: asis + one-query attention probe.
 specobj_c4_s2	-	ok	C4 (diagnostic) seed 2 (Yotam 12-02 16:00): seed only, seed 1 λ_c 0.0874; C4 vs C4p on 2-seed means.
 specobjc4_s2_spec_probe	-	ok	C4 seed 2 spectral encoder on SC2/SID/ER.
 specobjc4_s2_spec_on_spatial	-	ok	C4 seed 2 leakage (TDOA/T60/DRR, frozen).
