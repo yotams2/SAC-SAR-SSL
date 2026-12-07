@@ -1,0 +1,32 @@
+{
+  "task": "DRR",
+  "experiment": "specobjsegsac_r25_spec_on_spatial",
+  "model": "upstream stage2spec\nckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/specobj_segsac_r25/spec_encoder_final.pth",
+  "job_id": "23961639",
+  "status": "done",
+  "date": "2026-12-08T00:05:10+02:00",
+  "collected_at": "2026-12-08T00:05:13+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_23961639/exp/DRR/specobjsegsac_r25_spec_on_spatial",
+  "metrics": {
+    "lineareval": {
+      "lowest": 2.5249526500701904,
+      "mean": 2.5249526500701904,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 1.905378818511963,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 2.5249526500701904,
+          "loss_test": 10.005856548309326
+        }
+      ]
+    }
+  }
+}
