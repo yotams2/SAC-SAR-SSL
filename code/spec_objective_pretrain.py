@@ -71,6 +71,13 @@
 		seg_same_mass_pre / _post, seg_kept_frac, seg_S, seg_cue_ms (cue + target time, CUDA-synchronised), seg_logS1 =
 		log(S - 1). --seg-sac-rule-batches N: measure r = |grad segSAC| / |grad CE| on model.spec of the init model over N
 		batches -> seg_sac_rule.json (median r; lambda for share r* = r* / median r), then exit.
+	Short clips (12-07, segSAC Phase 2B, pretraining on SC2 train audio = 2.0-s clips): the front end already zero-pads
+		the log-mel to 416 frames before normalising (as mono SSAMBA) and the input stats use real frames only.
+		--real-frames R (default: all 409 real): columns with no real frame (c >= ceil(R / 16)) are never masked (the
+		--mask-cols masked columns are drawn among the real columns), never scored (CE over real frames only, labels -1
+		there), excluded from the clip SAC pooling (mean over the real columns' tokens) and from segSAC windows (frames
+		>= R are non-energetic and outside every window's MFCC range). --sched-steps N: cosine schedule over exactly N
+		steps (5 % warm-up of N) instead of steps_per_epoch x nepoch (use with --max-steps N).
 	Outputs as stage2_pretrain.py: latest.pth, log.jsonl, args.json, grad_norm.txt, spec_encoder_{epochN,best,final}.pth.
 """
 
@@ -152,9 +159,12 @@ class SpecObjective(nn.Module):
 				 use_checkpointing=True, k=K, c3_dim=256, c3_frames=8, c3_tau=0.3, c3_target='median', c3_perplexity=30.0,
 				 c3_feats='raw', c3_mask_same_clip=False, clip_sac_lambda=0.0, clip_stats=None, clip_tau=0.12, clip_proj=128,
 				 clip_target='median', clip_perplexity=10.0, seg_on=False, seg_sac_lambda=0.0, seg_S=256, seg_tau=0.3,
-				 seg_perplexity=10.0, seg_proj=128, seg_vad_db=30.0, seg_keep=0.5, seg_dist='dtw'):
+				 seg_perplexity=10.0, seg_proj=128, seg_vad_db=30.0, seg_keep=0.5, seg_dist='dtw', real_frames=None):
 		super().__init__()
 		self.objective = objective
+		self.real_frames = s2.FB_FRAMES if real_frames is None else int(real_frames)
+		assert 16 <= self.real_frames <= s2.FB_FRAMES
+		self.real_cols = math.ceil(self.real_frames / 16)
 		if ssamba_spatial.SAC_SSAMBA_SRC not in sys.path:
 			sys.path.append(ssamba_spatial.SAC_SSAMBA_SRC)
 		from models.both_models import AMBAModel
@@ -223,8 +233,9 @@ class SpecObjective(nn.Module):
 
 	def clip_sac(self, full, cues):
 		""" factorised CWCL on the unmasked clip's mean-pooled tokens (mono SAC sac_loss, offline_global_median). """
-		h = encode_tokens(self.spec, full)[:, 1:].float().mean(1)  # (B, D)
+		h = encode_tokens(self.spec, full)[:, 1:].float()
 		B = h.shape[0]
+		h = h.view(B, ROWS, COLS, -1)[:, :, :self.real_cols].mean((1, 2))  # (B, D): mean over the real columns' tokens
 		Z = self.clip_head(h).view(B, len(self.clip_groups), self.clip_proj)
 		off = ~torch.eye(B, dtype=torch.bool, device=h.device)
 		tot, ent = 0.0, 0.0
@@ -249,12 +260,12 @@ class SpecObjective(nn.Module):
 		""" segment-level SAC on the unmasked pass. full (B, 209, D) embedded input; mf (B, 409, 13) MFCC c1..c13;
 		edb (B, 409) frame energies (dB). -> loss, stats dict """
 		B, dev = full.shape[0], full.device
-		T, W, HOPW = s2.FB_FRAMES, dtw_mfcc.WCOLS * 16, dtw_mfcc.WHOP * 16
+		T, W, HOPW = self.real_frames, dtw_mfcc.WCOLS * 16, dtw_mfcc.WHOP * 16
 		h = encode_tokens(self.spec, full)[:, 1:].float().view(B, ROWS, COLS, -1)
 		c0s = list(range(0, COLS - dtw_mfcc.WCOLS + 1, dtw_mfcc.WHOP))  # 12 windows
 		emb = torch.stack([h[:, :, c:c + dtw_mfcc.WCOLS].mean((1, 2)) for c in c0s], 1)  # (B, 12, D)
 		with torch.no_grad():
-			e = edb.float()
+			e = edb.float()[:, :T]
 			en = (e >= e.max(1, keepdim=True).values - self.seg_vad_db).float()
 			en = F.pad(en, (0, COLS * 16 - T)).view(B, COLS, 16).sum(2)  # energetic frames per column (padding 0)
 			kept = torch.stack([en[:, c:c + dtw_mfcc.WCOLS].sum(1) for c in c0s], 1) >= self.seg_keep * W  # (B, 12)
@@ -267,7 +278,7 @@ class SpecObjective(nn.Module):
 			if dev.type == 'cuda':
 				torch.cuda.synchronize()
 			t0 = time.time()
-			mfp = F.pad(mf.float(), (0, 0, 0, COLS * 16 - T))  # (B, 416, 13)
+			mfp = F.pad(mf.float()[:, :T], (0, 0, 0, COLS * 16 - T))  # (B, 416, 13)
 			fidx = (kw * HOPW)[:, None] + torch.arange(W, device=dev)[None]  # (S, 64)
 			X = mfp[kb[:, None], fidx]  # (S, 64, 13)
 			L = (T - kw * HOPW).clamp(max=W)  # 64, or 57 for the last window
@@ -370,7 +381,9 @@ class SpecObjective(nn.Module):
 			out['sigma'] = sigma.detach()
 			out['loss'] = out['sac']
 		else:
-			cm = column_spans(B, self.mask_cols, COLS, dev)  # (B, 26)
+			cm = column_spans(B, self.mask_cols, self.real_cols, dev)  # (B, real cols); = (B, 26) unless --real-frames
+			if self.real_cols < COLS:  # padding columns never masked
+				cm = torch.cat([cm, torch.zeros(B, COLS - self.real_cols, dtype=torch.bool, device=dev)], 1)
 			pm = cm[:, None, :].expand(-1, ROWS, -1).reshape(B, NPATCH)  # frequency-major
 			x = full.clone()
 			x[:, 1:] = torch.where(pm[..., None], self.spec.mask_embed.to(x.dtype) + self.spec.v.pos_embed[:, 1:], x[:, 1:])
@@ -484,6 +497,8 @@ def main():
 	ap.add_argument('--seg-keep', type=float, default=0.5)
 	ap.add_argument('--seg-dist', choices=['dtw', 'euc20'], default='dtw')
 	ap.add_argument('--seg-sac-rule-batches', type=int, default=0, help='segSAC: measure the gradient-share ratio on the init model, then exit')
+	ap.add_argument('--real-frames', type=int, default=None, help='short clips (SC2, Phase 2B): real fbank frames per clip')
+	ap.add_argument('--sched-steps', type=int, default=None, help='cosine schedule length in steps (default steps/epoch x nepoch)')
 	ap.add_argument('--c3-std-clips', type=int, default=2000, help='c3-feats std: train clips for the global mean / std')
 	ap.add_argument('--labels-dir', default=None, help='hubert: dir with kmeans_labels_{pretrain,preval}.npy')
 	ap.add_argument('--mask-ratio', type=float, default=0.8)
@@ -559,7 +574,7 @@ def main():
 						  clip_target=args.clip_target, clip_perplexity=args.clip_perplexity,
 						  seg_on=seg_tr is not None, seg_sac_lambda=args.seg_sac_lambda, seg_S=args.seg_S, seg_tau=args.seg_tau,
 						  seg_perplexity=args.seg_perplexity, seg_proj=args.seg_proj, seg_vad_db=args.seg_vad_db,
-						  seg_keep=args.seg_keep, seg_dist=args.seg_dist).to(device)
+						  seg_keep=args.seg_keep, seg_dist=args.seg_dist, real_frames=args.real_frames).to(device)
 	if args.objective == 'softhubert' and args.c3_feats == 'std' and not os.path.isfile(os.path.join(args.exp_dir, 'latest.pth')):
 		sub = np.sort(np.random.default_rng(args.seed).choice(labels_tr.shape[0], args.c3_std_clips, replace=False))
 		Xs = np.asarray(labels_tr[sub][:, :s2.FB_FRAMES], dtype=np.float64).reshape(-1, 39)
@@ -577,7 +592,7 @@ def main():
 		  + f'; params (M) { {k: round(v, 1) for k, v in n_par.items()} }', flush=True)
 	params = [p for p in model.parameters() if p.requires_grad]
 	opt = torch.optim.AdamW(params, args.lr, weight_decay=5e-8, betas=(0.95, 0.999))
-	n_sched = steps_per_epoch * args.nepoch
+	n_sched = args.sched_steps or steps_per_epoch * args.nepoch
 	total_steps = min(n_sched, args.max_steps) if args.max_steps else n_sched
 	n_warm = max(1, int(round(args.warmup_frac * n_sched)))
 
