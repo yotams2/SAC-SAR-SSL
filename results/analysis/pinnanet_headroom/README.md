@@ -14,7 +14,7 @@ and whose MAE objective reconstructs it?
 ## Our wrapper (`sac-ssamba/src/gramt_wrapper/pinnanet_encoder.py`)
 Same interface as `GRAMTEncoder`: 16 → 32 kHz, the official extractor's `_extract_fbank_features`, official `get_audio_representation(strategy='raw')`
 (last layer after final LN, [T_tokens, 6,144]); callers pool over real time tokens exactly as for GRAM-T.
-**Deviation from the card default:** `loudness_normalise=True` (joint −14 dBFS gain, ILDs kept) to match our GRAM-T rows; the card evaluates without it.
+**Deviation from the card default:** `loudness_normalise=True` (joint −14 dBFS gain, ILDs kept) to match our GRAM-T rows; the card evaluates without it. Kept ON by Yotam (12-07 17:45).
 Smoke 23958585 PASS: ITD buffers from the checkpoint (1.69 µs / 236.6 µs = card); synthetic 0.25-ms right-ear delay → ITD −0.25 ms in bands with f_c < 2 kHz (sign: + = right ear first);
 wrapper == official extractor + model, max |diff| 0; atlas 4.112-s clips → 52 real tokens, finite 6,144-d embeddings.
 
