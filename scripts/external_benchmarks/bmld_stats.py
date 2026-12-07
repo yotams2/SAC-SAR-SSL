@@ -12,7 +12,7 @@ import json, os, sys
 import numpy as np
 
 OUT = '/scratch200/yotams2/SAC-SAR-SSL/exp/external_benchmarks/bmld'
-MODELS = ['ipd16_nosac', 'ipd16_sac', 'ipd16_nosac_2x', 'ipd16_sac_2x', 'ipd16_random', 'gramt_bf', 'gramt_bt']
+MODELS = ['ipd16_nosac', 'ipd16_sac', 'ipd16_nosac_2x', 'ipd16_sac_2x', 'ipd16_random', 'gramt_bf', 'gramt_bt', 'pinnanet']  # pinnanet = context row only (12-07 16:25), not in P-B1 / P-B2
 rng = np.random.default_rng(0)
 
 

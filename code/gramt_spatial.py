@@ -29,10 +29,12 @@ class GRAMTSpatialDownstream(nn.Module):
 		super().__init__()
 		if SAC_SSAMBA_SRC not in sys.path:
 			sys.path.append(SAC_SSAMBA_SRC)  # appended: this repo's modules keep priority
-		from gramt_wrapper import GRAMTEncoder
+		from gramt_wrapper import make_encoder
 
 		self.frozen = frozen
-		self.encoder = GRAMTEncoder(model_id=model_id, input_sample_rate=fs)
+		# PinnaNet ids -> PinnaNetEncoder (own ITD extractor, frozen readout only), else GRAMTEncoder
+		assert frozen or 'pinnanet' not in model_id.lower(), 'PinnaNet: lineareval (frozen) only'
+		self.encoder = make_encoder(model_id, input_sample_rate=fs)
 		print(f'[gramt] loaded {model_id}', flush=True)
 		if frozen:
 			for p in self.encoder.parameters():

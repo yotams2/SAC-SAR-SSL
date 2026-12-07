@@ -50,6 +50,10 @@ def stimuli(f, snr, trial):
 
 def build(model, dev):
 	probe = pp.PretrainProbe.__new__(pp.PretrainProbe); probe.device = dev
+	if model == 'pinnanet':  # context row (Yotam 12-07 16:25): own ITD extractor, same pooling as GRAM-T
+		from gramt_wrapper import PinnaNetEncoder
+		enc = PinnaNetEncoder('labhamlet/PinnaNet').to(dev).eval()
+		return lambda ws: probe._gramt_batch(enc, ws, 'spatial')
 	if model.startswith('gramt'):
 		from gramt_wrapper.gramt_encoder import GRAMTEncoder
 		enc = GRAMTEncoder(model_id={'gramt_bf': 'labhamlet/gramt-binaural-frame', 'gramt_bt': 'labhamlet/gramt-binaural-time'}[model]).to(dev).eval()

@@ -52,7 +52,9 @@ z = np.load(f'{D}/feats_spatial_train.npz', allow_pickle=True)
 Y, ids, lab = z['labels'].astype(float), [str(i) for i in z['ids']], list(z['label_names'])
 assert lab == SPAT
 groups = rooms_of(ids)
-E = np.load(f'{D}/pemb_gramt_spatial_train.npy').astype(np.float64)
+# INC_TAG (PinnaNet test, Yotam 12-07): base = pemb_<TAG>_spatial_train.npy, out <TAG>_incremental.json; default = GRAM-T
+TAG = os.environ.get('INC_TAG', 'gramt')
+E = np.load(f'{D}/pemb_{TAG}_spatial_train.npy').astype(np.float64)
 E = E[:, E.std(0) > 0]
 t = np.load(f'{D}/tcues_spatial_train.npz', allow_pickle=True)
 X, nm, tids = t['X'], [str(n) for n in t['names']], [str(i) for i in t['ids']]
@@ -60,6 +62,7 @@ assert tids == ids and len(E) == len(ids)
 ci = [j for j, n in enumerate(nm) if n.startswith('sac5_')]; C = X[:, ci]; cn = [nm[j] for j in ci]
 prev = json.load(open(f'{D}/incremental.json'))
 prev = prev.get('spatial', prev)
+gr = json.load(open(f'{D}/gramt_incremental.json'))['tasks'] if TAG != 'gramt' else None
 print(f'[data] {len(ids)} clips, {len(set(groups))} rooms, GRAM-T dim {E.shape[1]}, cues {cn}', flush=True)
 out = {'n': len(ids), 'rooms': int(len(set(groups))), 'emb_dim': int(E.shape[1]), 'tasks': {}}
 for ti, L in enumerate(SPAT):
@@ -72,6 +75,8 @@ for ti, L in enumerate(SPAT):
 	bp = grouped_family_pca(E, y, groups, E.shape[1]); fp = grouped_family_pca(np.hstack([E, C]), y, groups, E.shape[1])
 	d['pca256'] = {'R2_base': bp, 'R2_base_cues': fp, 'dR2': fp - bp}
 	d['ipd16_nosac'] = {k: prev[L][k] for k in ('R2_base', 'R2_base_cues', 'dR2', 'per_cue')}
+	if gr is not None:
+		d['gramt_bf'] = {k: gr[L][k] for k in ('R2_base', 'R2_base_cues', 'dR2', 'pca256')}
 	out['tasks'][L] = d
 	print(f'[{L}] GRAM-T base {b:.3f} +SAC5 {f:.3f} dR2 {f - b:+.4f} | PCA256 base {bp:.3f} +SAC5 {fp:.3f} dR2 {fp - bp:+.4f} | '
 		  f'per cue ' + ' '.join(f'{k[5:]} {v:+.4f}' for k, v in d['per_cue'].items()) +
@@ -84,5 +89,9 @@ elif all(dr[L] < 0.02 for L in SPAT):
 else:
 	v = 'SMALL HEADROOM'
 out['verdict'] = v
-json.dump(out, open(f'{D}/gramt_incremental.json', 'w'), indent=1)
+if TAG != 'gramt':  # PinnaNet reading (pre-registered 12-07 16:40): TDOA, full-dim base primary
+	t = dr['TDOA']
+	out['verdict_1207'] = 'STRONG HEADROOM' if t >= 0.10 else ('WEAK HEADROOM' if t >= 0.02 else 'NO HEADROOM')
+	print(f"[verdict 12-07] {out['verdict_1207']} (dR2 TDOA {t:+.4f}; base R2 TDOA {out['tasks']['TDOA']['R2_base']:.3f} vs GRAM-T {gr['TDOA']['R2_base']:.3f})", flush=True)
+json.dump(out, open(f'{D}/{TAG}_incremental.json', 'w'), indent=1)
 print(f'[verdict] {v} (dR2 ' + ', '.join(f'{L} {dr[L]:+.4f}' for L in SPAT) + ')', flush=True)
