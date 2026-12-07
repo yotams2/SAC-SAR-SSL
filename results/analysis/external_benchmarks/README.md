@@ -140,13 +140,67 @@ This keeps only the embeddings, ≈ 1–2 GB. The node's local disk size still n
 
 | ID | Prediction | Result |
 |---|---|---|
-| P-B1 | BMLD: SAC > no-SAC at matched data (1× and 2×) | not run |
-| P-B2 | BMLD: ipd16_sac, ipd16_sac_2x > GRAM-T binaural-frame | not run |
-| P-S1 | SARL azimuth and distance: SAC improves error ≥ 10 % (or ≥ +3 pts) over no-SAC | not run |
-| P-S2 | SARL azimuth: ours (SAC) beats GRAM-T | not run |
-| P-S3 | SARL elevation, RT60, volume, shape: no SAC effect (±5 %) | not run |
-| P-S4 | SARL class: no SAC effect; GRAM-T best | not run |
+| P-B1 | BMLD: SAC > no-SAC at matched data (1× and 2×) | **INCONCLUSIVE** (1× −2.4, 2× +3.9; single seed) |
+| P-B2 | BMLD: ipd16_sac, ipd16_sac_2x > GRAM-T binaural-frame | **CONFIRMED** (+5.6 / +6.4), but random-init ipd16 is +11.9: an input effect |
+| P-S1 | SARL azimuth and distance: SAC improves error ≥ 10 % (or ≥ +3 pts) over no-SAC | deferred (SARL not run) |
+| P-S2 | SARL azimuth: ours (SAC) beats GRAM-T | deferred (SARL not run) |
+| P-S3 | SARL elevation, RT60, volume, shape: no SAC effect (±5 %) | deferred (SARL not run) |
+| P-S4 | SARL class: no SAC effect; GRAM-T best | deferred (SARL not run) |
 
-## Results
+## Results: BMLD (full run 2026-12-07 19:42; jobs 23956852–58, PinnaNet 23958784, stats 23956859)
 
-None yet.
+BMLD in dB, computed by the pre-registered protocol (decisions 15:05) with 100 trials per cell.
+- **Primary score:** the mean over the 6 frequencies at −14 dB SNR. CIs are bootstraps over trials only.
+- **Single seed:** every encoder is one pretraining seed, so the CIs do not cover seed-to-seed variation.
+
+| Model | Primary (−14 dB, 6 f) | 95 % CI | 500 Hz −14 / −4 / 0 | Mean over f at −30 / −20 / −10 / 0 dB | Significant cells |
+|---|---|---|---|---|---|
+| ipd16_nosac | +11.14 | 11.09–11.20 | +9.2 / +3.4 / +2.7 | +15.0 / +15.7 / +7.7 / +3.0 | 42 / 42 |
+| ipd16_sac | +8.71 | 8.66–8.77 | +12.0 / +6.8 / +5.4 | +14.8 / +13.5 / +5.8 / +2.7 | 42 / 42 |
+| ipd16_nosac_2x | +5.52 | 5.45–5.59 | +2.4 / +0.8 / +0.8 | +14.1 / +10.0 / +3.4 / +0.5 | 41 / 42 |
+| ipd16_sac_2x | +9.43 | 9.38–9.48 | +7.3 / +5.2 / +4.4 | +16.0 / +13.1 / +7.6 / +4.2 | 42 / 42 |
+| ipd16 random-init (context) | +11.89 | 11.87–11.91 | +11.8 / +5.6 / +3.2 | +17.2 / +15.2 / +9.5 / +3.2 | 42 / 42 |
+| GRAM-T binaural-frame | +3.07 | 3.04–3.10 | +2.1 / +0.4 / +0.2 | +18.5 / +10.4 / +1.4 / +0.2 | 42 / 42 |
+| GRAM-T binaural-time | +3.51 | 3.48–3.53 | +7.0 / +1.0 / +0.4 | +14.2 / +7.7 / +1.8 / +0.2 | 42 / 42 |
+| PinnaNet (context; Yotam 16:25) | +6.33 | 6.31–6.36 | +5.0 / +2.6 / +2.0 | +22.1 / +13.3 / +4.2 / +2.0 | 42 / 42 |
+| *Paper: GRAM-T* | | | *+2.1 / +0.5 / +0.3* | | |
+| *Paper: EC (analytic)* | | | *+15.7 / +15.7 / +15.7* | | |
+
+**Profile at −14 dB by frequency (125, 250, 500, 1k, 2k, 4k Hz).**
+
+| Model | 125 | 250 | 500 | 1k | 2k | 4k |
+|---|---|---|---|---|---|---|
+| ipd16_nosac | 10.3 | 17.5 | 9.2 | 10.9 | 10.1 | 8.8 |
+| ipd16_sac | 5.9 | 6.7 | 12.0 | 11.2 | 8.9 | 7.5 |
+| ipd16_nosac_2x | 8.4 | 8.2 | 2.4 | 2.4 | 5.7 | 6.0 |
+| ipd16_sac_2x | 11.0 | 10.8 | 7.3 | 8.6 | 10.0 | 8.9 |
+| random-init | 11.9 | 12.3 | 11.8 | 11.8 | 11.8 | 11.8 |
+| GRAM-T binaural-frame | 3.1 | 2.6 | 2.1 | 1.7 | 2.4 | 6.4 |
+| GRAM-T binaural-time | 5.3 | 4.5 | 7.0 | 1.6 | 2.2 | 0.4 |
+| PinnaNet | 10.0 | 7.7 | 5.0 | 4.0 | 4.3 | 7.1 |
+
+**Pre-registered verdicts (paired differences in the primary score).**
+
+| ID | Verdict | Evidence |
+|---|---|---|
+| P-B1 (SAC > no-SAC at matched data) | **INCONCLUSIVE** | Opposite signs: 1× sac − nosac = −2.43 (CI −2.50 to −2.36); 2× = +3.91 (CI +3.84 to +4.00). |
+| P-B2 (ours, SAC > GRAM-T binaural-frame) | **CONFIRMED** | ipd16_sac: +5.64 (CI +5.59 to +5.69). ipd16_sac_2x: +6.36 (CI +6.31 to +6.41). |
+| Sanity (GRAM-T binaural-time vs paper) | **NOT REPRODUCED** | At 500 Hz / −14 dB: +7.0 vs +2.1. It does match at −4 and 0 dB: +1.0 / +0.4 vs +0.5 / +0.3. |
+
+**Reading (interpretation, not part of the rules).**
+1. **The ipd16 BMLD is mostly input, not learned.**
+   - Random-init ipd16 scores +11.9, at or above every trained ipd16 encoder, and is flat across frequency. The input carries cos/sin IPD explicitly, so the phase inversion reaches the encoder by construction.
+   - Pretraining keeps or loses some of that sensitivity; it does not create it. All four trained encoders are at or below random init.
+   - So P-B2 "confirmed" is a front-end result: phase features in the input against GRAM-T's magnitude-only log-mel. It is not evidence that SAC learns phase.
+2. **SAC vs no-SAC is not a consistent effect.**
+   - The sign flips between 1× and 2×.
+   - The 1×→2× change in no-SAC (−5.6 dB) is larger than either SAC difference. Single-seed differences of a few dB look like seed or run variation.
+   - BMLD here does not separate the arms the way TDOA does (sac_2x 1.05 vs nosac_2x 2.46).
+3. **GRAM-T looks like the paper's description.**
+   - Large BMLD appears only at very low SNR: +14 to +18 dB at −30 dB, ≤ +0.5 dB at −4 / 0 dB.
+   - Our **binaural-frame** model reproduces the paper's 500 Hz row almost exactly (+2.1 / +0.4 / +0.2 vs +2.1 / +0.5 / +0.3).
+   - Binaural-time does not reproduce it at −14 dB. Either the paper used the frame variant, or our filled-in protocol choices (SNR definition, duration, broadband masker) shift the low-SNR cells. This is not tested.
+4. **Caveats.**
+   - The CIs cover trial noise only and are very narrow. They say nothing about pretraining-seed variance, so no ipd16 difference here should be treated as significant across seeds.
+   - Protocol choices the paper does not specify are listed in §1.
+
