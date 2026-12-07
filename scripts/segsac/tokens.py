@@ -5,8 +5,11 @@
 	          rows per column -> (13, 768); GPU (Mamba), fp32 (pretrain_probe._stage2_spec_batch path)
 	  gramt : last-layer time tokens covering real audio of the 1-s SC2 crop (pretrain_probe._gramt_batch path), (T, 6,144);
 	          CPU fp32
-	Check: mean over each sequence == the stored pooled embedding (pemb ref / qemb query). Out: exp/segsac/phase0/
-	tok_<base>_<part>.npz (X fp16 = concatenated frames, off = offsets). argv: base """
+	  <run>  : (12-07 14:16, segsac 2A checkpoints, e.g. segsac_r1) as c2 with exp/joint_pretrain/specobj_<run>/
+	          spec_encoder_final.pth (the checkpoint the probes use); its pooled SC2 readout = the mean of these tokens
+	          is saved as pemb_<run>_<part>.npy
+	Check (c2 / gramt): mean over each sequence == the stored pooled embedding (pemb ref / qemb query). Out:
+	exp/segsac/phase0/tok_<base>_<part>.npz (X fp16 = concatenated frames, off = offsets). argv: base """
 import math, os, sys, time
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 import numpy as np, soundfile, torch
@@ -15,10 +18,11 @@ import phase0 as P0  # noqa: E402
 import pretrain_probe as pp  # noqa: E402
 from data_paths import remap_wav_path  # noqa: E402
 base = sys.argv[1]
-dev = 'cuda' if base == 'c2' else 'cpu'
+dev = 'cpu' if base == 'gramt' else 'cuda'
+CK = '/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/' + ('specobj_c2' if base == 'c2' else f'specobj_{base}') + '/spec_encoder_final.pth'
 probe = pp.PretrainProbe.__new__(pp.PretrainProbe); probe.device = dev
-if base == 'c2':
-	js = pp.load_stage2_spec_model('/scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/specobj_c2/spec_encoder_final.pth', dev)
+if base != 'gramt':
+	js = pp.load_stage2_spec_model(CK, dev)
 	js['enc'].eval(); s2 = js['s2']
 
 	def seqs(wavs):
@@ -47,7 +51,9 @@ else:
 		return [h[i, :n].cpu() for i, n in enumerate(n_tokens)]
 
 rid, _, qid, _ = P0.draw()
-for part, ids, ref in (('ref', rid, np.load(f'{P0.ATLAS}/pemb_{base}_speech_sc2_ref.npy')), ('query', qid, np.load(f'{P0.OUT}/qemb_{base}.npy'))):
+KNOWN = base in ('c2', 'gramt')
+for part, ids, ref in (('ref', rid, np.load(f'{P0.ATLAS}/pemb_{base}_speech_sc2_ref.npy') if KNOWN else None),
+					   ('query', qid, np.load(f'{P0.OUT}/qemb_{base}.npy') if KNOWN else None)):
 	t0, S = time.time(), []
 	with torch.no_grad():
 		for b in range(0, len(ids), 32):
@@ -57,7 +63,9 @@ for part, ids, ref in (('ref', rid, np.load(f'{P0.ATLAS}/pemb_{base}_speech_sc2_
 				wavs.append(torch.from_numpy(x[:, :2]).T.contiguous())
 			S += seqs(wavs)
 	M = np.stack([s.mean(0).numpy() for s in S])
-	rel = float(np.abs(M - ref).max() / np.abs(ref).max())
+	rel = float(np.abs(M - ref).max() / np.abs(ref).max()) if KNOWN else 0.0
+	if not KNOWN:
+		np.save(f'{P0.OUT}/pemb_{base}_{part}.npy', M.astype(np.float32))
 	L = np.array([s.shape[0] for s in S])
 	print(f'[{base} {part}] {len(S)} seqs, len min/med/max {L.min()}/{np.median(L):.0f}/{L.max()}, dim {S[0].shape[1]}; '
 		  f'mean-of-tokens vs pooled readout max rel diff {rel:.2e} ({time.time() - t0:.0f}s)', flush=True)

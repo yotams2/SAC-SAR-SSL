@@ -39,8 +39,9 @@ def scores(DQR, DRR):
 	return (-np.stack([DRl[:, yr == k].min(1) for k in range(K)], 1), -np.stack([DQR[:, yr == k].min(1) for k in range(K)], 1))
 
 
-Er = np.load(f'{P0.ATLAS}/pemb_{base}_speech_sc2_ref.npy').astype(np.float64)
-Eq = np.load(f'{P0.OUT}/qemb_{base}.npy').astype(np.float64)
+KNOWN = base in ('c2', 'gramt')  # else a segsac 2A run (12-07 14:16): pooled SC2 readout from tokens.py
+Er = np.load(f'{P0.ATLAS}/pemb_{base}_speech_sc2_ref.npy' if KNOWN else f'{P0.OUT}/pemb_{base}_ref.npy').astype(np.float64)
+Eq = np.load(f'{P0.OUT}/qemb_{base}.npy' if KNOWN else f'{P0.OUT}/pemb_{base}_query.npy').astype(np.float64)
 k = Er.std(0) > 0; Er, Eq = Er[:, k], Eq[:, k]
 Ar, Aq = wins(Er, Eq); acc_base = lr(Ar, yr, Aq, yq)
 log(f'{base} base {acc_base:.1f}')
@@ -61,8 +62,10 @@ def cosd(A, B):
 	return 1 - A @ B.T
 
 
+if not KNOWN:  # context: the Phase-0 MFCC-DTW scores beyond this base
+	report('mfcc_dtw', z['scoreR'], z['scoreQ'])
 # (1) pooled-embedding kNN
-for name, (R, Q) in (('ctrl1_pooled_knn_raw', (Er, Eq)), ('ctrl1_pooled_knn_centred', (Er - Er.mean(0), Eq - Er.mean(0)))):
+for name, (R, Q) in (('ctrl1_pooled_knn_raw', (Er, Eq)), ('ctrl1_pooled_knn_centred', (Er - Er.mean(0), Eq - Er.mean(0))))[:2 if KNOWN else 1]:
 	report(name, *scores(cosd(Q, R), cosd(R, R)))
 
 # (2) token-sequence DTW
