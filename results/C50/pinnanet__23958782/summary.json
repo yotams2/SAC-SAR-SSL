@@ -1,0 +1,32 @@
+{
+  "task": "C50",
+  "experiment": "pinnanet",
+  "model": "upstream gramt\ngramt_model labhamlet/PinnaNet",
+  "job_id": "23958782",
+  "status": "done",
+  "date": "2026-12-08T01:34:42+02:00",
+  "collected_at": "2026-12-08T01:34:44+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/scratch200/yotams2/SAC-SAR-SSL/exp/C50/pinnanet",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.4083709716796875,
+      "mean": 0.4083709716796875,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.3323170244693756,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 1,
+          "bs_idx": 0,
+          "metric_test": 0.4083709716796875,
+          "loss_test": 0.2772015071064234
+        }
+      ]
+    }
+  }
+}

@@ -224,8 +224,8 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| pinnanet | running | labhamlet/PinnaNet |  | frz 0.982 | frz 0.085 | frz 1.29 | frz 0.41 |  | PinnaNet (labhamlet/PinnaNet @1629902, GRAM-Binaural + ITD input channel; public, no licence), frozen lineareval TDOA / T60 / DRR / C50 / ABS, gramt_bf_r1129 protocol; PinnaNet headroom test (Yotam 12-07 16:25). Job 23958782. |
 | specobjsegsc2_r1_spec_on_spatial | ok | specobj_segsc2_r1 | sc2_simu_pretrain.tar | frz 2.95 |  |  |  |  | Leakage: segsc2_r1 spectral encoder on the spatial tasks, frozen. |
-| pinnanet | running | labhamlet/PinnaNet |  | frz 0.982 | frz 0.085 | frz 1.29 |  |  | PinnaNet (labhamlet/PinnaNet @1629902, GRAM-Binaural + ITD input channel; public, no licence), frozen lineareval TDOA / T60 / DRR / C50 / ABS, gramt_bf_r1129 protocol; PinnaNet headroom test (Yotam 12-07 16:25). Job 23958782. |
 | specobjsegsac_r25_spec_on_spatial | ok | specobj_segsac_r25 | unpaired-4s v1 | frz 2.93 | frz 0.113 | frz 2.52 |  |  | Leakage: segSAC r 2.5 (sensitivity) spectral encoder on the spatial tasks, frozen. |
 | specobjsegsac_r1_spec_on_spatial | ok | specobj_segsac_r1 | unpaired-4s v1 | frz 2.93 | frz 0.126 | frz 2.46 |  |  | Leakage: segSAC r 1 (PRIMARY) spectral encoder on the spatial tasks, frozen. |
 | specobjc2sc2_spec_on_spatial | ok | specobj_c2sc2 | sc2_simu_pretrain.tar | frz 2.93 | frz 0.141 | frz 2.47 |  |  | Leakage: c2sc2 spectral encoder on the spatial tasks, frozen. |
@@ -583,6 +583,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 | specobjsegsac_r025_spec_probe | ok | specobj_segsac_r025 | unpaired-4s v1 | 37.4 | 29.0 | 53.0 | segSAC r 0.25 (sensitivity): spectral encoder on SC2/SID/ER. |
 | specobjsegsac_r1_spec_probe | ok | specobj_segsac_r1 | unpaired-4s v1 | 31.5 | 26.6 | 50.9 | segSAC r 1 (PRIMARY): spectral encoder on SC2/SID/ER. |
 | specobjsegsac_r25_spec_probe | ok | specobj_segsac_r25 | unpaired-4s v1 | 33.4 | 26.1 | 53.3 | segSAC r 2.5 (sensitivity): spectral encoder on SC2/SID/ER. |
+| specobjsegsc2_r1_spec_probe | ok | specobj_segsc2_r1 | sc2_simu_pretrain.tar | 44.8 | 15.7 | 49.8 | segsc2_r1: spectral encoder on SC2/SID/ER. |
 | spectral_diag_a | ok | pilotc_v1bA_noanc_l01 | paired v2 | 24.7 | 45.1 | 54.7 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
 | spectral_diag_a | ok | pilotc_v1bA30noanc_l01_s1 | paired v2 | 22.5 | 47.5 | 55.3 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
 | spectral_diag_a | ok | pilotC30_v2r | paired v2 | 23.8 | 45.9 | 55.3 | Spectral diag, readout a = the current probe readout (reproduces the *_spec_probe rows), on the 6 joint spectral checkpoints, the mono LibriSpeech SSAMBA teacher (binaural mid), WavLM Base+ / HuBERT Base (mid, last layer mean), input log-mel mean+std. SC2 / SID linear acc, ER linear UA. |
