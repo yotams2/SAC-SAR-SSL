@@ -101,3 +101,29 @@ Launched 12:13 (r = 1, 0.25, 2.5): specobj_segsac_r1 23954151, r025 23954153, r2
 - **Caveat on resolution.** C2's sequences are 13 steps of 160 ms, versus about 76 MFCC frames of 10 ms. But GRAM-T's token DTW works at the same 13 steps (47.3 / 60.7 on its own), so coarse steps alone do not explain C2's gap.
 - **GRAM-T.** Its own tokens carry more than MFCC-DTW (60.7 vs 42.4 on its own), and all of it is already readable from its pooled embedding (Δ ≤ +0.2 for every score type).
 - **Implication for segSAC.** segSAC is not a readout fix for C2: the information has to be put into C2's tokens by training. That is what the segSAC term does, since its targets come from MFCC-DTW and not from C2. The Phase 2 probes test whether it succeeds.
+
+## Phase 2 results (2026-12-08; readouts in decisions.md 12-07 21:47 and 12-08 07:52)
+Speech probes, linear (SC2 / SID / ER UA); attn1 and leakage (TDOA / T60 / DRR, spectral encoder on the spatial tasks) are context.
+
+| run | data | λ | SC2 / SID / ER | attn1 | leakage |
+|---|---|---|---|---|---|
+| C2 (2-seed mean) | WSJ0 1× | — | 28.4 / 38.6 / 53.1 | 28.6 / 32.4 / 53.8 (s1) | 2.93 / 0.124 / 2.53 (s1) |
+| segsac_r025 | WSJ0 1× | 0.133 | 37.4 / 29.0 / 53.0 | 29.9 / 7.4 / 50.9 | 2.94 / 0.116 / 2.44 |
+| **segsac_r1** | WSJ0 1× | 0.531 | **31.5 / 26.6 / 50.9** | 22.5 / 5.4 / 54.3 | 2.93 / 0.126 / 2.46 |
+| segsac_r25 | WSJ0 1× | 1.33 | 33.4 / 26.1 / 53.3 | 23.3 / 4.0 / 52.4 | 2.93 / 0.113 / 2.52 |
+| c2sc2 | SC2 train | — | 41.0 / 17.5 / 51.1 | 45.4 / 12.7 / 52.9 | 2.93 / 0.141 / 2.47 |
+| **clipsc2** | SC2 train | λ_c 0.118 | **50.3 / 34.4 / 52.9** | 56.4 / 21.1 / 55.9 | 2.93 / 0.116 / 2.48 |
+| **segsc2_r1** | SC2 train | 1.73 | **44.8 / 15.7 / 49.8** | 44.8 / 3.4 / 52.7 | 2.95 / 0.121 / 2.50 |
+
+- **WORKS = NO** (segsac_r1: SC2 passes by 0.1; SID −10.5 and ER −0.7 below threshold).
+- **MISMATCH CONFIRMED, clip arm, primary reading (C4p − C4 = −0.1 on WSJ0 vs clipsc2 − c2sc2 = +9.3 on SC2); not under the secondary reading (C4p − C2 = +3.7).** segSAC arm: +3.8 on SC2 but +3.1 on WSJ0 → no mismatch. No C4-type arm on SC2, so the +9.3 is not split into cue structure vs regulariser.
+
+### Headroom controls on the 2A checkpoints (context; Phase 0 setup, 2,000 SC2 val queries)
+| base | base acc | MFCC-DTW: alone / Δ | pooled kNN raw: alone / Δ | own-token DTW raw: alone / Δ | own-token DTW cmvn: alone / Δ |
+|---|---|---|---|---|---|
+| C2 | 29.0 | 42.4 / +14.8 | 11.6 / −0.9 | 14.7 / −1.4 | 19.9 / −0.6 |
+| segsac_r025 | 38.6 | 42.4 / +8.6 | 19.0 / −1.0 | 32.3 / +3.1 | 33.5 / +3.2 |
+| segsac_r1 | 34.7 | 42.4 / +9.5 | 15.9 / +0.8 | 27.3 / +2.5 | 27.6 / +3.4 |
+| segsac_r25 | 35.4 | 42.4 / +11.7 | 17.3 / +0.8 | 30.0 / +4.6 | 30.8 / +4.8 |
+
+Reading: segSAC put segment-level information into the tokens (own-token DTW alone 15–20 → 27–34), but most of the MFCC-DTW headroom (+8.6 to +11.7) remains.
