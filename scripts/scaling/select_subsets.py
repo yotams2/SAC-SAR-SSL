@@ -15,7 +15,10 @@ os.makedirs(OUT, exist_ok=True)
 
 items = sorted(pickle.load(open(CACHE, 'rb'))['pretrain'], key=lambda t: t[0])
 ids = np.array([i for i, _ in items])
-assert len(ids) == N1X and (ids == np.arange(N1X)).all(), (len(ids), ids[:5], ids[-5:])
+# the 1x clips = the tar's 50,000 pretrain/*.wav (ids not contiguous: 1, 3, 4, 17, ... 348,599); the trainer maps ids by wav stem
+tix = json.load(open('/scratch200/yotams2/SAC-SAR-SSL/data/MicSig/simu_pretrain.tar.index.json'))
+tar_ids = sorted(int(os.path.basename(n)[:-4]) for n in tix if n.startswith('pretrain/') and n.endswith('.wav') and not n.endswith('_dp.wav'))
+assert len(ids) == N1X == len(tar_ids) and ids.tolist() == tar_ids, (len(ids), len(tar_ids))
 c0 = items[0][1]
 print('[info] keys:', {k: np.shape(v) for k, v in c0.items()}, flush=True)
 
