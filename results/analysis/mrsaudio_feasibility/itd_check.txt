@@ -1,0 +1,17 @@
+scene? az(atan2(y,x))= -129.4 pos=[-1.29, -1.57, 0.55] ITD=     42us ILD(L-R)= -0.5dB drama022 [STATIC] Source locates at back-left up and pauses in back-l
+scene? az(atan2(y,x))=  -57.1 pos=[0.67, -1.03, 0.09] ITD=   -417us ILD(L-R)=  1.2dB drama016 [Static] Source locates at right-back up quadrant, and pause
+scene? az(atan2(y,x))=  -45.0 pos=[0.83, -0.83, 0.1] ITD=   -458us ILD(L-R)= -0.4dB drama058 [Static] Source locates at right-back up quadrant, and pause
+scene? az(atan2(y,x))=  104.4 pos=[-0.75, 2.91, 0.49] ITD=    -83us ILD(L-R)=  0.8dB drama016 [STATIC] Source locates at front-left up and pauses in front
+scene? az(atan2(y,x))=  157.8 pos=[-0.81, 0.33, 0.12] ITD=    438us ILD(L-R)=  5.4dB drama067 [Static] Source locates at left-front up quadrant, and pause
+scene? az(atan2(y,x))= -176.9 pos=[-1.92, -0.11, 0.49] ITD=    562us ILD(L-R)=  1.4dB drama101 "[STATIC] Source locates at front-left up and pauses in fron
+scene? az(atan2(y,x))=  -57.4 pos=[1.29, -2.02, 0.07] ITD=   -521us ILD(L-R)= -6.1dB drama196 [Static] Source locates at right-back up quadrant, and pause
+scene? az(atan2(y,x))=  -28.5 pos=[1.71, -0.93, 0.57] ITD=   -500us ILD(L-R)= -2.6dB drama136 "[STATIC] Source locates at front-left up and pauses in fron
+scene? az(atan2(y,x))=    0.2 pos=[1.75, 0.0, 0.1] ITD=   -646us ILD(L-R)= -2.6dB drama101 [Static] Source locates at right-front up quadrant, and paus
+scene? az(atan2(y,x))=  168.4 pos=[-1.74, 0.36, 0.42] ITD=   -604us ILD(L-R)= -2.2dB drama168 [STATIC] Source locates at front-left up and pauses in front
+scene? az(atan2(y,x))= -171.5 pos=[-1.03, -0.15, 0.19] ITD=    604us ILD(L-R)=  2.3dB drama255 [Static] Source locates at left-back up quadrant, and pauses
+scene? az(atan2(y,x))= -130.9 pos=[-0.48, -0.56, 0.13] ITD=    604us ILD(L-R)=  2.0dB drama297 [Static] Source locates at left-back up quadrant, and pauses
+scene? az(atan2(y,x))=  -51.6 pos=[1.04, -1.31, 0.58] ITD=   -438us ILD(L-R)= -3.9dB drama233 "[STATIC] Source locates at front-left up and pauses in fron
+scene? az(atan2(y,x))=   18.4 pos=[1.14, 0.38, 0.12] ITD=   -479us ILD(L-R)= -3.0dB drama255 [Static] Source locates at right-front up quadrant, and paus
+scene? az(atan2(y,x))=   45.4 pos=[1.39, 1.41, 0.55] ITD=   -417us ILD(L-R)= -1.1dB drama393 "[STATIC] Source locates at front-right up and pauses in fro
+scene? az(atan2(y,x))=  106.7 pos=[-0.34, 1.15, 0.62] ITD=   -167us ILD(L-R)= -0.7dB drama230 [STATIC] Source locates at front-left up and pauses in front
+scene? az(atan2(y,x))=  153.3 pos=[-1.34, 0.67, 0.63] ITD=   -500us ILD(L-R)= -2.5dB drama330 [STATIC] Source locates at front-left up and pauses in front

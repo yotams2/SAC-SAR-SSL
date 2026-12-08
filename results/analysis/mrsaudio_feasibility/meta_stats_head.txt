@@ -1,0 +1,14 @@
+keys: {'item_name': 122299, 'raw_txt': 122299, 'speaker_name': 122299, 'wav_fn': 122299, 'pos_fn': 122299, 'scene': 122299, 'camera_pos': 122299, 'ear_pos': 122299, 'word': 122299, 'word_dur': 122299, 'ph': 122299, 'ph_dur': 122299, 'spatial_prompt': 122299, 'start': 122299, 'stop': 122299}
+segments 122299  total h 177.4  seg dur pct 5/25/50/75/95/99: [1.02, 1.91, 3.3, 6.2, 16.73, 29.08]  max 95.0
+frac segs >=4s 0.416 (hours 134.1); >=10s 0.123 (hours 72.3)
+tags count {'STATIC': 65058, 'DYNAMIC': 57230, 'OTHER': 11}  hours { STATIC: 87.8, DYNAMIC: 89.6, OTHER: 0.0 }
+sessions 410; with >1 scene 0; with >1 ear_pos 0
+speakers 44; scenes 3
+scene 5: 33.8 h, 83 sessions, 26 speakers; ear_pos variants 1: [((3.83, 2.63, 0.95, -90, 0, 0), 20590)]
+scene 6: 61.3 h, 132 sessions, 19 speakers; ear_pos variants 1: [((3.56, 4.3, 0.99, 0, 0, 0), 39897)]
+scene 7: 82.4 h, 195 sessions, 28 speakers; ear_pos variants 1: [((1.56, 4.0, 0.95, 0, 0, 0), 61812)]
+camera_pos variants: [((1.56, 0.85, 1.39, 0, 0, 0), 61812), ((0.15, 3.04, 1.41, 270, 0, 0), 39897), ((0, 2.63, 1.25, -90, 0, 0), 20590)]
+speaker -> hours per scene:
+  spker001: 7:0.9
+  spker002: 7:0.6
+  spker003: 7:5.0
