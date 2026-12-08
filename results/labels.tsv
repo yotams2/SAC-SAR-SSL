@@ -402,3 +402,19 @@ jointC30v2r_ep20_spec_probe	pilotC30_v2r	cancelled	NOT RUN (Yotam 12-05 17:15: �
 jointcv1bA30noancl01s1_best_spec_probe	pilotc_v1bA30noanc_l01_s1	cancelled	NOT RUN (Yotam 12-05 17:15: §4 evals cancelled while pending; checkpoint kept, pinned in keep.txt). Training-length §4: V1b-A′-noanc 30 ep s1 best (epoch 27), spectral encoder, SC2 / SID / ER.
 jointcv1bA30noancl01s2_best_spec_probe	pilotc_v1bA30noanc_l01_s2	cancelled	NOT RUN (Yotam 12-05 17:15: §4 evals cancelled while pending; checkpoint kept, pinned in keep.txt). Training-length §4: V1b-A′-noanc 30 ep s2 best (epoch 23), spectral encoder, SC2 / SID / ER.
 pinnanet	-	running	PinnaNet (labhamlet/PinnaNet @1629902, GRAM-Binaural + ITD input channel; public, no licence), frozen lineareval TDOA / T60 / DRR / C50 / ABS, gramt_bf_r1129 protocol; PinnaNet headroom test (Yotam 12-07 16:25). Job 23958782.
+specobj_c4sc2	-	ok	Near-uniform control on SC2 audio (12-08 23:25, Yotam; decisions b005523): = specobj_clipsc2 except clip targets from C4 median rule (lambda_c 0.11797 fixed); seed 1.
+specobjc4sc2_spec_probe	-	ok	c4sc2: spectral encoder on SC2/SID/ER.
+specobjc4sc2_spec_on_spatial	-	ok	Leakage: c4sc2 spectral encoder on the spatial tasks, frozen.
+specobj_c4sc2_attn_probe	-	ok	c4sc2: asis + one-query attention probe.
+ipd16_sac_d25	-	ok	Data-scaling curve (12-08 23:25, Yotam; decisions b005523): ipd16_sac on the nested stratified 1/4 subset of the 1x clips (12,500 clips, 120 ep, lr patience 8, 11,640 steps; seed 20261208; stats recomputed on the subset).
+sacd25_final	-	ok	ipd16_sac_d25 final encoder, frozen spatial probes (ls2x protocol).
+ipd16_sac_d25_probe	-	ok	ipd16_sac_d25: speech leakage SC2/SID/ER.
+ipd16_sac_d50	-	ok	Data-scaling curve (12-08 23:25, Yotam; decisions b005523): ipd16_sac on the nested stratified 1/2 subset of the 1x clips (25,000 clips, 60 ep, lr patience 4, 11,700 steps; seed 20261208; stats recomputed on the subset).
+sacd50_final	-	ok	ipd16_sac_d50 final encoder, frozen spatial probes (ls2x protocol).
+ipd16_sac_d50_probe	-	ok	ipd16_sac_d50: speech leakage SC2/SID/ER.
+ipd16_nosac_d25	-	ok	Data-scaling curve (12-08 23:25, Yotam; decisions b005523): ipd16_nosac on the nested stratified 1/4 subset of the 1x clips (12,500 clips, 120 ep, lr patience 8, 11,640 steps; seed 20261208; stats recomputed on the subset).
+nosacd25_final	-	ok	ipd16_nosac_d25 final encoder, frozen spatial probes (ls2x protocol).
+ipd16_nosac_d25_probe	-	ok	ipd16_nosac_d25: speech leakage SC2/SID/ER.
+ipd16_nosac_d50	-	ok	Data-scaling curve (12-08 23:25, Yotam; decisions b005523): ipd16_nosac on the nested stratified 1/2 subset of the 1x clips (25,000 clips, 60 ep, lr patience 4, 11,700 steps; seed 20261208; stats recomputed on the subset).
+nosacd50_final	-	ok	ipd16_nosac_d50 final encoder, frozen spatial probes (ls2x protocol).
+ipd16_nosac_d50_probe	-	ok	ipd16_nosac_d50: speech leakage SC2/SID/ER.
