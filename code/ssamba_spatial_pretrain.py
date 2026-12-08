@@ -205,7 +205,7 @@ class TarMicSigDataset(torch.utils.data.Dataset):
 			names = names[:dataset_sz]
 		if not names:
 			raise RuntimeError(f'no {split}/*.wav in {tar_path}')
-		self.tar_path, self.items = tar_path, [idx[n] for n in names]
+		self.tar_path, self.items, self.names = tar_path, [idx[n] for n in names], names
 		self._fh = None  # one handle per worker process, opened lazily
 
 	def __len__(self):
@@ -496,6 +496,9 @@ def main():
 	ap.add_argument('--extra-tar', action='append', default=[],
 					help="2x data (12-02): another tar's 'pretrain' split (first --num-train clips) appended to the training set; "
 						 "validation stays --tar's 'preval'. Repeatable.")
+	ap.add_argument('--train-subset', default=None,
+					help='data-scaling curve (Yotam 12-08 23:25): text file of clip ids (wav stems of --tar pretrain/, one per line); '
+						 'train on those clips only (stats computed on them with the 1x procedure). Default: all --num-train clips.')
 	ap.add_argument('--bs', type=int, default=128)
 	ap.add_argument('--lr', type=float, default=4e-4)
 	ap.add_argument('--nepoch', type=int, default=30)
@@ -538,6 +541,13 @@ def main():
 	torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
 
 	ds_train = TarMicSigDataset(args.tar, 'pretrain', args.num_train)
+	if args.train_subset:  # data-scaling curve (12-08): nested stratified subsets of the 1x clips
+		assert not args.extra_tar, '--train-subset with --extra-tar is not defined'
+		ids = [int(l) for l in open(args.train_subset) if l.strip()]
+		pos = {int(os.path.basename(n)[:-4]): i for i, n in enumerate(ds_train.names)}
+		assert len(set(ids)) == len(ids) and all(i in pos for i in ids), f'{args.train_subset}: duplicate ids or ids outside the 1x clips'
+		ds_train = torch.utils.data.Subset(ds_train, [pos[i] for i in ids])
+		print(f'[data] train subset {args.train_subset}: {len(ids)} of {len(pos)} clips', flush=True)
 	if args.extra_tar:  # 2x data track (Yotam 12-02): more training clips, appended after --tar's (indices 0..n1-1 = --tar)
 		ds_train = torch.utils.data.ConcatDataset([ds_train] + [TarMicSigDataset(t, 'pretrain', args.num_train) for t in args.extra_tar])
 	ds_val = TarMicSigDataset(args.tar, 'preval', args.num_val)
