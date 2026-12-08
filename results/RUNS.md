@@ -224,7 +224,7 @@ Data versions: paired v1 = simu_paired_pretrain.tar (11-20; RIR tails not reprod
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
-| specobjclipsc2_spec_on_spatial | ok | specobj_clipsc2 | sc2_simu_pretrain.tar | frz 2.93 | frz 0.116 |  |  |  | Leakage: clipsc2 spectral encoder on the spatial tasks, frozen. |
+| specobjclipsc2_spec_on_spatial | ok | specobj_clipsc2 | sc2_simu_pretrain.tar | frz 2.93 | frz 0.116 | frz 2.48 |  |  | Leakage: clipsc2 spectral encoder on the spatial tasks, frozen. |
 | pinnanet | running | labhamlet/PinnaNet |  | frz 0.982 | frz 0.085 | frz 1.29 | frz 0.41 | frz 0.07 | PinnaNet (labhamlet/PinnaNet @1629902, GRAM-Binaural + ITD input channel; public, no licence), frozen lineareval TDOA / T60 / DRR / C50 / ABS, gramt_bf_r1129 protocol; PinnaNet headroom test (Yotam 12-07 16:25). Job 23958782. |
 | specobjsegsc2_r1_spec_on_spatial | ok | specobj_segsc2_r1 | sc2_simu_pretrain.tar | frz 2.95 | frz 0.121 | frz 2.50 |  |  | Leakage: segsc2_r1 spectral encoder on the spatial tasks, frozen. |
 | specobjsegsac_r25_spec_on_spatial | ok | specobj_segsac_r25 | unpaired-4s v1 | frz 2.93 | frz 0.113 | frz 2.52 |  |  | Leakage: segSAC r 2.5 (sensitivity) spectral encoder on the spatial tasks, frozen. |
