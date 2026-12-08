@@ -156,6 +156,14 @@ def main():
           '2x half = simu_ls2x_pretrain.tar (12-02; 50,000 clips rendered 1x-style, seed 2e7, from a 31.1-h LibriSpeech tc100 subset: 23.23 unique h, 2.458 crop-h per unique h vs 1x 23.41 / 2.439; reuse matched per second of speech, not per utterance: 5.8 vs 3.2 crops per touched utterance; used with --extra-tar next to simu_pretrain.tar); '
           'paired v2 = simu_paired_pretrain_v2.tar (11-23; same scenes / utterances, per-scene gpuRIR seed, RIRs saved; ARCHIVED 12-02 with its RIRs to /moshe-data/blaufer-data/yotams2/SAC-SAR-SSL/data/MicSig/archive_2026-12-02, sha256 verified, removed from scratch); '
           'unpaired-4s v1 = simu_pretrain.tar (Pilot A); unpaired-8s v2 = simu_unpaired8_pretrain.tar (V3; ARCHIVED 12-03 with its RIRs (rirs.npz, rirs_pad60.npz) to /moshe-data/blaufer-data/yotams2/SAC-SAR-SSL/data/MicSig/archive_2026-12-03, sha256 verified (SHA256SUMS there + ~/exp-records/archive/simu_unpaired8_pretrain.SHA256SUMS), removed from scratch).', '']
+    L += ['Checkpoint locations (cleanup 2026-12-08 05:16, Yotam 12-07 ~16:40): the parked pilots (V1a / V1b: pilotc_v1a_l1, pilotc_v1bA_l01 / _l1, pilotc_v1bB_l01 / _l1, '
+          'pilotc_v1bHC_l01 / _l1, pilotc_v1bA_noanc_l01, _s2, _s2_cancel1128; SwapSAC / paired: pilotA_spec, pilotA_spat, pilotA_spat_paired, pilotB_fusion, pilotC_swap, _s2, '
+          'pilotC2_ctr, _s2, pilotC2_head, pilotCsac, pilotC_v2r, pilotCswap_v2r; P2 / P3 / V3: pilotc_p2v3pb_w01, _w0023, pilotc_p3_bandpool, pilotc_v3) are NO LONGER on /scratch200. '
+          'Their pinned checkpoints (spec / spat_encoder_final + _best, joint_final) and records are only in the moshe backup mirror '
+          '/moshe-data/blaufer-data/yotams2/scratch200-backup/SAC-SAR-SSL/exp/joint_pretrain/<run>/ (sha256-verified before removal; list: ~/exp-records/cleanup_2026-12-07/removed_verified.tsv); '
+          'their unpinned joint_best.pth / resume files were deleted (deleted_resume.tsv). pilotC2_ctr keeps only its step-1800 / ep5a snapshots on scratch. '
+          'The RQ1 references pilotC30_v2r and pilotc_v1bA30noanc_l01_s1 / _s2 stay on scratch. '
+          'Archived data: simu_ls2x_pretrain.tar (+ .index.json / .meta.npz / .nfiles) -> /moshe-data/blaufer-data/yotams2/SAC-SAR-SSL/data/MicSig/archive_2026-12-07 (12-07, sha256 verified).', '']
     dec = os.path.join(R, 'decisions.md')  # hand-edited, newest first (added 2026-11-23 for the go/no-go)
     if os.path.isfile(dec):
         L += ['## Decisions', ''] + open(dec).read().rstrip('\n').split('\n') + ['']
