@@ -35,6 +35,8 @@ for _, c in items:
 	V['distance'].append(float(np.linalg.norm(d))); V['azimuth'].append(float(np.degrees(np.arctan2(d[1], d[0])) % 360))
 	V['elevation'].append(float(np.degrees(np.arctan2(d[2], np.linalg.norm(d[:2])))))
 	V['room_x'].append(rs[0]); V['room_y'].append(rs[1]); V['room_z'].append(rs[2]); V['array_z'].append(arr[2]); V['src_z'].append(src[2])
+	for k in ('TDOA', 'DRR', 'C50', 'T60_edc', 'array_rotate_azi'):  # extra balance checks (report only, not strata)
+		V.setdefault(k, []).append(float(np.ravel(c[k])[0]) if k in c else np.nan)
 	spk.append(int(np.ravel(c['src_idx'])[0]) if 'src_idx' in c else -1)
 	un = next((k for k in ('src_name', 'src_file', 'src_path', 'utt', 'src_utt') if k in c), None)
 	utt.append(str(np.ravel(c[un])[0]) if un else None)
@@ -43,6 +45,8 @@ V = {k: np.asarray(v) for k, v in V.items()}
 def qbin(x, n):
 	e = np.quantile(x, np.linspace(0, 1, n + 1)[1:-1]); return np.searchsorted(e, x, side='right')
 cell = ((qbin(V['T60'], 4) * 3 + qbin(V['volume'], 3)) * 3 + qbin(V['distance'], 3)) * 4 + (V['azimuth'] // 90).astype(int).clip(0, 3)
+for nm, b in (('T60', qbin(V['T60'], 4)), ('volume', qbin(V['volume'], 3)), ('distance', qbin(V['distance'], 3)), ('azimuth', (V['azimuth'] // 90).astype(int).clip(0, 3))):
+	print(f'[strata] {nm}: clips per bin {np.bincount(b).tolist()}', flush=True)
 cells = np.unique(cell); cnt = np.array([(cell == c).sum() for c in cells])
 print(f'[strata] {len(cells)} non-empty cells of 144; clips per cell min {cnt.min()} median {int(np.median(cnt))} max {cnt.max()}', flush=True)
 
@@ -63,18 +67,19 @@ for c, n50, n25 in zip(cells, a50, a25):
 	m = ids[cell == c]; p = m[rng.permutation(len(m))]
 	sel['d50'] += p[:n50].tolist(); sel['d25'] += p[:n25].tolist()
 S = {k: np.sort(np.asarray(v)) for k, v in sel.items()}
+P = {k: np.searchsorted(ids, v) for k, v in S.items()}  # positions in the 1x arrays (ids sorted)
 assert len(S['d50']) == 25000 and len(S['d25']) == 12500 and set(S['d25']) <= set(S['d50']) and len(set(S['d50'])) == 25000
 
 rep = {'seed': SEED, 'source': CACHE, 'n_cells': int(len(cells)), 'cell_size_min_med_max': [int(cnt.min()), int(np.median(cnt)), int(cnt.max())],
 	   'nested_d25_in_d50': True, 'sizes': {k: int(len(v)) for k, v in S.items()}, 'ks_vs_1x': {}, 'summary': {}}
-for k, s in S.items():
-	rep['ks_vs_1x'][k] = {v: dict(zip(('stat', 'p'), map(float, ks_2samp(V[v][s], V[v])))) for v in V}
-	rep['summary'][k] = {v: [float(np.mean(V[v][s])), float(np.std(V[v][s]))] for v in V}
+for k, s in P.items():
+	rep['ks_vs_1x'][k] = {v: dict(zip(('stat', 'p'), map(float, ks_2samp(V[v][s][np.isfinite(V[v][s])], V[v][np.isfinite(V[v])])))) for v in V}
+	rep['summary'][k] = {v: [float(np.nanmean(V[v][s])), float(np.nanstd(V[v][s]))] for v in V}
 	sp = np.asarray(spk)[s]
 	rep['summary'][k]['unique_wsj0_speakers'] = int(len(set(sp.tolist())))
 	if utt[0] is not None: rep['summary'][k]['unique_source_files'] = int(len(set(np.asarray(utt, dtype=object)[s].tolist())))
-	with open(f'{OUT}/1x_{k}.txt', 'w') as f: f.write('\n'.join(map(str, s.tolist())) + '\n')
-rep['summary']['1x'] = {v: [float(np.mean(V[v])), float(np.std(V[v]))] for v in V}
+	with open(f'{OUT}/1x_{k}.txt', 'w') as f: f.write('\n'.join(map(str, S[k].tolist())) + '\n')
+rep['summary']['1x'] = {v: [float(np.nanmean(V[v])), float(np.nanstd(V[v]))] for v in V}
 rep['summary']['1x']['unique_wsj0_speakers'] = int(len(set(spk)))
 if utt[0] is not None: rep['summary']['1x']['unique_source_files'] = int(len(set(utt)))
 json.dump(rep, open(f'{OUT}/subsets_report.json', 'w'), indent=1)
