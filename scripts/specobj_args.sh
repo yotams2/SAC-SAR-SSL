@@ -57,3 +57,6 @@ ARGS_SEGSC2=("${ARGS_C2SC2[@]}" --seg-cues-dir /scratch200/yotams2/SAC-SAR-SSL/e
 ARGS_CLIPSC2=("${ARGS_C2SC2[@]}" --clip-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/eg18_cues_sc2 --clip-tau 0.12 --clip-target perplexity --clip-perplexity 10)
 ALLOW_SC2DATA=tar,labels_dir,mask_cols,nepoch,sched_steps,num_train,real_frames
 ABSENT_SC2=$ABSENT_C2_2X,extra_tar=[],seg_cues_dir=null,seg_sac_lambda=0.0,seg_S=256,seg_tau=0.3,seg_perplexity=10.0,seg_proj=128,seg_vad_db=30.0,seg_keep=0.5,seg_dist="dtw",seg_sac_rule_batches=0,real_frames=null,sched_steps=null
+# 12-08 23:25 (Yotam; results decisions b005523): c4sc2 = specobj_clipsc2 exactly except clip targets from C4's near-uniform
+# median rule (clip_target median) instead of perplexity 10; lambda_c = clipsc2's 0.11797370865446653, NOT recomputed.
+ARGS_C4SC2=("${ARGS_C2SC2[@]}" --clip-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/eg18_cues_sc2 --clip-tau 0.12 --clip-target median --clip-perplexity 10 --clip-sac-lambda 0.11797370865446653)
