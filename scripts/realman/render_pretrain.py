@@ -29,6 +29,12 @@ FS = 16000
 NS = 65792  # 4.112 s at 16 kHz, = the trainer's clip length (T_SEC 4.112)
 TEST = {'BadmintonCourt2', 'BasketballCourt1', 'Car-Gasoline', 'Classroom3', 'Library', 'LivingRoom5', 'OfficeRoom2',
         'UndergroundParking2'}
+# Noise = ONLY these 9 train scenes (Yotam 12-09 ~08:25: training-scene noise only). Of the 26 train/ma_noise archives,
+# excluded: the 3 held-out test scenes (BasketballCourt1, Car-Gasoline, UndergroundParking2) and the 14 noise-only scenes
+# (BarberShop, Cafeteria2, ConstructionPlant, Laundry, LivingRoom9, Park, PedestrianStreet, Roadside1, Roadside2,
+# ShoppingMall, Subway-Electric, SunkenPlaza2, Terrace1, Terrace2: no speech, not in our train-scene set -> left out).
+NOISE_SCENES = {'BadmintonCourt1', 'Bus-Electric', 'Cafeteria1', 'Car-Electric', 'Classroom1', 'Gym', 'Market', 'OfficeLobby',
+                'OfficeRoom3'}
 
 
 def read_tar(path):
@@ -66,7 +72,7 @@ def load_noise(noise_dir):
         if not fn.endswith('.tar'):
             continue
         scene = fn[:-4]
-        assert scene not in TEST, fn
+        assert scene in NOISE_SCENES and scene not in TEST, f'{fn}: not an allowed training-scene noise'
         wavs, _ = read_tar(os.path.join(noise_dir, fn))
         for stem, x in wavs.items():
             cut = int(0.9 * len(x))
@@ -106,14 +112,18 @@ def render(rng, utts, noises, n, split, tf, mf, stats):
                                  noise_scene=z['scene'], noise_start=z['off'] + n0, snr_db=round(snr, 3),
                                  gain=float(g))) + '\n')
         stats[split + '_scenes'][u['scene']] = stats[split + '_scenes'].get(u['scene'], 0) + 1
+        nu = stats.setdefault(split + '_noise_used', {})
+        nu[z['scene']] = nu.get(z['scene'], 0) + 1
 
 
 def main(shard_dir, noise_dir, out_tar, n_train=50000, n_val=4000, seed=20261209):
     n_train, n_val, seed = int(n_train), int(n_val), int(seed)
     rng = np.random.default_rng(seed)
     ntr, nva = load_noise(noise_dir)
+    got = sorted({z['scene'] for z in ntr})
+    assert set(got) == NOISE_SCENES, f'noise scenes {got} != {sorted(NOISE_SCENES)}'
     stats = dict(seed=seed, n_train=n_train, n_val=n_val, zero_power=0, pretrain_scenes={}, preval_scenes={},
-                 noise_files=len(ntr), noise_h_train=sum(len(z['x']) for z in ntr) / FS / 3600,
+                 noise_files=len(ntr), noise_scenes=got, noise_h_train=sum(len(z['x']) for z in ntr) / FS / 3600,
                  noise_h_val=sum(len(z['x']) for z in nva) / FS / 3600)
     os.makedirs(os.path.dirname(out_tar), exist_ok=True)
     with tarfile.open(out_tar + '.part', 'w') as tf, open(out_tar + '.meta.jsonl', 'w') as mf:
@@ -125,6 +135,7 @@ def main(shard_dir, noise_dir, out_tar, n_train=50000, n_val=4000, seed=20261209
             print(f'[render] {split}: {len(keep)} / {len(utts)} static utterances >= 4.112 s, '
                   f'{stats[split + "_h_kept"]:.2f} / {stats[split + "_h_all"]:.2f} h', flush=True)
             render(rng, keep, noises, n, split, tf, mf, stats)
+            stats[split + '_noise_scenes_used'] = sorted(stats.setdefault(split + '_noise_used', {}))
             del utts, keep
     os.replace(out_tar + '.part', out_tar)
     stats['tar_gb'] = os.path.getsize(out_tar) / 1e9

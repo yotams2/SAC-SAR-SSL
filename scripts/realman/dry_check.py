@@ -41,5 +41,15 @@ for arm, want in ARMS.items():
 			a, b = st2x['sac_feature_stats'].get(k), ns['sac_feature_stats'].get(k)
 			print(f'[stats]   cue {k:15s}: sim (sac_2x) mean {a["mean"]:.6f} std {a["std"]:.6f} -> RealMAN mean {b["mean"]:.6f} std {b["std"]:.6f}')
 		ok &= bool(ns['sac_feature_stats'])
+RS = json.load(open(TAR + '.stats.json'))
+TEST = {'BadmintonCourt2', 'BasketballCourt1', 'Car-Gasoline', 'Classroom3', 'Library', 'LivingRoom5', 'OfficeRoom2', 'UndergroundParking2'}
+for sp in ('pretrain', 'preval'):
+	sc, nz = RS[sp + '_scenes'], RS[sp + '_noise_used']
+	print(f'[data] {sp}: speech scenes ({len(sc)}) {json.dumps(sc)}')
+	print(f'[data] {sp}: NOISE scenes ({len(nz)}) {json.dumps(nz)}')
+	ok &= not (set(sc) | set(nz)) & TEST
+print(f'[data] noise scenes loaded {RS["noise_scenes"]}; none held out: {not set(RS["noise_scenes"]) & TEST}; '
+	  f'speech h kept pretrain {RS["pretrain_h_kept"]:.2f} / {RS["pretrain_h_all"]:.2f}, preval {RS["preval_h_kept"]:.2f} / {RS["preval_h_all"]:.2f}')
+ok &= not set(RS['noise_scenes']) & TEST and len(RS['noise_scenes']) == 9
 print(f'[stats] sac_2x input mean {np.round(st2x["input_mean"], 3).tolist()} std {np.round(st2x["input_std"], 3).tolist()}')
 print('[dry run] ' + ('PASS' if ok else 'FAIL'))
