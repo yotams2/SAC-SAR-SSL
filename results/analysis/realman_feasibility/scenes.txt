@@ -1,0 +1,69 @@
+Auditorium             indoor         T60 1.179  static(min) [123, 14, 0] moving(min) [73, 11, 0] total 3.68 h
+BadmintonCourt1        indoor         T60 1.577  static(min) [73, 13, 0] moving(min) [40, 7, 0] total 2.22 h
+BadmintonCourt2        indoor         T60 1.694  static(min) [0, 0, 43] moving(min) [0, 0, 28] total 1.18 h
+Cafeteria1             indoor         T60 0.763  static(min) [76, 0, 40] moving(min) [45, 0, 22] total 3.05 h
+Cafeteria3             indoor         T60 0.843  static(min) [0, 34, 0] moving(min) [0, 25, 0] total 0.98 h
+Classroom1             indoor         T60 0.816  static(min) [76, 0, 0] moving(min) [72, 0, 0] total 2.47 h
+Classroom2             indoor         T60 0.679  static(min) [101, 0, 14] moving(min) [81, 0, 7] total 3.38 h
+Classroom3             indoor         T60 1.358  static(min) [86, 0, 39] moving(min) [55, 0, 26] total 3.43 h
+Gym                    indoor         T60 1.504  static(min) [73, 1, 0] moving(min) [71, 6, 0] total 2.52 h
+Library                indoor         T60 1.180  static(min) [100, 0, 26] moving(min) [69, 0, 21] total 3.60 h
+LivingRoom1            indoor         T60 0.598  static(min) [81, 0, 0] moving(min) [69, 0, 0] total 2.50 h
+LivingRoom2            indoor         T60 0.844  static(min) [8, 0, 9] moving(min) [9, 0, 7] total 0.55 h
+LivingRoom3            indoor         T60 0.376  static(min) [88, 0, 0] moving(min) [99, 0, 0] total 3.12 h
+LivingRoom4            indoor         T60 0.427  static(min) [200, 0, 36] moving(min) [147, 0, 26] total 6.82 h
+LivingRoom5            indoor         T60 0.562  static(min) [90, 0, 10] moving(min) [84, 0, 10] total 3.23 h
+LivingRoom6            indoor         T60 0.398  static(min) [54, 15, 0] moving(min) [51, 18, 0] total 2.30 h
+LivingRoom7            indoor         T60 0.680  static(min) [132, 0, 0] moving(min) [84, 0, 0] total 3.60 h
+LivingRoom8            indoor         T60 0.399  static(min) [68, 22, 0] moving(min) [49, 14, 0] total 2.55 h
+Market                 indoor         T60 1.228  static(min) [90, 9, 0] moving(min) [128, 8, 0] total 3.92 h
+OfficeLobby            indoor         T60 2.476  static(min) [47, 29, 5] moving(min) [51, 28, 8] total 2.80 h
+OfficeRoom1            indoor         T60 0.719  static(min) [0, 39, 0] moving(min) [0, 36, 0] total 1.25 h
+OfficeRoom2            indoor         T60 0.490  static(min) [0, 0, 38] moving(min) [0, 0, 37] total 1.25 h
+OfficeRoom3            indoor         T60 1.295  static(min) [68, 3, 5] moving(min) [81, 7, 8] total 2.87 h
+OfficeRoom4            indoor         T60 0.888  static(min) [80, 0, 14] moving(min) [60, 0, 11] total 2.75 h
+UndergroundParking1    indoor         T60 2.923  static(min) [125, 0, 0] moving(min) [103, 0, 0] total 3.80 h
+UndergroundParking2    indoor         T60 4.928  static(min) [0, 0, 43] moving(min) [0, 0, 27] total 1.17 h
+BasketballCourt1       outdoor        T60 None   static(min) [34, 10, 39] moving(min) [40, 8, 42] total 2.88 h
+BasketballCourt2       outdoor        T60 None   static(min) [0, 33, 0] moving(min) [0, 28, 0] total 1.02 h
+SunkenPlaza1           semi-outdoor   T60 0.915  static(min) [81, 11, 9] moving(min) [68, 15, 8] total 3.20 h
+Bus-Electric           transportation T60 0.283  static(min) [109, 0, 0] moving(min) [7, 0, 0] total 1.93 h
+Car-Electric           transportation T60 0.086  static(min) [51, 42, 23] moving(min) [0, 0, 0] total 1.93 h
+Car-Gasoline           transportation T60 0.069  static(min) [100, 0, 17] moving(min) [0, 0, 0] total 1.95 h
+speech h per split [64.2, 8.1, 11.6] ; speech scenes 32 {'indoor': 26, 'outdoor': 2, 'semi-outdoor': 1, 'transportation': 3}
+static h total 48.3 moving h 35.6
+files per (split,mode) {('test', 'moving'): 3233, ('test', 'static'): 4400, ('train', 'moving'): 15804, ('train', 'static'): 21012, ('val', 'moving'): 2909, ('val', 'static'): 3762}
+static azimuth range 0.126795556123372 359.5215331578948 deciles [0, 31, 51, 71, 91, 111, 134, 159, 178, 195, 360]
+speakers 55 ; scenes per speaker pct [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 6, 6, 6, 6, 6, 6, 7, 8]
+  Auditorium             spk   8  h(from csv) 3.67  0029 0032 0033 0135 0243 P0010 P0011 P0024
+  BadmintonCourt1        spk   5  h(from csv) 2.27  0003 0005 0006 0127 0212
+  BadmintonCourt2        spk   5  h(from csv) 1.19  0010 0023 0036 P0002 P0006
+  BasketballCourt1       spk   8  h(from csv) 2.86  0007 0009 0010 0023 0036 0215 P0002 P0019
+  BasketballCourt2       spk   5  h(from csv) 1.03  0006 0007 P0007 P0010 P0024
+  Bus-Electric           spk   6  h(from csv) 1.93  0014 0024 0034 0128 P0005 P0021
+  Cafeteria1             spk   8  h(from csv) 3.06  0020 0035 0036 0137 0141 0245 P0003 P0017
+  Cafeteria3             spk   5  h(from csv) 0.93  0006 0007 P0007 P0010 P0024
+  Car-Electric           spk   8  h(from csv) 1.94  0006 0007 0009 P0001 P0002 P0007 P0010 P0024
+  Car-Gasoline           spk   8  h(from csv) 1.96  0004 0005 P0003 P0006 P0011 P0012 P0016 P0017
+  Classroom1             spk   7  h(from csv) 2.47  0011 0026 0140 0244 P0001 P0021 P0023
+  Classroom2             spk   8  h(from csv) 3.37  0004 0023 0026 0034 P0003 P0005 P0021 P0022
+  Classroom3             spk   6  h(from csv) 3.42  0021 0137 0244 0245 P0002 P0022
+  Gym                    spk   6  h(from csv) 2.51  0015 0024 0032 0128 P0010 P0011
+  Library                spk   6  h(from csv) 3.60  0036 0127 0131 0140 P0001 P0012
+  LivingRoom1            spk  10  h(from csv) 2.50  0003 0011 0014 0020 0033 0035 P0004 P0005 P0021 P0022
+  LivingRoom2            spk   2  h(from csv) 0.54  0010 P0019
+  LivingRoom3            spk   5  h(from csv) 2.97  0015 0029 0135 0212 0244
+  LivingRoom4            spk  11  h(from csv) 6.81  0022 0032 0127 0128 0131 0137 0139 0215 0245 P0002 P0023
+  LivingRoom5            spk   6  h(from csv) 3.24  0127 0131 0137 0215 P0002 P0023
+  LivingRoom6            spk   4  h(from csv) 2.29  0017 0026 0129 0243
+  LivingRoom7            spk   6  h(from csv) 3.60  0021 0024 0141 0210 P0004 P0019
+  LivingRoom8            spk   6  h(from csv) 2.55  0009 0017 0035 0140 P0016 P0017
+  Market                 spk   9  h(from csv) 3.91  0021 0034 0129 0135 P0004 P0005 P0007 P0012 P0016
+  OfficeLobby            spk   8  h(from csv) 2.77  0006 0007 0017 0023 0029 0033 0139 0243
+  OfficeRoom1            spk   5  h(from csv) 1.26  0006 0007 P0007 P0010 P0024
+  OfficeRoom2            spk   5  h(from csv) 1.24  0010 0023 0036 P0002 P0006
+  OfficeRoom3            spk   8  h(from csv) 2.89  0004 0014 0022 0131 0210 P0006 P0022 P0024
+  OfficeRoom4            spk   6  h(from csv) 2.76  0010 0020 0139 0212 P0004 P0019
+  SunkenPlaza1           spk   8  h(from csv) 3.19  0003 0005 0022 0141 P0006 P0007 P0010 P0023
+  UndergroundParking1    spk   6  h(from csv) 3.79  0011 0015 0129 0210 0215 P0011
+  UndergroundParking2    spk   5  h(from csv) 1.16  0010 0023 0036 P0002 P0006
