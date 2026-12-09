@@ -4,6 +4,7 @@
 #SBATCH --partition=power-general-shared-pool
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=1G
+#SBATCH --exclude=compute-0-284
 #SBATCH --time=00:10:00
 #SBATCH --open-mode=append
 #SBATCH --output=/scratch200/yotams2/logs/%x_%j.out
