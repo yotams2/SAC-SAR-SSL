@@ -18,6 +18,10 @@ st2x = json.load(open(f'{E}/ipd16_sac_2x/norm_stats.json'))
 for arm, want in ARMS.items():
 	N = load(f'{O}/{arm}')
 	d = {k: (R.get(k, '<absent>'), N.get(k, '<absent>')) for k in set(R) | set(N) if k not in local and N.get(k, '<absent>') != R.get(k, '<absent>')}
+	NEW_AT_DEFAULT = {'grad_share_every': 0}  # trainer keys newer than sac_2x, at their defaults (12-09)
+	newdef = {k: v for k, v in d.items() if k in NEW_AT_DEFAULT and k not in R and N.get(k) == NEW_AT_DEFAULT[k]}
+	d = {k: v for k, v in d.items() if k not in newdef}
+	print(f'[diff] {arm}: new trainer keys at default (allowed): {newdef or "none"}')
 	bad = {k: v for k, v in d.items() if k not in want or N.get(k) != want[k]}
 	miss = {k: v for k, v in want.items() if N.get(k) != v}
 	print(f'[diff] {arm} vs ipd16_sac_2x: {json.dumps({k: v for k, v in d.items() if k not in bad})}; NOT allowed {bad or "none"}; missing {miss or "none"}')
@@ -52,4 +56,14 @@ print(f'[data] noise scenes loaded {RS["noise_scenes"]}; none held out: {not set
 	  f'speech h kept pretrain {RS["pretrain_h_kept"]:.2f} / {RS["pretrain_h_all"]:.2f}, preval {RS["preval_h_kept"]:.2f} / {RS["preval_h_all"]:.2f}')
 ok &= not set(RS['noise_scenes']) & TEST and len(RS['noise_scenes']) == 9
 print(f'[stats] sac_2x input mean {np.round(st2x["input_mean"], 3).tolist()} std {np.round(st2x["input_std"], 3).tolist()}')
+# SAC gradient share (Yotam 12-09 ~17:15): mean over the logged steps of the gs runs (encoder gradient, |g_term| / |g_total|)
+import glob, os
+for gsd in sorted(glob.glob(f'{O}/gs_*')):
+	G = [json.loads(l) for l in open(f'{gsd}/log.jsonl') if '"gs_total_norm"' in l]
+	if not G:
+		print(f'[gradshare] {os.path.basename(gsd)}: NO grad-share rows (WARNING, not a config failure)'); continue
+	keys = [k for k in G[0] if k.startswith('gs_') and k != 'gs_total_norm']
+	m = {k: round(float(np.mean([g[k] for g in G])), 4) for k in keys}
+	print(f'[gradshare] {os.path.basename(gsd)} ({len(G)} measurements, steps {G[0]["step"]}..{G[-1]["step"]}): ' + json.dumps(m))
+	print(f'[gradshare] {os.path.basename(gsd)} SAC share per step: ' + json.dumps([(g['step'], round(g['gs_sac'], 4)) for g in G]))
 print('[dry run] ' + ('PASS' if ok else 'FAIL'))

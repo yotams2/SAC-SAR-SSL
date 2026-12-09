@@ -325,6 +325,42 @@ class SSAMBASpatialPretrain(nn.Module):
 		return {'state_dict': sd, 'meta': meta}
 
 
+def grad_share(model, reim, sac_feats=None):
+	""" RealMAN λ check (Yotam 12-09 ~17:15): each weighted loss term's share of the ENCODER gradient, |g_term| / |g_total|,
+		and cos(g_term, g_total - g_term). One forward + backward per term on the same batch with the same RNG state (same
+		masks), so it works with reentrant checkpointing; grads are zeroed afterwards. Diagnostic only (default off). """
+	P = [p for p in model.encoder.parameters() if p.requires_grad]
+	cpu, cuda = torch.get_rng_state(), (torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None)
+	w = {'loss': 1.0, 'mpg': model.recon_lambda, 'mpc': model.classif_lambda, 'sac': model.sac_lambda}
+	G, raw = {}, {}
+	for k, wk in w.items():
+		if wk <= 0:
+			continue
+		torch.set_rng_state(cpu)
+		if cuda is not None:
+			torch.cuda.set_rng_state_all(cuda)
+		for q in model.parameters():
+			q.grad = None
+		out = model(reim, sac_feats=sac_feats)
+		t = out['loss'] if k == 'loss' else wk * out[k]
+		raw[k] = float(out[k])
+		t.backward()
+		G[k] = torch.cat([(q.grad if q.grad is not None else torch.zeros_like(q)).flatten() for q in P])
+	for q in model.parameters():
+		q.grad = None
+	gt = G['loss']
+	res = {'gs_total_norm': float(gt.norm())}
+	for k in G:
+		if k == 'loss':
+			continue
+		rest = gt - G[k]
+		res[f'gs_{k}'] = float(G[k].norm() / gt.norm().clamp_min(1e-12))
+		res[f'gs_{k}_cos_rest'] = float((G[k] @ rest) / (G[k].norm() * rest.norm()).clamp_min(1e-12))
+		res[f'gs_{k}_raw_loss'] = raw[k]
+	res['gs_sum_check'] = float((sum(G[k] for k in G if k != 'loss') - gt).norm() / gt.norm().clamp_min(1e-12))  # ~0 if terms add up
+	return res
+
+
 # ---------------------------------------------------------------- stats
 @torch.no_grad()
 def input_stats(model, stft_mod, loader, device, nbatch=50):
@@ -532,6 +568,8 @@ def main():
 	ap.add_argument('--seg-penalty', choices=['cka', 'ridge'], default='cka', help='rs2seg = cka; rs2segW = ridge (split-batch ridge R²)')
 	ap.add_argument('--seg-ridge-c', type=float, default=0.1, help='ridge α = c · tr(XᵀX) / d')
 	ap.add_argument('--seg-r2-every', type=int, default=0, help='also log the held-out segment R² every N steps (ridge mode; dry runs)')
+	ap.add_argument('--grad-share-every', type=int, default=0,
+					help='RealMAN λ check (12-09): log each loss term\'s share of the encoder gradient every N steps (diagnostic; default off)')
 	ap.add_argument('--warmup-head-steps', type=int, default=0,
 					help='freeze the whole encoder (incl. its MPG / MPC heads) for the first N steps: only new heads (SAC) train')
 	args = ap.parse_args()
@@ -676,6 +714,9 @@ def main():
 		for sig, bidx in loader:
 			set_warmup(step < args.warmup_head_steps)
 			_, reim = stft_reim(stft_mod, sig.to(device, non_blocking=True))
+			if args.grad_share_every and step % args.grad_share_every == 0:
+				gs = {'step': step, **grad_share(model, reim, sac_feats_of(shuf.get('pretrain'), bidx, device))}
+				print(json.dumps(gs), flush=True); logf.write(json.dumps(gs) + '\n'); logf.flush()
 			out = model(reim, tg_train.get(bidx, device) if tg_train is not None else None,
 						sac_feats=sac_feats_of(shuf.get('pretrain'), bidx, device))
 			if not torch.isfinite(out['loss']):
