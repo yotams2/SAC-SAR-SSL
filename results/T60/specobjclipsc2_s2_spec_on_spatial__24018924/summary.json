@@ -1,0 +1,32 @@
+{
+  "task": "T60",
+  "experiment": "specobjclipsc2_s2_spec_on_spatial",
+  "model": "upstream stage2spec\nckpt /scratch200/yotams2/SAC-SAR-SSL/exp/joint_pretrain/specobj_clipsc2_s2/spec_encoder_final.pth",
+  "job_id": "24018924",
+  "status": "done",
+  "date": "2026-12-09T23:49:15+02:00",
+  "collected_at": "2026-12-09T23:49:16+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_24018924/exp/T60/specobjclipsc2_s2_spec_on_spatial",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.11288987100124359,
+      "mean": 0.11288987100124359,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.08947610855102539,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.11288987100124359,
+          "loss_test": 0.020750096766278148
+        }
+      ]
+    }
+  }
+}
