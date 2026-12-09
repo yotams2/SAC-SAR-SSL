@@ -8,8 +8,8 @@
 #SBATCH --time=0:15:00
 #SBATCH --output=/scratch200/yotams2/logs/%x_%j.out
 # Seed-2 auto-launch (Yotam 12-09; decisions 012b9b0). argv: ARM (clip | c4), dry-run log. Launches the run + the standard
-# specobj eval gate (nice 100) ONLY if the dry run PASSED and >= 60 GB are free. SBATCH_EXCLUDE makes every nested
-# sbatch (resume pieces, eval gate requeues, probe / leakage / attn jobs) exclude compute-0-284 too.
+# specobj eval gate (nice 100) ONLY if the dry run PASSED and >= 60 GB are free. (SBATCH_EXCLUDE is NOT read by slurm 26.05:
+# the eval jobs exclude compute-0-284 via their own #SBATCH --exclude lines, added 12-09 09:10.)
 set -euo pipefail
 ARM=$1; D=$2
 echo "$(date) gate $ARM: $D"
