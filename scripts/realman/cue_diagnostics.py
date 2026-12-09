@@ -17,6 +17,14 @@ WIN_LEN, NFFT, WIN_SHIFT_RATIO = 512, 512, 0.5
 FRE_RANGE = range(1, NFFT // 2 + 1)
 SAC = ['coherence_low', 'coherence_mid', 'coherence_high', 'gcc_phat_max', 'tdoa']
 SIGMA, BS, NB = 0.613, 128, 200
+# Yotam 12-09 ~15:15 (labels-only exclusion): clips whose labels fail step 0b are excluded from every LABEL-based metric
+# (cue reliability); they stay in the audio (positions, eta^2, SAC targets = what training sees).
+LABEL_BAD_SCENES = {'Car-Electric', 'Car-Gasoline'}  # el / dist = -10000 sentinel, inconsistent azimuth frame
+LABEL_BAD_STEM = ('_GYM_P0011_',)  # Gym session P0011: measured TDOA inconsistent with its label
+
+
+def label_ok(scene, stem):
+	return scene not in LABEL_BAD_SCENES and not any(k in stem for k in LABEL_BAD_STEM)
 torch.set_num_threads(int(os.environ.get('SLURM_CPUS_PER_TASK', '4')))
 
 
@@ -174,6 +182,7 @@ def main(rm_tar, shard_dir, sim_tar, sim_pkl, sac1x_stats, out, N=25600, seed=20
 	rm_scene = np.array([meta[i]['scene'] for i in sel])
 	rm_pos = np.array([pos[meta[i]['stem']] for i in sel])
 	rm_lab = np.array([lab[meta[i]['stem']]['tdoa_s'] for i in sel])
+	rm_ok = np.array([label_ok(meta[i]['scene'], meta[i]['stem']) for i in sel])
 	clips_per_pos = {}
 	for m in meta:
 		clips_per_pos[pos[m['stem']]] = clips_per_pos.get(pos[m['stem']], 0) + 1
@@ -205,7 +214,8 @@ def main(rm_tar, shard_dir, sim_tar, sim_pkl, sac1x_stats, out, N=25600, seed=20
 	# ---------------- (1) reliability
 	R['label_tdoa_us'] = dict(rm_mean=float(rm_lab.mean() * 1e6), rm_std=float(rm_lab.std() * 1e6), sim_mean=float(sim_lab.mean() * 1e6), sim_std=float(sim_lab.std() * 1e6))
 	R['reliability'] = {}
-	for nm, C, L in (('realman', C_rm, rm_lab), ('sim', C_sim, sim_lab)):
+	R['label_excluded'] = dict(n=int((~rm_ok).sum()), scenes=sorted(set(rm_scene[~rm_ok])), rule='Car-Electric / Car-Gasoline, Gym P0011 (Yotam 12-09 ~15:15)')
+	for nm, C, L in (('realman', C_rm[rm_ok], rm_lab[rm_ok]), ('sim', C_sim, sim_lab)):
 		d = {}
 		raw, lin = r2s(C[:, 4], L)
 		sl, ic = np.polyfit(C[:, 4], L, 1)
@@ -219,7 +229,10 @@ def main(rm_tar, shard_dir, sim_tar, sim_pkl, sac1x_stats, out, N=25600, seed=20
 		R['reliability'][nm] = d
 	R['reliability']['realman_per_scene'] = {}
 	for sc in sorted(set(rm_scene)):
-		m = rm_scene == sc
+		m = (rm_scene == sc) & rm_ok
+		if m.sum() < 3:
+			R['reliability']['realman_per_scene'][sc] = dict(n=int(m.sum()), excluded='labels fail step 0b')
+			continue
 		raw, lin = r2s(C_rm[m, 4], rm_lab[m]) if m.sum() > 2 and rm_lab[m].std() > 0 else (None, None)
 		ef = np.abs(-C_rm[m, 4] - rm_lab[m])
 		R['reliability']['realman_per_scene'][sc] = dict(n=int(m.sum()), r2_raw_signflip=r2s(-C_rm[m, 4], rm_lab[m])[0] if rm_lab[m].std() > 0 else None, r2_lin=lin,
