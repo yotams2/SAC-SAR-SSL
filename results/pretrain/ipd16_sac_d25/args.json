@@ -41,5 +41,6 @@
  "seg_penalty": "cka",
  "seg_ridge_c": 0.1,
  "seg_r2_every": 0,
+ "grad_share_every": 0,
  "warmup_head_steps": 0
 }
