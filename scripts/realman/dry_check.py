@@ -1,0 +1,45 @@
+"""RealMAN pilot Step 1 dry-run checks (decisions 2026-12-09 08:08). argv: <ssamba_pretrain exp dir> <dry-run out dir> <tar>.
+Config diff of each arm vs ipd16_sac_2x: allowed = tar, extra_tar, nepoch, lr_patience (the 1x recipe; steps matched),
+sac_lambda (nosac_rm only: 0), init_encoder (sac_sim2rm only). Also: train / val sizes, steps per epoch (expected 390 ->
+30 ep = 11,700; sac_2x = 781 x 15 = 11,715), which input / cue stats each arm uses, and that losses are finite.
+Prints [dry run] PASS / FAIL."""
+import json, math, sys
+import numpy as np
+E, O, TAR = sys.argv[1:4]
+load = lambda d: json.load(open(f'{d}/args.json'))
+R = load(f'{E}/ipd16_sac_2x')
+local = {'exp_dir', 'max_steps', 'num_val', 'num_workers'}
+SAC2X = f'{E}/ipd16_sac_2x/encoder_final.pth'
+ARMS = {'nosac_rm': {'tar': TAR, 'extra_tar': [], 'nepoch': 30, 'lr_patience': 2, 'sac_lambda': 0.0},
+        'sac_rm': {'tar': TAR, 'extra_tar': [], 'nepoch': 30, 'lr_patience': 2},
+        'sac_sim2rm': {'tar': TAR, 'extra_tar': [], 'nepoch': 30, 'lr_patience': 2, 'init_encoder': SAC2X}}
+ok = True
+st2x = json.load(open(f'{E}/ipd16_sac_2x/norm_stats.json'))
+for arm, want in ARMS.items():
+	N = load(f'{O}/{arm}')
+	d = {k: (R.get(k, '<absent>'), N.get(k, '<absent>')) for k in set(R) | set(N) if k not in local and N.get(k, '<absent>') != R.get(k, '<absent>')}
+	bad = {k: v for k, v in d.items() if k not in want or N.get(k) != want[k]}
+	miss = {k: v for k, v in want.items() if N.get(k) != v}
+	print(f'[diff] {arm} vs ipd16_sac_2x: {json.dumps({k: v for k, v in d.items() if k not in bad})}; NOT allowed {bad or "none"}; missing {miss or "none"}')
+	ok &= not bad and not miss
+	L = [json.loads(l) for l in open(f'{O}/{arm}/log.jsonl')]
+	tr = [r for r in L if 's_per_step' in r]
+	ep, st = tr[-1]['epoch'], tr[-1]['step']
+	spe = round(st / ep) if ep else None
+	fin = all(math.isfinite(v) for r in tr for k, v in r.items() if isinstance(v, float))
+	print(f'[steps] {arm}: last logged step {st}, epoch {ep:.3f} -> steps/epoch {spe} (expected 390); 30 ep = {30 * spe if spe else None} '
+		  f'(sac_2x 11,715); losses finite {fin}; s/step {tr[-1]["s_per_step"]:.3f}')
+	print(f'[loss] {arm}: ' + json.dumps({k: round(v, 4) for k, v in tr[-1].items() if isinstance(v, float)}))
+	ok &= spe == 390 and fin
+	ns = json.load(open(f'{O}/{arm}/norm_stats.json'))
+	same_in = np.allclose(ns['input_mean'], st2x['input_mean']) and np.allclose(ns['input_std'], st2x['input_std'])
+	print(f'[stats] {arm}: input stats = sac_2x\'s {same_in} (expected {arm == "sac_sim2rm"}); '
+		  f'mean {np.round(ns["input_mean"], 3).tolist()} std {np.round(ns["input_std"], 3).tolist()}')
+	ok &= same_in == (arm == 'sac_sim2rm')
+	if arm != 'nosac_rm':
+		for k in ('coherence_low', 'coherence_mid', 'coherence_high', 'gcc_phat_max', 'tdoa'):
+			a, b = st2x['sac_feature_stats'].get(k), ns['sac_feature_stats'].get(k)
+			print(f'[stats]   cue {k:15s}: sim (sac_2x) mean {a["mean"]:.6f} std {a["std"]:.6f} -> RealMAN mean {b["mean"]:.6f} std {b["std"]:.6f}')
+		ok &= bool(ns['sac_feature_stats'])
+print(f'[stats] sac_2x input mean {np.round(st2x["input_mean"], 3).tolist()} std {np.round(st2x["input_std"], 3).tolist()}')
+print('[dry run] ' + ('PASS' if ok else 'FAIL'))
