@@ -1,0 +1,758 @@
+{
+ "positions": {
+  "Auditorium": {
+   "n_utts": 1103,
+   "n_positions": 12,
+   "utts_per_position_min_med_max": [
+    5,
+    55.0,
+    317
+   ],
+   "az_range": [
+    1.585165991805555,
+    358.979493015104
+   ],
+   "pretrain_clips": 3863,
+   "clips_per_position_min_med_max": [
+    19,
+    181.5,
+    1366
+   ]
+  },
+  "BadmintonCourt1": {
+   "n_utts": 568,
+   "n_positions": 15,
+   "utts_per_position_min_med_max": [
+    12,
+    35.0,
+    71
+   ],
+   "az_range": [
+    11.252777585316302,
+    146.90583558280446
+   ],
+   "pretrain_clips": 2598,
+   "clips_per_position_min_med_max": [
+    57,
+    170.0,
+    321
+   ]
+  },
+  "Bus-Electric": {
+   "n_utts": 1111,
+   "n_positions": 19,
+   "utts_per_position_min_med_max": [
+    12,
+    52.0,
+    133
+   ],
+   "az_range": [
+    0.9340568357696756,
+    345.0574540796203
+   ],
+   "pretrain_clips": 2707,
+   "clips_per_position_min_med_max": [
+    7,
+    139.0,
+    362
+   ]
+  },
+  "Cafeteria1": {
+   "n_utts": 716,
+   "n_positions": 28,
+   "utts_per_position_min_med_max": [
+    2,
+    14.0,
+    130
+   ],
+   "az_range": [
+    3.847441617202572,
+    133.32278036299772
+   ],
+   "pretrain_clips": 2041,
+   "clips_per_position_min_med_max": [
+    3,
+    57.0,
+    300
+   ]
+  },
+  "Car-Electric": {
+   "n_utts": 538,
+   "n_positions": 2,
+   "utts_per_position_min_med_max": [
+    232,
+    269.0,
+    306
+   ],
+   "az_range": [
+    174.0,
+    199.0
+   ],
+   "pretrain_clips": 1216,
+   "clips_per_position_min_med_max": [
+    29,
+    608.0,
+    1187
+   ]
+  },
+  "Classroom1": {
+   "n_utts": 845,
+   "n_positions": 28,
+   "utts_per_position_min_med_max": [
+    6,
+    24.5,
+    103
+   ],
+   "az_range": [
+    1.1089219436406992,
+    182.5694032305537
+   ],
+   "pretrain_clips": 1672,
+   "clips_per_position_min_med_max": [
+    1,
+    48.5,
+    135
+   ]
+  },
+  "Classroom2": {
+   "n_utts": 1419,
+   "n_positions": 21,
+   "utts_per_position_min_med_max": [
+    4,
+    68.0,
+    171
+   ],
+   "az_range": [
+    3.872463910711249,
+    358.3602411151584
+   ],
+   "pretrain_clips": 1388,
+   "clips_per_position_min_med_max": [
+    2,
+    70.0,
+    210
+   ]
+  },
+  "Gym": {
+   "n_utts": 672,
+   "n_positions": 31,
+   "utts_per_position_min_med_max": [
+    2,
+    14.0,
+    136
+   ],
+   "az_range": [
+    32.19053914857142,
+    333.5485385311872
+   ],
+   "pretrain_clips": 2236,
+   "clips_per_position_min_med_max": [
+    3,
+    61.0,
+    328
+   ]
+  },
+  "LivingRoom1": {
+   "n_utts": 948,
+   "n_positions": 32,
+   "utts_per_position_min_med_max": [
+    2,
+    12.0,
+    173
+   ],
+   "az_range": [
+    12.092544101010098,
+    359.0770158439939
+   ],
+   "pretrain_clips": 1650,
+   "clips_per_position_min_med_max": [
+    3,
+    37.0,
+    229
+   ]
+  },
+  "LivingRoom2": {
+   "n_utts": 104,
+   "n_positions": 10,
+   "utts_per_position_min_med_max": [
+    4,
+    10.0,
+    20
+   ],
+   "az_range": [
+    36.84224833661417,
+    107.895219788501
+   ],
+   "pretrain_clips": 77,
+   "clips_per_position_min_med_max": [
+    1,
+    7.5,
+    16
+   ]
+  },
+  "LivingRoom3": {
+   "n_utts": 693,
+   "n_positions": 28,
+   "utts_per_position_min_med_max": [
+    2,
+    13.0,
+    94
+   ],
+   "az_range": [
+    5.110363238999999,
+    356.0892048947368
+   ],
+   "pretrain_clips": 2844,
+   "clips_per_position_min_med_max": [
+    14,
+    66.0,
+    406
+   ]
+  },
+  "LivingRoom4": {
+   "n_utts": 1669,
+   "n_positions": 32,
+   "utts_per_position_min_med_max": [
+    6,
+    29.5,
+    185
+   ],
+   "az_range": [
+    1.3379223648491552,
+    359.5215331578948
+   ],
+   "pretrain_clips": 6074,
+   "clips_per_position_min_med_max": [
+    32,
+    135.5,
+    629
+   ]
+  },
+  "LivingRoom6": {
+   "n_utts": 527,
+   "n_positions": 18,
+   "utts_per_position_min_med_max": [
+    2,
+    14.5,
+    217
+   ],
+   "az_range": [
+    59.317045837788015,
+    163.84509298288512
+   ],
+   "pretrain_clips": 1504,
+   "clips_per_position_min_med_max": [
+    15,
+    40.0,
+    516
+   ]
+  },
+  "LivingRoom7": {
+   "n_utts": 1004,
+   "n_positions": 15,
+   "utts_per_position_min_med_max": [
+    26,
+    65.0,
+    164
+   ],
+   "az_range": [
+    17.231617530303033,
+    110.4940488858664
+   ],
+   "pretrain_clips": 4184,
+   "clips_per_position_min_med_max": [
+    142,
+    258.0,
+    545
+   ]
+  },
+  "LivingRoom8": {
+   "n_utts": 730,
+   "n_positions": 24,
+   "utts_per_position_min_med_max": [
+    6,
+    17.5,
+    81
+   ],
+   "az_range": [
+    10.812250887421378,
+    199.800954414938
+   ],
+   "pretrain_clips": 1543,
+   "clips_per_position_min_med_max": [
+    5,
+    54.5,
+    223
+   ]
+  },
+  "Market": {
+   "n_utts": 867,
+   "n_positions": 40,
+   "utts_per_position_min_med_max": [
+    3,
+    15.5,
+    86
+   ],
+   "az_range": [
+    2.319878417355893,
+    355.55714900647973
+   ],
+   "pretrain_clips": 2255,
+   "clips_per_position_min_med_max": [
+    2,
+    34.0,
+    200
+   ]
+  },
+  "OfficeLobby": {
+   "n_utts": 380,
+   "n_positions": 56,
+   "utts_per_position_min_med_max": [
+    1,
+    5.0,
+    30
+   ],
+   "az_range": [
+    1.2581576484375003,
+    356.6873607303373
+   ],
+   "pretrain_clips": 1517,
+   "clips_per_position_min_med_max": [
+    2,
+    23.5,
+    105
+   ]
+  },
+  "OfficeRoom3": {
+   "n_utts": 668,
+   "n_positions": 34,
+   "utts_per_position_min_med_max": [
+    1,
+    14.0,
+    87
+   ],
+   "az_range": [
+    0.126795556123372,
+    342.04961434527684
+   ],
+   "pretrain_clips": 1771,
+   "clips_per_position_min_med_max": [
+    1,
+    42.0,
+    162
+   ]
+  },
+  "OfficeRoom4": {
+   "n_utts": 711,
+   "n_positions": 14,
+   "utts_per_position_min_med_max": [
+    25,
+    43.5,
+    90
+   ],
+   "az_range": [
+    24.94124534479933,
+    167.20985525725789
+   ],
+   "pretrain_clips": 2213,
+   "clips_per_position_min_med_max": [
+    27,
+    150.0,
+    364
+   ]
+  },
+  "SunkenPlaza1": {
+   "n_utts": 775,
+   "n_positions": 18,
+   "utts_per_position_min_med_max": [
+    4,
+    35.0,
+    101
+   ],
+   "az_range": [
+    49.18405640147401,
+    179.9435633855332
+   ],
+   "pretrain_clips": 2285,
+   "clips_per_position_min_med_max": [
+    2,
+    151.0,
+    300
+   ]
+  },
+  "UndergroundParking1": {
+   "n_utts": 943,
+   "n_positions": 19,
+   "utts_per_position_min_med_max": [
+    11,
+    34.0,
+    168
+   ],
+   "az_range": [
+    45.51999999999999,
+    216.51046045950608
+   ],
+   "pretrain_clips": 4362,
+   "clips_per_position_min_med_max": [
+    48,
+    187.0,
+    556
+   ]
+  }
+ },
+ "sim_rooms": {
+  "clips_1x": 50000,
+  "distinct_rooms_1x": 50000,
+  "distinct_rooms_sample": 25600
+ },
+ "label_tdoa_us": {
+  "rm_mean": -2.5682987345658073,
+  "rm_std": 247.6007684873007,
+  "sim_mean": -17.676671993186,
+  "sim_std": 221.16054279298902
+ },
+ "reliability": {
+  "realman": {
+   "tdoa": {
+    "r2_raw": -2.7570643680017324,
+    "r2_lin": 0.9299731483423198,
+    "r2_raw_signflip": 0.9293402114056744,
+    "fit_slope": -1.0089571244036983,
+    "fit_intercept_us": -5.941722009871332,
+    "mae_us": 432.78983888303543,
+    "mae_signflip_us": 29.398674133300357,
+    "median_ae_signflip_us": 20.755832275888892,
+    "within1_16k_signflip": 0.9494913081791236,
+    "mae_linfit_us": 28.641542575391394
+   },
+   "coherence_low": {
+    "r2_lin": 0.000985981763739162
+   },
+   "coherence_mid": {
+    "r2_lin": 0.0010173586183563597
+   },
+   "coherence_high": {
+    "r2_lin": 0.0003825371347439152
+   },
+   "gcc_phat_max": {
+    "r2_lin": 0.0021056423839716427
+   }
+  },
+  "sim": {
+   "tdoa": {
+    "r2_raw": -2.790745490851035,
+    "r2_lin": 0.9187825749897496,
+    "r2_raw_signflip": 0.9187369745084275,
+    "fit_slope": -0.9970800821284461,
+    "fit_intercept_us": -1.4059605634275465,
+    "mae_us": 341.1680758871026,
+    "mae_signflip_us": 29.246137243724608,
+    "median_ae_signflip_us": 18.450296920491382,
+    "within1_16k_signflip": 0.9424609375,
+    "mae_linfit_us": 29.310717626240162
+   },
+   "coherence_low": {
+    "r2_lin": 0.001653422374696273
+   },
+   "coherence_mid": {
+    "r2_lin": 0.000623330051907352
+   },
+   "coherence_high": {
+    "r2_lin": 0.0006852766323983524
+   },
+   "gcc_phat_max": {
+    "r2_lin": 0.0009207325095681137
+   }
+  },
+  "realman_per_scene": {
+   "Auditorium": {
+    "n": 1958,
+    "r2_raw_signflip": 0.8956539154372154,
+    "r2_lin": 0.8998417080502046,
+    "mae_signflip_us": 52.255362763613654,
+    "within1_16k_signflip": 0.914708886618999,
+    "label_std_us": 326.2712349122076
+   },
+   "BadmintonCourt1": {
+    "n": 1315,
+    "r2_raw_signflip": 0.9774402112940438,
+    "r2_lin": 0.9795663984840215,
+    "mae_signflip_us": 19.05671748270237,
+    "within1_16k_signflip": 0.9977186311787072,
+    "label_std_us": 217.97659041484755
+   },
+   "Bus-Electric": {
+    "n": 1347,
+    "r2_raw_signflip": 0.9464870877958662,
+    "r2_lin": 0.9604579569051144,
+    "mae_signflip_us": 40.033641993380925,
+    "within1_16k_signflip": 0.8864142538975501,
+    "label_std_us": 287.87235149508905
+   },
+   "Cafeteria1": {
+    "n": 1023,
+    "r2_raw_signflip": 0.9899157600606876,
+    "r2_lin": 0.9899541913139636,
+    "mae_signflip_us": 15.006185075408824,
+    "within1_16k_signflip": 0.9990224828934506,
+    "label_std_us": 180.9263735366757
+   },
+   "Car-Electric": {
+    "n": 0,
+    "excluded": "labels fail step 0b"
+   },
+   "Classroom1": {
+    "n": 853,
+    "r2_raw_signflip": 0.9078171112176288,
+    "r2_lin": 0.9114374544482621,
+    "mae_signflip_us": 26.921958591715878,
+    "within1_16k_signflip": 0.9648300117233294,
+    "label_std_us": 213.53750056079426
+   },
+   "Classroom2": {
+    "n": 726,
+    "r2_raw_signflip": 0.9847889735960073,
+    "r2_lin": 0.9874236615282912,
+    "mae_signflip_us": 19.846309351563168,
+    "within1_16k_signflip": 0.9986225895316805,
+    "label_std_us": 201.1525236475791
+   },
+   "Gym": {
+    "n": 1163,
+    "r2_raw_signflip": 0.989203767958167,
+    "r2_lin": 0.9892119732402922,
+    "mae_signflip_us": 14.992215123814892,
+    "within1_16k_signflip": 0.998280309544282,
+    "label_std_us": 181.7284980992564
+   },
+   "LivingRoom1": {
+    "n": 837,
+    "r2_raw_signflip": 0.9384147142354103,
+    "r2_lin": 0.938722156765076,
+    "mae_signflip_us": 24.387836792701858,
+    "within1_16k_signflip": 0.959378733572282,
+    "label_std_us": 215.86298494963387
+   },
+   "LivingRoom2": {
+    "n": 40,
+    "r2_raw_signflip": 0.7074565750565092,
+    "r2_lin": 0.7680860050487779,
+    "mae_signflip_us": 22.173093940115912,
+    "within1_16k_signflip": 0.975,
+    "label_std_us": 132.84987853253105
+   },
+   "LivingRoom3": {
+    "n": 1495,
+    "r2_raw_signflip": 0.925850462791369,
+    "r2_lin": 0.9293252435233234,
+    "mae_signflip_us": 34.08197724888612,
+    "within1_16k_signflip": 0.8929765886287625,
+    "label_std_us": 256.2967645327282
+   },
+   "LivingRoom4": {
+    "n": 3091,
+    "r2_raw_signflip": 0.8032773836012942,
+    "r2_lin": 0.8238062299535935,
+    "mae_signflip_us": 55.068077115172265,
+    "within1_16k_signflip": 0.8680038822387577,
+    "label_std_us": 273.7359356411919
+   },
+   "LivingRoom6": {
+    "n": 769,
+    "r2_raw_signflip": 0.8313548332354087,
+    "r2_lin": 0.8547515161552646,
+    "mae_signflip_us": 23.995486190632196,
+    "within1_16k_signflip": 0.9674902470741222,
+    "label_std_us": 116.99574138453002
+   },
+   "LivingRoom7": {
+    "n": 2160,
+    "r2_raw_signflip": 0.9559939965620894,
+    "r2_lin": 0.9574123144944757,
+    "mae_signflip_us": 14.615081005846987,
+    "within1_16k_signflip": 0.9944444444444445,
+    "label_std_us": 161.69943489611202
+   },
+   "LivingRoom8": {
+    "n": 810,
+    "r2_raw_signflip": 0.9464248588350073,
+    "r2_lin": 0.9471166663983938,
+    "mae_signflip_us": 18.854559400273555,
+    "within1_16k_signflip": 0.9790123456790123,
+    "label_std_us": 221.57253978198415
+   },
+   "Market": {
+    "n": 1120,
+    "r2_raw_signflip": 0.9805581541649668,
+    "r2_lin": 0.9821392491014347,
+    "mae_signflip_us": 21.306562947224894,
+    "within1_16k_signflip": 0.9642857142857143,
+    "label_std_us": 245.56357731633256
+   },
+   "OfficeLobby": {
+    "n": 771,
+    "r2_raw_signflip": 0.9889931760960697,
+    "r2_lin": 0.9896614462473775,
+    "mae_signflip_us": 18.899394862973764,
+    "within1_16k_signflip": 0.9961089494163424,
+    "label_std_us": 243.6165587851929
+   },
+   "OfficeRoom3": {
+    "n": 933,
+    "r2_raw_signflip": 0.8378076781912394,
+    "r2_lin": 0.8584645364387018,
+    "mae_signflip_us": 47.06530152906422,
+    "within1_16k_signflip": 0.8445873526259379,
+    "label_std_us": 221.23520072584046
+   },
+   "OfficeRoom4": {
+    "n": 1140,
+    "r2_raw_signflip": 0.9430460330461443,
+    "r2_lin": 0.9523379537254789,
+    "mae_signflip_us": 24.524706532271804,
+    "within1_16k_signflip": 0.9578947368421052,
+    "label_std_us": 219.78029733119257
+   },
+   "SunkenPlaza1": {
+    "n": 1183,
+    "r2_raw_signflip": 0.9812115048808379,
+    "r2_lin": 0.9844789235848092,
+    "mae_signflip_us": 19.92931165994536,
+    "within1_16k_signflip": 0.9983093829247676,
+    "label_std_us": 190.65850919823635
+   },
+   "UndergroundParking1": {
+    "n": 2232,
+    "r2_raw_signflip": 0.9736912176053494,
+    "r2_lin": 0.978932781984541,
+    "mae_signflip_us": 18.308333422438473,
+    "within1_16k_signflip": 0.9959677419354839,
+    "label_std_us": 173.72038499352294
+   }
+  }
+ },
+ "label_excluded": {
+  "n": 634,
+  "scenes": [
+   "Car-Electric",
+   "Gym"
+  ],
+  "rule": "Car-Electric / Car-Gasoline, Gym P0011 (Yotam 12-09 ~15:15)"
+ },
+ "eta2": {
+  "realman_scene": {
+   "coherence_low": 0.2968746539040868,
+   "coherence_mid": 0.450908176751235,
+   "coherence_high": 0.35106707902887935,
+   "gcc_phat_max": 0.19751501322847706,
+   "tdoa": 0.17048636340181758
+  },
+  "realman_position": {
+   "coherence_low": 0.7478018591170001,
+   "coherence_mid": 0.7263738935453828,
+   "coherence_high": 0.6764857167076201,
+   "gcc_phat_max": 0.7273471565645676,
+   "tdoa": 0.9502020876427887
+  },
+  "sim_room": {
+   "coherence_low": 1.0000001135123673,
+   "coherence_mid": 0.9999999907974675,
+   "coherence_high": 1.000000042850705,
+   "gcc_phat_max": 1.000000045536889,
+   "tdoa": 0.9999999900422251
+  },
+  "sim_proxy_t60x_vol": {
+   "coherence_low": 0.027185313716143696,
+   "coherence_mid": 0.05555057571121635,
+   "coherence_high": 0.28085486573245794,
+   "gcc_phat_max": 0.04999214944728169,
+   "tdoa": 0.0016542333294879365
+  }
+ },
+ "cue_stats_used": {
+  "realman_recomputed": {
+   "coherence_low": {
+    "mean": 0.9449954032897949,
+    "std": 0.024288294836878777
+   },
+   "coherence_mid": {
+    "mean": 0.6289123296737671,
+    "std": 0.12700451910495758
+   },
+   "coherence_high": {
+    "mean": 0.6387743353843689,
+    "std": 0.15166489779949188
+   },
+   "gcc_phat_max": {
+    "mean": 0.2479221373796463,
+    "std": 0.08778365701436996
+   },
+   "tdoa": {
+    "mean": 7.001954145380296e-06,
+    "std": 0.0002410324668744579
+   }
+  },
+  "sim_ipd16_sac": {
+   "coherence_low": {
+    "mean": 0.817909,
+    "std": 0.067358
+   },
+   "coherence_mid": {
+    "mean": 0.514616,
+    "std": 0.135593
+   },
+   "coherence_high": {
+    "mean": 0.355603,
+    "std": 0.071664
+   },
+   "gcc_phat_max": {
+    "mean": 0.154874,
+    "std": 0.062656
+   },
+   "tdoa": {
+    "mean": 1.6e-05,
+    "std": 0.000212
+   }
+  }
+ },
+ "targets": {
+  "realman": {
+   "same_scene": {
+    "mass_share": 0.10271779048448983,
+    "pair_share": 0.061320127952755904,
+    "ratio": 1.6751072431490808
+   },
+   "same_scene_same_position": {
+    "mass_share": 0.020319650014186577,
+    "pair_share": 0.005270054133858268,
+    "ratio": 3.8556814594445776
+   },
+   "eff_positives_per_anchor_mean": 54.75003027889248,
+   "n_batches": 200
+  },
+  "sim": {
+   "same_room": {
+    "mass_share": 0.0,
+    "pair_share": 0.0,
+    "ratio": null
+   },
+   "same_proxy_cell": {
+    "mass_share": 0.10030153364316752,
+    "pair_share": 0.08792445866141732,
+    "ratio": 1.1407694192285254
+   },
+   "eff_positives_per_anchor_mean": 59.936893609847196,
+   "n_batches": 200
+  }
+ },
+ "rules": {
+  "cue_unusable": false,
+  "cue_ratio": 1.012179784050318,
+  "scene_dominated": false,
+  "same_scene_mass": 0.10271779048448983,
+  "same_scene_ratio": 1.6751072431490808
+ },
+ "n": 25600,
+ "seed": 20261209,
+ "seconds": 3814.1607830524445
+}
