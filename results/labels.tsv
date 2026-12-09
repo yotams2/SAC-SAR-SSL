@@ -418,3 +418,11 @@ ipd16_nosac_d25_probe	-	ok	ipd16_nosac_d25: speech leakage SC2/SID/ER.
 ipd16_nosac_d50	-	ok	Data-scaling curve (12-08 23:25, Yotam; decisions b005523): ipd16_nosac on the nested stratified 1/2 subset of the 1x clips (25,000 clips, 60 ep, lr patience 4, 11,700 steps; seed 20261208; stats recomputed on the subset).
 nosacd50_final	-	ok	ipd16_nosac_d50 final encoder, frozen spatial probes (ls2x protocol).
 ipd16_nosac_d50_probe	-	ok	ipd16_nosac_d50: speech leakage SC2/SID/ER.
+specobj_c4sc2_s2	-	ok	Seed 2 of specobj_c4sc2 (12-09, Yotam; decisions 012b9b0): identical config except seed.
+specobjc4sc2s2_spec_probe	-	ok	c4sc2 s2: spectral encoder on SC2/SID/ER.
+specobjc4sc2s2_spec_on_spatial	-	ok	Leakage: c4sc2 s2 spectral encoder on the spatial tasks, frozen.
+specobj_c4sc2_s2_attn_probe	-	ok	c4sc2 s2: asis + one-query attention probe.
+specobj_clipsc2_s2	-	ok	Seed 2 of specobj_clipsc2 (12-09, Yotam; decisions 012b9b0): identical config except seed.
+specobjclipsc2s2_spec_probe	-	ok	clipsc2 s2: spectral encoder on SC2/SID/ER.
+specobjclipsc2s2_spec_on_spatial	-	ok	Leakage: clipsc2 s2 spectral encoder on the spatial tasks, frozen.
+specobj_clipsc2_s2_attn_probe	-	ok	clipsc2 s2: asis + one-query attention probe.
