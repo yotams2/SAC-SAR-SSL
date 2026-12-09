@@ -2,7 +2,7 @@
 #SBATCH --job-name=ssamba_snap_eval
 #SBATCH --account=public-users_v2
 #SBATCH --partition=gpu-general-pool
-#SBATCH --exclude=compute-0-[18,53,58,300,376,419,420]
+#SBATCH --exclude=compute-0-[18,53,58,284,300,376,419,420]
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
