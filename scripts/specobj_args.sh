@@ -60,3 +60,8 @@ ABSENT_SC2=$ABSENT_C2_2X,extra_tar=[],seg_cues_dir=null,seg_sac_lambda=0.0,seg_S
 # 12-08 23:25 (Yotam; results decisions b005523): c4sc2 = specobj_clipsc2 exactly except clip targets from C4's near-uniform
 # median rule (clip_target median) instead of perplexity 10; lambda_c = clipsc2's 0.11797370865446653, NOT recomputed.
 ARGS_C4SC2=("${ARGS_C2SC2[@]}" --clip-cues-dir /scratch200/yotams2/SAC-SAR-SSL/exp/eg18_cues_sc2 --clip-tau 0.12 --clip-target median --clip-perplexity 10 --clip-sac-lambda 0.11797370865446653)
+# 12-09 08:25 (Yotam; results decisions 012b9b0): seed 2 of clipsc2 and c4sc2 = the seed-1 configs except --seed 2
+# (lambda_c 0.11797370865446653 for both, not recomputed). Config diff vs the seed-1 args.json: only seed.
+ARGS_CLIPSC2_S2=("${ARGS_CLIPSC2[@]}" --clip-sac-lambda 0.11797370865446653 --seed 2)
+ARGS_C4SC2_S2=("${ARGS_C4SC2[@]}" --seed 2)
+EXCL_S2='compute-0-[18,53,58,282,284,291,300,376,419,420]'
