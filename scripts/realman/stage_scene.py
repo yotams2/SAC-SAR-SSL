@@ -108,7 +108,7 @@ def main(split, kind, scene, repo_path, out, local, info_dir):
         print(f'[stage] {kind} {tag}: done already', flush=True)
         return
     arc = os.path.join(L, 'a.rar')
-    r = subprocess.run(['curl', '-sfL', '--retry', '5', '--retry-delay', '20', '-m', '7200', URL + repo_path, '-o', arc,
+    r = subprocess.run(['curl', '-sfL', '-C', '-', '--retry', '20', '--retry-delay', '20', '--retry-all-errors', '--speed-limit', '1000000', '--speed-time', '300', URL + repo_path, '-o', arc,
                         '-w', '%{size_download} %{time_total} %{speed_download}'], capture_output=True, text=True, check=True)
     nbytes, tdl, spd = r.stdout.split()
     print(f'[stage] {kind} {tag}: downloaded {int(nbytes) / 1e9:.2f} GB in {float(tdl):.0f} s ({float(spd) / 1e6:.0f} MB/s)', flush=True)

@@ -26,6 +26,11 @@ Step 3: per label, the probe's direction(s) mapped back to cue space (w / sd), o
         in-subspace distance with the true label distance (|delta label|; SID: 1[different speaker]).
 Writes <out>/geometry.json, sv_spectrum.png, distance_shares.png, and <cache>/heldout_cues.npz (held-out paired-v2 cues
 for step 4). Usage: python teacher_geometry.py --out <results dir> --cache <scratch dir>
+Other RIR teachers (post-sprint step 1, A′-pad / A′-metric): --rir <rir_encoder dir> --pca centre (no PCA fitted for that
+teacher: centre with the fit-set mean, then L2; for A′ the PCA has k = d, a rotation, so this gives the same distances) and
+--spatial-only (skip the speech teacher). step3 then also holds 'spearman_full_distance' per set / cue: full cue distance
+vs |delta label| for the 6 labels and vs the reverb factor (|delta PC1| of z-scored oracle B's 5 non-TDOA dims, PC fitted
+on the paired training rooms; rir_compare.py's definition).
 """
 import argparse
 import json
@@ -159,7 +164,7 @@ def decompose(Xte, bases, pairs, labdist):
 	return out
 
 
-def spatial_geometry(Xtr, Xte, Btr_nat, Bte_nat, pairs):
+def spatial_geometry(Xtr, Xte, Btr_nat, Bte_nat, pairs, rf_te=None):
 	""" ridge directions for the 6 labels in cue space, then the distance split on held-out pairs, for two choices of
 		direction: 'readout' = the probe weight w / sd (as specified), 'pattern' = Cov(X) w (the encoding pattern,
 		Haufe et al. 2014: the direction along which the cue moves with the label; the readout can point into
@@ -177,6 +182,10 @@ def spatial_geometry(Xtr, Xte, Btr_nat, Bte_nat, pairs):
 	i, j = pairs
 	labdist = {lab: np.abs(Bte_nat[i, c] - Bte_nat[j, c]) for c, lab in enumerate(LABELS)}
 	geo = {}
+	dd = np.sqrt(((Xte[i] - Xte[j]) ** 2).sum(1))
+	geo['spearman_full_distance'] = {lab: spearman(dd, labdist[lab]) for lab in LABELS}
+	if rf_te is not None:
+		geo['spearman_full_distance']['reverb_factor'] = spearman(dd, np.abs(rf_te[i] - rf_te[j]))
 	for kind, D in (('readout', dirs), ('pattern', {k: C @ v for k, v in dirs.items()})):
 		bases = {f'label:{lab}': orth(D[lab][:, None]) for lab in LABELS}
 		bases['span:reverb(T60,DRR,C50)'] = orth(np.stack([D[l] for l in REVERB], 1))
@@ -217,25 +226,55 @@ def nn_partner(B):
 	return D.argmin(1)
 
 
+def spatial_steps23(a, sets, res, rf_te, log):
+	ref = json.load(open(f'{a.rir}/probes.json'))
+	res['step2']['random_init_reference_A_cue_set'] = ref.get('random_init')
+	res['step2']['trained_reference_A_cue_set_rir_encoder'] = ref.get('trained')
+	for sname, d in sets.items():
+		Bt, Bh = d['_Bnat']
+		pairs = random_pairs(len(Bh), 10000) if sname == 'cue' else all_pairs(len(Bh))
+		for t in ('A_before', 'A_after', 'B', 'HC'):
+			if t not in d:
+				continue
+			probes, geo = spatial_geometry(d[t][0], d[t][1], Bt, Bh, pairs, rf_te[sname])
+			res['step2'][f'{sname}/{t}'] = probes
+			if t != 'A_before':
+				res['step3'][f'{sname}/{t}'] = geo
+			log(f'steps 2-3 {sname}/{t}: ' + ', '.join(f'{k} {v["mae"]:.3f}' for k, v in probes.items()) +
+				(f' | residual share readout {geo["readout"]["residual_mean_share"]:.4f} pattern {geo["pattern"]["residual_mean_share"]:.4f}'
+				 f' | full-distance rho ' + ', '.join(f'{k} {v:.3f}' for k, v in geo['spearman_full_distance'].items()) if t != 'A_before' else ''))
+
+
 def main():
 	ap = argparse.ArgumentParser()
 	ap.add_argument('--out', required=True)
 	ap.add_argument('--cache', required=True)
+	ap.add_argument('--rir', default=RIR)
+	ap.add_argument('--pca', default=f'{PCA}/pca_spat.npz', help="pca_spat.npz, or 'centre'")
+	ap.add_argument('--spatial-only', action='store_true')
 	a = ap.parse_args()
 	os.makedirs(a.out, exist_ok=True)
 	os.makedirs(a.cache, exist_ok=True)
 	t0 = time.time()
 	log = lambda s: print(f'[geom {time.time() - t0:5.0f}s] {s}', flush=True)
 	# ---- spatial teachers
-	st = np.load(f'{RIR}/emb_stats.npz')
-	pz = np.load(f'{PCA}/pca_spat.npz')
-	Ez = {n: (np.load(f'{RIR}/emb_{n}.npy').astype(np.float64) - st['mean']) / st['std'] for n in ('paired_v2', 'unpaired8')}
-	Ac = {n: l2((v - pz['mean']) @ pz['components'].T) for n, v in Ez.items()}
+	st = np.load(f'{a.rir}/emb_stats.npz')
+	Ez = {n: (np.load(f'{a.rir}/emb_{n}.npy').astype(np.float64) - st['mean']) / st['std'] for n in ('paired_v2', 'unpaired8')}
+	if a.pca == 'centre':
+		mu = Ez['paired_v2'][:NP_TR].mean(0)  # pca_spat's mean is fitted on the paired training scenes too
+		Ac = {n: l2(v - mu) for n, v in Ez.items()}
+	else:
+		pz = np.load(a.pca)
+		Ac = {n: l2((v - pz['mean']) @ pz['components'].T) for n, v in Ez.items()}
+	log(f'RIR teacher {a.rir}, cue reduction {a.pca}')
 	bst = np.load(f'{CEIL}/oracle_B_stats.npz')
 	Bz = {n: np.load(f'{CEIL}/oracle_B_{n}.npy').astype(np.float64) for n in ('paired_v2', 'unpaired8')}
 	Bn = {n: v * bst['std'] + bst['mean'] for n, v in Bz.items()}
 	assert list(bst['names']) == LABELS, bst['names']
 	hc = np.load(f'{HC}.npy').astype(np.float64)
+	Rz = Bz['paired_v2'][:NP_TR, 1:]
+	pc1 = np.linalg.svd(Rz - Rz.mean(0), full_matrices=False)[2][0]
+	RF = {n: (v[:, 1:] - Rz.mean(0)) @ pc1 for n, v in Bz.items()}  # reverb factor (rir_compare.py)
 	# cue set (paired + unpaired) and paired set
 	cat = lambda d, tr: np.concatenate([d['paired_v2'][:NP_TR] if tr else d['paired_v2'][NP_TR:],
 										d['unpaired8'][:NU_TR] if tr else d['unpaired8'][NU_TR:]])
@@ -246,6 +285,18 @@ def main():
 					   'B': (Bz['paired_v2'][:NP_TR], Bz['paired_v2'][NP_TR:]), 'HC': (hc[:NP_TR], hc[NP_TR:]),
 					   '_Bnat': (Bn['paired_v2'][:NP_TR], Bn['paired_v2'][NP_TR:])}}
 	log('spatial teachers loaded: ' + ', '.join(f'{s}:{k} {v[0].shape}/{v[1].shape}' for s, d in sets.items() for k, v in d.items()))
+	rf_te = {'cue': cat(RF, 0), 'paired': RF['paired_v2'][NP_TR:]}
+	res = {'protocol': __doc__.split('Writes')[0], 'rir_dir': a.rir, 'pca': a.pca, 'step1': {}, 'step2': {}, 'step3': {}}
+	if a.spatial_only:
+		for sname, d in sets.items():
+			pos = nn_partner(d['B'][1])
+			for t, (tr, te) in d.items():
+				if not t.startswith('_'):
+					res['step1'][f'{sname}/{t}'] = spread(tr, te, pos)
+		spatial_steps23(a, sets, res, rf_te, log)
+		json.dump(res, open(f'{a.out}/geometry.json', 'w'), indent=1)
+		log(f'-> {a.out}/geometry.json (spatial only)')
+		return
 	# ---- speech teacher (pooled z-scored tokens; cached after the first run)
 	pooled_f = f'{a.cache}/speech_pooled_z.npy'
 	if os.path.exists(pooled_f):
@@ -274,7 +325,6 @@ def main():
 	ytr, yte = spk[~te_utt], spk[te_utt]
 	log(f'speech teacher: {S.shape}, cue k {Sc.shape[1]}, {te_utt.sum()} held-out utts, {len(np.unique(spk))} speakers, '
 		f'{len(np.setdiff1d(yte, ytr))} held-out speakers unseen in fit')
-	res = {'protocol': __doc__.split('Writes')[0], 'step1': {}, 'step2': {}, 'step3': {}}
 	# ---- step 1
 	for sname, d in sets.items():
 		pos = nn_partner(d['B'][1])
@@ -294,22 +344,7 @@ def main():
 	for t, (tr, te) in speech.items():
 		res['step1'][f'speech/{t}'] = spread(tr, te, pos)
 	log('step 1 done')
-	# ---- steps 2 + 3, spatial
-	ref = json.load(open(f'{RIR}/probes.json'))
-	res['step2']['random_init_reference_A_cue_set'] = ref.get('random_init')
-	res['step2']['trained_reference_A_cue_set_rir_encoder'] = ref.get('trained')
-	for sname, d in sets.items():
-		Bt, Bh = d['_Bnat']
-		pairs = random_pairs(len(Bh), 10000) if sname == 'cue' else all_pairs(len(Bh))
-		for t in ('A_before', 'A_after', 'B', 'HC'):
-			if t not in d:
-				continue
-			probes, geo = spatial_geometry(d[t][0], d[t][1], Bt, Bh, pairs)
-			res['step2'][f'{sname}/{t}'] = probes
-			if t != 'A_before':
-				res['step3'][f'{sname}/{t}'] = geo
-			log(f'steps 2-3 {sname}/{t}: ' + ', '.join(f'{k} {v["mae"]:.3f}' for k, v in probes.items()) +
-				(f' | residual share readout {geo["readout"]["residual_mean_share"]:.4f} pattern {geo["pattern"]["residual_mean_share"]:.4f}' if t != 'A_before' else ''))
+	spatial_steps23(a, sets, res, rf_te, log)
 	# ---- steps 2 + 3, speech (SID)
 	pairs = random_pairs(len(yte), 100000)
 	same = [np.where(yte == c)[0] for c in np.unique(yte)]

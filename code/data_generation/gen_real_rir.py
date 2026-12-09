@@ -18,8 +18,11 @@ import scipy
 import scipy.io
 import scipy.signal
 import soundfile
-import mat73
-import h5py
+try:  # TAU port (11-28): only the MIR / Mesh / dEchorate readers need these; not installed in the venvs
+    import mat73
+    import h5py
+except ImportError:
+    mat73 = h5py = None
 import json
 import pandas as pd
 from pathlib import Path
@@ -876,12 +879,15 @@ class ACERIRDataset():
         URL: https://zenodo.org/record/6257551
         Code: 
     """
-    def __init__(self, data_dir, fs, mic_dist_range=[0.03, 0.20], nmic_selected=2, c=340, save_dir=None):
+    def __init__(self, data_dir, fs, mic_dist_range=[0.03, 0.20], nmic_selected=2, c=340, save_dir=None, array_names=None):
 
         self.data_dirs = {'rir': data_dir + '/RIRN/',
                             'noise': data_dir + '/RIRN/',
                             'anno': data_dir + '/Data/',}
         self.array_names = ['Chromebook', 'Mobile', 'Lin8Ch','EM32'] # 'Single'  'Crucif', 
+        if array_names is not None:  # TAU port (11-28): e.g. only the 2-ch Chromebook array is staged
+            assert set(array_names) <= set(self.array_names), array_names
+            self.array_names = list(array_names)
         self.room_names = [ 'Building_Lobby', 'Lecture_Room_1', 'Lecture_Room_2', 
                             'Meeting_Room_1', 'Meeting_Room_2', 'Office_1', 'Office_2']
         self.array_pos_names = ['1', '2']
@@ -1187,6 +1193,8 @@ if __name__ == '__main__':
     parser.add_argument('--mic_dist_range', type=list, default=[0.03, 0.20], metavar='MicDistRange', help='range of microphone distances (default: [0.03, 0.20])')
     parser.add_argument('--read_dir', type=str, default='', metavar='ReadDir', help='read directory')
     parser.add_argument('--save_dir', type=str, default='', metavar='SaveDir', help='save directory')
+    parser.add_argument('--ace_arrays', type=str, nargs='+', default=None, help='ACE arrays to use (default: all four; TAU: Chromebook)')
+    parser.add_argument('--yes', action='store_true', help='regenerate without the interactive prompt (sbatch)')
     args = parser.parse_args()
 
     # opts = opt()
@@ -1217,7 +1225,7 @@ if __name__ == '__main__':
                 print('make dir: ' + save_dir)
             else:
                 print('existed dir: ' + save_dir)
-                msg = input('Sure to regenerate ' +data+ '? (Enter for yes)')
+                msg = '' if args.yes else input('Sure to regenerate ' +data+ '? (Enter for yes)')
                 if msg == '':
                     print('Regenerating ' +data)
 
@@ -1271,6 +1279,7 @@ if __name__ == '__main__':
                     nmic_selected=nmic,
                     mic_dist_range=mic_dist_range,
                     save_dir = save_dir,
+                    array_names = args.ace_arrays,
                 )
      
             if data=='rir':

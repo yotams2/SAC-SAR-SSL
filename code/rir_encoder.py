@@ -50,7 +50,18 @@ v2 result (11-23): TDOA still at the mean predictor (2.86); T60 0.0128 / DRR 1.0
   16 bins x 4 frames -> 224 tokens, no envelope tokens. Frames past rir_len are masked (key padding, pooling, targets);
   MAE masks 75% of each RIR's valid tokens. Objective / decoders / 50-50 / budget / probes as a1; embedding = one
   attention pool over the valid tokens (384-d), mean pool also reported. Report vs A′ / v2: code/rir_compare.py.
-Usage (GPU): python rir_encoder.py --out <dir> [--epochs 100] [--arch v1|v2|a1|a1u]   (--epochs 0: random-init embeddings + probes only)
+--rirs rirs_pad60 (A′-pad, Yotam 11-28 step 1a/1b): read <tar>.rirs_pad60.npz (zero padding past rir_len replaced by
+  white noise at -60 dB re peak, data_generation/pad_rirs.py) instead of <tar>.rirs.npz. probes.json then also holds
+  'length_only': ridge on log(observed length) = last nonzero sample of the RIRs the model sees (13,868 for every padded
+  RIR, so it must equal the mean predictor), next to 'length_only_true' (log rir_len, the leak the padding removes).
+--nce-w w (A′-metric, Yotam 11-28 step 1c; a1 + --rirs rirs_pad60 only): loss = A′'s reconstruction (50 / 50 mae / cross, on
+  the unaugmented batch, exactly as A′-pad) + w * symmetric NT-Xent (SimCLR; tau --nce-tau 0.1) on the POOLED 768-d
+  embedding (the V1b cue; L2-normalised, no projection head). Two views per RIR, each: fresh -60 dB noise past rir_len (new
+  seed), then (unless --nce-no-crop) a tail cut at c ~ U[max(4096, 0.8 rir_len), 13868) with fresh noise past c, then a
+  gain U(-6, 6) dB on the whole view. Channel swap is applied to the batch before the views (identical in both). Negatives:
+  the other 2B - 2 views in the batch. Measured step at the cut (paired v2, 400 RIRs; tail power just before c re the
+  -60 dB floor): earliest cut median 8.8 dB (5-95% 0.8 / 15.0), uniform cut median 5.1 dB (95% 12.2).
+Usage (GPU): python rir_encoder.py --out <dir> [--epochs 100] [--arch v1|v2|a1|a1u] [--rirs rirs|rirs_pad60] [--nce-w w]   (--epochs 0: random-init embeddings + probes only)
 Output: <dir>/rir_encoder.pth, emb_paired_v2.npy (12500, 384) fp32, emb_unpaired8.npy (25000, 384), emb_stats.npz
 (mean / std per dim over the paired TRAINING scenes [0, 12000): the V1 z-score), probes.json, train_log.jsonl.
 """
@@ -67,6 +78,7 @@ import torch.nn.functional as F
 
 D_DIR = '/scratch200/yotams2/SAC-SAR-SSL/data/MicSig'
 SETS = (('paired_v2', 'simu_paired_pretrain_v2.tar', 12000), ('unpaired8', 'simu_unpaired8_pretrain.tar', 22500))
+RIRS = 'rirs'  # file key: <tar>.<RIRS>.npz ('rirs' = original zero-padded, 'rirs_pad60' = noise-padded); set by --rirs
 FS, NFFT, HOP, NFR, LPAD = 16000, 512, 128, 112, 512 + 111 * 128
 PF, PT, NCH = 16, 4, 4
 ROWS, COLS = 256 // PF, NFR // PT
@@ -74,14 +86,14 @@ ROWS, COLS = 256 // PF, NFR // PT
 
 def load_lens():
 	""" true RIR lengths (N,) int64, rows in load_sets() order (A′-uniform's frame masks). """
-	return torch.from_numpy(np.concatenate([np.load(os.path.join(D_DIR, tar + '.rirs.npz'))['rir_len'] for _, tar, _ in SETS]))
+	return torch.from_numpy(np.concatenate([np.load(os.path.join(D_DIR, f'{tar}.{RIRS}.npz'))['rir_len'] for _, tar, _ in SETS]))
 
 
 def load_sets():
 	""" -> rir (N, 2, L) fp16 tensor (CPU), labels dict of (N,) float64, is_test (N,) bool, set_slices. """
 	rirs, lab, test, slices, n0 = [], {k: [] for k in ('TDOA', 'T60', 'DRR', 'C50')}, [], {}, 0
 	for name, tar, n_train in SETS:
-		z = np.load(os.path.join(D_DIR, tar + '.rirs.npz'))
+		z = np.load(os.path.join(D_DIR, f'{tar}.{RIRS}.npz'))
 		r = z['rir']
 		S = r.shape[0]
 		m = np.load(os.path.join(D_DIR, tar + '.meta.npz'), allow_pickle=True)
@@ -513,6 +525,31 @@ class RIRMAE3U(nn.Module):
 		return self.loss_cross(pe, pw, vm, valid) if mode == 'cross' else self.loss_mae(pe, vm, valid)
 
 
+def nce_view(x, lens, crop, frac=0.8, gain_db=6.0, floor=1e-3):
+	""" x (B, 2, L) float on GPU (noise-padded RIRs, channel swap already applied), lens (B,) -> one augmented view. """
+	B, _, L = x.shape
+	t = torch.arange(L, device=x.device)[None]
+	cut = lens.to(x.device).clone()
+	if crop:
+		lo = torch.clamp((frac * lens.to(x.device).float()).long(), min=4096)
+		lo = torch.minimum(lo, torch.full_like(lo, L - 1))
+		cut = lo + (torch.rand(B, device=x.device) * (L - lo).float()).long()
+		cut = torch.minimum(cut, lens.to(x.device))  # a cut past rir_len only renews noise
+	keep = (t < cut[:, None])[:, None]  # (B, 1, L)
+	v = torch.where(keep, x, torch.randn_like(x) * floor)
+	g = 10 ** ((torch.rand(B, 1, 1, device=x.device) * 2 - 1) * gain_db / 20)
+	return v * g
+
+
+def nt_xent(z1, z2, tau):
+	z = F.normalize(torch.cat([z1, z2]).float(), dim=-1)
+	sim = z @ z.T / tau
+	n = z1.shape[0]
+	sim.fill_diagonal_(float('-inf'))
+	tgt = torch.cat([torch.arange(n, 2 * n), torch.arange(0, n)]).to(z.device)
+	return F.cross_entropy(sim, tgt)
+
+
 @torch.no_grad()
 def embed_all(model, rir, dev, bs=512, fn='embedding', lens=None):
 	model.eval()
@@ -555,6 +592,15 @@ def xcorr_tdoa(rir_dp):
 	return np.argmax(vals, 1) - L
 
 
+def observed_len(rir, bs=1024):
+	""" (N,) last nonzero sample + 1 over both channels: the length an encoder can see in its input. """
+	out = []
+	for b in range(0, len(rir), bs):
+		nz = (rir[b:b + bs] != 0).any(1)  # (B, L)
+		out.append(nz.shape[-1] - nz.flip(-1).float().argmax(-1))
+	return torch.cat(out).numpy().astype(np.float64)
+
+
 def probes(emb, lab, test, extra=None):
 	res = {}
 	tr, te = ~test, test
@@ -575,14 +621,24 @@ def main():
 	ap.add_argument('--warmup-frac', type=float, default=0.05)
 	ap.add_argument('--seed', type=int, default=1)
 	ap.add_argument('--arch', choices=['v1', 'v2', 'a1', 'a1u'], default='v1')
+	ap.add_argument('--rirs', default='rirs', choices=['rirs', 'rirs_pad60'])
+	ap.add_argument('--nce-w', type=float, default=0.0)
+	ap.add_argument('--nce-tau', type=float, default=0.1)
+	ap.add_argument('--nce-no-crop', action='store_true')
+	ap.add_argument('--nce-crop-frac', type=float, default=0.8)
 	ap.add_argument('--ceiling-dir', default='/scratch200/yotams2/SAC-SAR-SSL/exp/rir_encoder/ceiling')
 	a = ap.parse_args()
 	os.makedirs(a.out, exist_ok=True)
+	global RIRS
+	RIRS = a.rirs
 	torch.manual_seed(a.seed); np.random.seed(a.seed)
 	dev = 'cuda'
 	rir, lab, test, slices = load_sets()
 	U = a.arch == 'a1u'
 	lens = load_lens() if U else None
+	NCE = a.nce_w > 0
+	assert not NCE or (a.arch == 'a1' and a.rirs == 'rirs_pad60'), '--nce-w: A′-metric is a1 on the padded RIRs'
+	nlens = load_lens() if NCE else None
 	assert lens is None or len(lens) == len(rir)
 	tr_idx = np.where(~test)[0]
 	model = {'v1': RIRMAE, 'v2': RIRMAE2, 'a1': RIRMAE3, 'a1u': RIRMAE3U}[a.arch]().to(dev)
@@ -616,10 +672,17 @@ def main():
 	# reference rows: random init, and TDOA from the direct-path cross-correlation
 	t0 = time.time()
 	report['random_init'] = probes(embed_all(model, rir, dev, lens=lens), lab, test)
-	rdp = np.concatenate([np.load(os.path.join(D_DIR, tar + '.rirs.npz'))['rir_dp'] for _, tar, _ in SETS])
+	rdp = np.concatenate([np.load(os.path.join(D_DIR, f'{tar}.{RIRS}.npz'))['rir_dp'] for _, tar, _ in SETS])
 	xt = xcorr_tdoa(rdp)
 	sign = 1 if np.abs(xt - lab['TDOA']).mean() <= np.abs(-xt - lab['TDOA']).mean() else -1
 	report['xcorr_tdoa_direct_path'] = dict(mae_test=float(np.abs(sign * xt[test] - lab['TDOA'][test]).mean()), sign=sign)
+	for key, ln in (('length_only', observed_len(rir)), ('length_only_true', load_lens().numpy().astype(np.float64))):
+		X = np.log(ln)[:, None]
+		report[key] = probes(X, lab, test)
+		report[key]['_length'] = dict(min=float(ln.min()), max=float(ln.max()), n_distinct=int(len(np.unique(ln))))
+	print(f"[ref] T60 from log(observed RIR length) {report['length_only']['T60']['mae']:.4f} "
+		  f"(lengths {report['length_only']['_length']}); from log(true rir_len) {report['length_only_true']['T60']['mae']:.4f}; "
+		  f"mean predictor {report['length_only']['T60']['mean_baseline']:.4f}", flush=True)
 	print(f"[ref] random init {json.dumps({t: round(v['mae'], 4) for t, v in report['random_init'].items()})}; "
 		  f"mean baseline {json.dumps({t: round(v['mean_baseline'], 4) for t, v in report['random_init'].items()})}; "
 		  f"xcorr TDOA (direct path) MAE {report['xcorr_tdoa_direct_path']['mae_test']:.3f} samples ({time.time() - t0:.0f} s)", flush=True)
@@ -635,13 +698,21 @@ def main():
 		for ep in range(a.epochs):
 			model.train()
 			perm = torch.from_numpy(np.random.permutation(tr_idx))
-			tot, nb = 0.0, 0
+			tot, nb, tot_nce = 0.0, 0, 0.0
 			for b in range(0, len(perm) - a.bs + 1, a.bs):
 				x = rir[perm[b:b + a.bs]].to(dev, non_blocking=True)
 				sw = torch.rand(x.shape[0], device=dev) < 0.5
 				x = torch.where(sw[:, None, None], x.flip(1), x)
 				with torch.autocast('cuda', dtype=torch.bfloat16):
 					loss = model(x, lens=lens[perm[b:b + a.bs]].to(dev)) if U else model(x)
+					if NCE:
+						xl = nlens[perm[b:b + a.bs]].to(dev)
+						xf = x.float()
+						crop = not a.nce_no_crop
+						ln = nt_xent(model.embedding(nce_view(xf, xl, crop, a.nce_crop_frac)),
+									 model.embedding(nce_view(xf, xl, crop, a.nce_crop_frac)), a.nce_tau)
+						tot_nce += ln.item()
+						loss = loss + a.nce_w * ln
 				opt.zero_grad(set_to_none=True)
 				loss.backward()
 				torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -655,7 +726,7 @@ def main():
 				vls = {m: float(np.mean([(model(rir[te_idx[b:b + 512]].to(dev), m, **kw(b)) if m else model(rir[te_idx[b:b + 512]].to(dev))).item()
 										 for b in range(0, len(te_idx), 512)])) for m in modes}
 				vl = float(np.mean(list(vls.values())))
-			rec = dict(epoch=ep + 1, step=step, train=tot / nb, val=vl, lr=sched.get_last_lr()[0], min=(time.time() - t0) / 60)
+			rec = dict(epoch=ep + 1, step=step, train=tot / nb, train_nce=tot_nce / nb, val=vl, lr=sched.get_last_lr()[0], min=(time.time() - t0) / 60)
 			if a.arch in ('a1', 'a1u'):
 				rec.update({f'val_{m}': v for m, v in vls.items()})
 			log.write(json.dumps(rec) + '\n'); log.flush()
@@ -693,8 +764,8 @@ def main():
 	json.dump(report, open(os.path.join(a.out, 'probes.json'), 'w'), indent=1)
 	key = 'trained' if n_steps > 0 else 'this_model'
 	print('[probes] test MAE on held-out rooms (TDOA samples, T60 s, DRR dB, C50 dB)')
-	for row in ('random_init', key) + (('trained_meanpool',) if 'trained_meanpool' in report else ()):
-		print(f'  {row:12s} ' + '  '.join(f"{t} {v['mae']:.4f}{' (edge)' if v['edge'] else ''}" for t, v in report[row].items()))
+	for row in ('length_only', 'length_only_true', 'random_init', key) + (('trained_meanpool',) if 'trained_meanpool' in report else ()):
+		print(f'  {row:16s} ' + '  '.join(f"{t} {v['mae']:.4f}{' (edge)' if v['edge'] else ''}" for t, v in report[row].items() if not t.startswith('_')))
 	print(f"  {'mean':12s} " + '  '.join(f"{t} {v['mean_baseline']:.4f}" for t, v in report['random_init'].items()))
 	print(f"[done] -> {a.out}", flush=True)
 
