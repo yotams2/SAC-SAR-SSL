@@ -282,9 +282,9 @@ Checkpoint locations (cleanup 2026-12-08 05:16, Yotam 12-07 ~16:40): the parked 
 
 | label | status | pretrain run (ckpt) | data | TDOA | T60 | DRR | C50 | ABS | description |
 |---|---|---|---|---|---|---|---|---|---|
+| nosacd25_final | ok | ipd16_nosac_d25 | unpaired-4s v1 | frz 2.10 | frz 0.067 | frz 1.70 | frz 0.49 | frz 0.06 | ipd16_nosac_d25 final encoder, frozen spatial probes (ls2x protocol). |
 | sacd25_final | ok | ipd16_sac_d25 | unpaired-4s v1 | frz 2.20 | frz 0.073 | frz 1.72 | frz 0.53 | frz 0.06 | ipd16_sac_d25 final encoder, frozen spatial probes (ls2x protocol). |
 | sacd50_final | ok | ipd16_sac_d50 | unpaired-4s v1 | frz 1.83 | frz 0.061 | frz 1.55 | frz 0.45 | frz 0.06 | ipd16_sac_d50 final encoder, frozen spatial probes (ls2x protocol). |
-| nosacd25_final | ok | ipd16_nosac_d25 | unpaired-4s v1 | frz 2.10 | frz 0.067 | frz 1.70 |  |  | ipd16_nosac_d25 final encoder, frozen spatial probes (ls2x protocol). |
 | specobjclipsc2_s2_spec_on_spatial | ok | specobj_clipsc2_s2 | sc2_simu_pretrain.tar | frz 2.93 | frz 0.113 | frz 2.48 |  |  | Leakage: clipsc2 s2 spectral encoder on the spatial tasks, frozen. |
 | nosacd50_final | ok | ipd16_nosac_d50 | unpaired-4s v1 | frz 2.41 | frz 0.062 | frz 1.67 | frz 0.46 | frz 0.05 | ipd16_nosac_d50 final encoder, frozen spatial probes (ls2x protocol). |
 | specobjc4sc2_s2_spec_on_spatial | ok | specobj_c4sc2_s2 | sc2_simu_pretrain.tar | frz 2.96 | frz 0.113 | frz 2.51 |  |  | Leakage: c4sc2 s2 spectral encoder on the spatial tasks, frozen. |

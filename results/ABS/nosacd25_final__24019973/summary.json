@@ -1,0 +1,32 @@
+{
+  "task": "ABS",
+  "experiment": "nosacd25_final",
+  "model": "upstream ssamba_spatial\nssamba_ckpt /scratch200/yotams2/SAC-SAR-SSL/exp/ssamba_pretrain/ipd16_nosac_d25/encoder_final.pth\nfill none\ntoken all\ninput ipd\npatch 16x16\nstem False\nnframes None",
+  "job_id": "24019973",
+  "status": "done",
+  "date": "2026-12-10T08:09:59+02:00",
+  "collected_at": "2026-12-10T08:10:44+02:00",
+  "seed": null,
+  "lr": null,
+  "frozen": true,
+  "git_commit": null,
+  "ckpt_dir": "/tmp/job_24019973/exp/ABS/nosacd25_final",
+  "metrics": {
+    "lineareval": {
+      "lowest": 0.05785244703292847,
+      "mean": 0.05785244703292847,
+      "seed_std": 0.0,
+      "n_trials": 1,
+      "mean_test_std": 0.04001957178115845,
+      "trials": [
+        {
+          "trial_idx": 0,
+          "lr_idx": 0,
+          "bs_idx": 0,
+          "metric_test": 0.05785244703292847,
+          "loss_test": 0.004948468650924042
+        }
+      ]
+    }
+  }
+}
