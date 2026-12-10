@@ -22,4 +22,5 @@ print('rules', r)
 sys.exit(1 if (r['cue_unusable'] or r['scene_dominated']) else 0)
 PY
 grep -q '^\[dry run\] PASS' "$DRY" || { echo "GATE FAIL: dry run did not PASS"; exit 1; }
+source "$HOME/SAC-SAR-SSL/scripts/space_guard.sh"; space_guard 60 || { echo "GATE FAIL: < 60 GB free on /scratch200"; exit 1; }  # 12-10: disk check before the runs start
 echo "$(date) GATE PASS"

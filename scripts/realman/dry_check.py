@@ -18,7 +18,7 @@ st2x = json.load(open(f'{E}/ipd16_sac_2x/norm_stats.json'))
 for arm, want in ARMS.items():
 	N = load(f'{O}/{arm}')
 	d = {k: (R.get(k, '<absent>'), N.get(k, '<absent>')) for k in set(R) | set(N) if k not in local and N.get(k, '<absent>') != R.get(k, '<absent>')}
-	NEW_AT_DEFAULT = {'grad_share_every': 0}  # trainer keys newer than sac_2x, at their defaults (12-09)
+	NEW_AT_DEFAULT = {'grad_share_every': 0, 'train_subset': None}  # trainer keys newer than sac_2x, at their defaults = off (12-09; train_subset 12-10)
 	newdef = {k: v for k, v in d.items() if k in NEW_AT_DEFAULT and k not in R and N.get(k) == NEW_AT_DEFAULT[k]}
 	d = {k: v for k, v in d.items() if k not in newdef}
 	print(f'[diff] {arm}: new trainer keys at default (allowed): {newdef or "none"}')
