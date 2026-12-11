@@ -1,13 +1,13 @@
 # RealMAN: distance, elevation and DRR probes (REPORT-ONLY)
 
 Request: Yotam, 2026-12-11. No rules are attached. **Nothing here may be used for selection.**
-Updated: 2026-12-11 09:57. Jobs 24048219 (probes) and 24048241 (label check), CPU. Code: SAC-SAR-SSL `scripts/realman/probe_distance.py`, `distance_sens.py`.
+Updated: 2026-12-12 01:05 (DRR §5). Jobs 24048219 (probes) and 24048241 (label check), CPU. Code: SAC-SAR-SSL `scripts/realman/probe_distance.py`, `distance_sens.py`.
 
 | Part | Status |
 |---|---|
 | Distance probe | done for the baselines; RealMAN runs to be added as their embeddings appear |
 | Elevation probe | done; no usable signal |
-| DRR probe | download approved 12-12; staging running (job 24059800, 39 scenes, node-local) |
+| DRR probe | **done 12-12** (staging 24059800, report 24060099); see §5. The T60 check fails (positive, not negative) |
 
 ## 1. Distance
 
@@ -111,3 +111,38 @@ Planned checks once approved:
 - recording noise against E_residual, taken from pauses in the clean channel-0 recordings, with the resulting DRR bias.
 
 **Position caveat:** DRR comes from channel 0, the array centre. The embeddings use mics 9 and 13, which are **6 cm** from the centre (the 6-cm ring; 12 cm apart), not 3 cm.
+
+## 5. DRR results (2026-12-12, REPORT-ONLY)
+
+Jobs: staging array 24059800 (39 scenes, node-local, rars deleted after use) and report 24060099 (`drr_aggregate.py` → `probe_ci.py`). Labels: `/scratch200/yotams2/realman/drr/drr_labels.json`, checks: `drr_checks.json`. DRR = 10·log10(E_dp / E_res) on channel 0 at 48 kHz, whole utterance, with `dp_speech` used as given (no shift, no gain fit).
+
+**Coverage:** 22,040 clips staged, no missing tasks; probe split 6,000 / 1,142 / 1,528, all labelled. DRR median −4.1 dB, 5–95 % range −12.9 to +3.1 dB.
+
+### Checks
+
+| Check | Result | Reading |
+|---|---|---|
+| Alignment | best lag ≠ 0 in 29 % of clips (median 4.5 ms, p95 17.6 ms); the zero-lag correlation is 88 % of the peak (median), but 24 % at p5. Shifting to the peak would change DRR by 0.18 dB (median), 0.96 dB (p95) | the off-zero peaks are mostly reflections; small effect. Kept at lag 0 |
+| Gain (least squares, dp → ch0) | p5 / median / p95 0.61 / 1.01 / 1.50 | median matches; spread is reverberant energy correlated with dp |
+| Noise | noise share of E_res median 10.6 %, p95 33 %, max 81 %; never above E_res. DRR bias median **+0.49 dB**, p95 **+1.76 dB** (DRR is underestimated) | larger than the smoke test suggested (≈ 1 % in LivingRoom5). Not corrected in the labels; `drr_nc` (noise-corrected) is stored next to them |
+| Crop vs whole utterance | r 0.992, median |Δ| 0.23 dB (8,670 clips) | the 4-s crop's DRR ≈ the utterance's |
+| **T60 correlation (scene means, n = 28)** | **Pearson +0.33 (log T60 +0.31), Spearman +0.34** | **FAILS the expectation (negative).** Longer-T60 scenes here are large spaces (parking, courts, lobby, auditorium) where the source sits closer to the array than the critical distance would suggest, so room volume, not T60, likely drives DRR across scenes. Not tested; within-scene distance is the cleaner check (§1 labels) |
+
+### Test DRR MAE (dB), scene bootstrap 95 % CI and LOSO range (7 test scenes, 1,528 clips)
+
+| Model | MAE | boot 95 % | LOSO |
+|---|---|---|---|
+| ipd16_sac_sim2rm | **1.69** | 1.05–2.62 | 1.21–1.81 |
+| PinnaNet | 1.69 | 1.17–2.31 | 1.38–1.82 |
+| GRAM-T | 1.69 | 1.09–2.48 | 1.29–1.81 |
+| ipd16_sac_rm | 1.77 | 1.31–2.31 | 1.50–1.91 |
+| CCSR + SAC | 1.98 | 1.35–2.66 | 1.66–2.17 |
+| ipd16_sac_2x | 2.07 | 1.45–2.85 | 1.69–2.25 |
+| ipd16_nosac_2x | 2.10 | 1.29–3.26 | 1.51–2.29 |
+| CCSR | 2.68 | 1.50–4.18 | 1.97–2.97 |
+| ipd16_random | 2.86 | 2.40–3.27 | 2.71–2.97 |
+| ipd16_nosac_rm (collapsed) | 2.89 | 2.34–3.36 | 2.68–3.03 |
+| *predict the train mean* | 4.06 | 3.00–4.83 | 3.79–4.42 |
+
+**Reading:** every trained encoder beats the mean (4.06 dB) and the random encoder (2.86). The top four (sac_sim2rm, PinnaNet, GRAM-T, sac_rm; 1.69–1.77 dB) cannot be separated: their CIs overlap almost entirely. Real-data training moves ipd16 SAC from 2.07 (sac_2x) to 1.69–1.77, consistent with the TDOA direction but not tested by any rule. Unlike TDOA, GRAM-T is level with the best here. Caveats: labels are biased by noise (≈ +0.5 dB median) and come from channel 0 (6 cm from the probed pair); the T60 check failed, so these numbers measure "DRR as RealMAN's dp defines it", not a validated room-acoustic quantity.
+
