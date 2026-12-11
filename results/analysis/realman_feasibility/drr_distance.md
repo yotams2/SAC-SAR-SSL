@@ -11,7 +11,7 @@ Updated: 2026-12-11 09:57. Jobs 24048219 (probes) and 24048241 (label check), CP
 
 ## 1. Distance
 
-SAC-trained ipd16 is best: 0.50 m, against 0.56 m without SAC and 0.84 m for predicting the mean.
+SAC-trained ipd16 is best: 0.50 m, against 0.56 m without SAC and 0.83 m for predicting the mean.
 
 | Model | val MAE (m) | TEST MAE (m) | scene mean | r | TEST without suspect labels |
 |---|---|---|---|---|---|
