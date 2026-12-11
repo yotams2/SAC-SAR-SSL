@@ -55,3 +55,21 @@ Neither is part of the pre-registered rules. Code: SAC-SAR-SSL `scripts/realman/
 | untrained ipd16 | 0.890 | 0.683 – 1.116 | 0.796 – 0.940 |
 
 RealMAN pretraining does not change distance: sac_rm 0.504 and sac_sim2rm 0.524, against sac_2x 0.503.
+
+## Epoch-10 snapshots, SAC vs no-SAC (EXPLORATORY, 2026-12-12 01:10; no rule; Yotam's night plan item 2)
+
+Epoch 10 = step 3,900, before both no-SAC divergences (nosac_rm step 6,400; nosac_rm_r2 step 4,445), so both no-SAC snapshots are pre-collapse. Same probe protocol (ridge, val-chosen alpha, 7 test scenes / 1,528 clips, scene bootstrap 4,000 draws). Jobs 24060095–98; embeddings `exp/realman_probe_ep10`.
+
+| Model @ ep10 | TDOA µs (boot 95 %) | Distance m | DRR dB |
+|---|---|---|---|
+| ipd16_sac_rm | **40.5** (34.5–46.6) | 0.552 | 1.97 |
+| ipd16_nosac_rm (original) | 56.2 (49.9–62.0) | **0.535** | **1.74** |
+| ipd16_nosac_rm_r2 | 58.2 (48.9–69.9) | 0.562 | 1.80 |
+
+| Ratio sac / nosac | vs r2: ratio (boot 95 %, LOSO) | vs original |
+|---|---|---|
+| TDOA | **0.696** (0.59–0.79; LOSO 0.66–0.73, all ≤ 0.95) | **0.721** (0.59–0.85; LOSO 0.68–0.77) |
+| Distance | 0.982 (0.94–1.05) | 1.031 (0.96–1.17) |
+| DRR | 1.091 (0.90–1.57) | 1.129 (0.99–1.33) |
+
+**Reading (exploratory):** at matched epoch-10 checkpoints SAC gives a ≈ 30 % lower TDOA error on real data, robust to every scene drop and every bootstrap draw. Distance shows no difference, and DRR leans towards no-SAC (CIs include 1). For reference, final sac_rm is 38.6 µs (ep10 40.5). This is not the pre-registered test; the clipped pair is (SAC HELPS ON REAL, clipped).
