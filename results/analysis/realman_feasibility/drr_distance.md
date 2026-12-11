@@ -7,7 +7,7 @@ Updated: 2026-12-11 09:57. Jobs 24048219 (probes) and 24048241 (label check), CP
 |---|---|
 | Distance probe | done for the baselines; RealMAN runs to be added as their embeddings appear |
 | Elevation probe | done; no usable signal |
-| DRR probe | **not started: needs a ~210 GB transient download, waiting for Yotam** |
+| DRR probe | download approved 12-12; staging running (job 24059800, 39 scenes, node-local) |
 
 ## 1. Distance
 
@@ -33,6 +33,8 @@ SAC-trained ipd16 is best: 0.50 m, against 0.56 m without SAC and 0.83 m for pre
 Protocol: same probe tar, splits, standardisation and alpha grid as the TDOA probe. Alpha is chosen on validation separately for each target. Car scenes and Gym P0011 are excluded.
 
 Baseline count: the request says 9 models; embeddings exist for 7 baselines, plus the collapsed nosac_rm.
+
+**Update 2026-12-12 00:35:** RealMAN runs added: ipd16_sac_rm **0.504 m** and ipd16_sac_sim2rm **0.524 m** (sac_2x 0.503). Scene-bootstrap CIs are in `rules_readout.md`. No valid no-SAC RealMAN run exists: nosac_rm_r2 was stopped by the loss guard.
 
 ### Per test scene (MAE, m)
 | Scene | labels: mean ± std (m) | ipd16_sac_2x | ipd16_nosac_2x | PinnaNet | train mean |
