@@ -16,7 +16,7 @@ set -euo pipefail
 source "$HOME/sac-ssamba/env.sh"
 export SAC_SSAMBA_SRC=$HOME/sac-ssamba/src HF_HUB_OFFLINE=1
 TAR=/scratch200/yotams2/SAC-SAR-SSL/data/MicSig/realman_probe.tar
-OUT=/scratch200/yotams2/SAC-SAR-SSL/exp/realman_probe
+OUT=${EMB_OUT:-/scratch200/yotams2/SAC-SAR-SSL/exp/realman_probe}  # EMB_OUT: exploratory dirs (12-12)
 echo "$(date) $(hostname) job ${SLURM_JOB_ID:-local} $(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1): $*"
 echo "git $(git -C "$HOME/SAC-SAR-SSL" rev-parse --short HEAD)"
 "$PYTHON" -u "$HOME/SAC-SAR-SSL/scripts/realman/embed_probe.py" "$TAR" "$OUT" "$@"

@@ -36,7 +36,7 @@ if [ -f "$EXP/encoder_final.pth" ]; then echo "$(date) $LABEL already finished";
 
 # queue the next 12-h piece once per job id (a requeued job keeps its id and must not queue a second one)
 if [ -n "${SLURM_JOB_ID:-}" ] && [ -z "${NO_CHAIN:-}" ] && [ ! -f "$EXP/.chained_${SLURM_JOB_ID}" ]; then
-	next=$(sbatch --parsable ${EXCLUDE:+--exclude=$EXCLUDE} --dependency=afterany:${SLURM_JOB_ID} --chdir="$REPO_ROOT" \
+	next=$(sbatch --parsable --job-name="${SLURM_JOB_NAME:-ssamba_spat_pre}" ${EXCLUDE:+--exclude=$EXCLUDE} --dependency=afterany:${SLURM_JOB_ID} --chdir="$REPO_ROOT" \
 		"$REPO_ROOT/scripts/ssamba_spatial_pretrain.sbatch" "$LABEL" "$@")
 	echo "$next" > "$EXP/.chained_${SLURM_JOB_ID}"
 	echo "next piece: $next"
@@ -52,6 +52,11 @@ if [ "$rc" -eq 0 ] && [ -f "$EXP/encoder_final.pth" ]; then touch "$EXP/.done"; 
 # loss guard fired (12-11): put it at the top of ~/STATUS.md
 if [ "$rc" -ne 0 ] && [ -f "$EXP/GUARD_FIRED.json" ]; then
 	sed -i "1a **!! LOSS GUARD FIRED $(date '+%F %H:%M'): $LABEL (job ${SLURM_JOB_ID:-local}) stopped; see $EXP/GUARD_FIRED.json**" "$HOME/STATUS.md" || true
+	# STOP_WITH (12-12, clipped pair): cancel the partner run(s) too (job names = labels; chained pieces keep the name)
+	for P in ${STOP_WITH:-}; do
+		scancel -u "$USER" --name="$P" && sed -i "1a **!! STOPPED $P too (partner of $LABEL, loss guard; pre-registered stop condition)**" "$HOME/STATUS.md" || true
+		scancel -u "$USER" --name="gate_$P" || true
+	done
 fi
 # A crash (Python exits on its own with an error) stops the chain, so a bug can't loop through 12-h pieces.
 # Time limit and preemption kill the job before this line runs, so they keep the next piece.

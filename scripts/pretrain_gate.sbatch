@@ -19,7 +19,7 @@
 # Usage, from the SAC-SAR-SSL root:
 #   sbatch --dependency=afterany:<first piece> scripts/pretrain_gate.sbatch <exp dir> <first piece id> <eval script>
 set -uo pipefail
-EXP=$1 PIECE=$2 EVAL=$3
+EXP=$1 PIECE=$2 EVAL=$3; export EXP
 REPO_ROOT=${SLURM_SUBMIT_DIR:-$(pwd)}
 cd "$REPO_ROOT"
 echo "$(date) gate job ${SLURM_JOB_ID:-local}: $EXP (first piece $PIECE) -> $EVAL"

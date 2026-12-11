@@ -59,7 +59,8 @@ def build(model, dev):
 	if model == 'ipd16_random':
 		ds = pp.load_ipd16_model('random', dev, template_ckpt=f'{ENC}/ipd16_nosac/encoder_final.pth'); ck = 'random (ipd16_nosac stats)'
 	else:
-		ck = f'{ENC}/{model}/encoder_final.pth'
+		base, _, ep = model.partition('@')  # 'label@ep10' -> encoder_epoch10.pth (exploratory 12-12)
+		ck = f'{ENC}/{base}/encoder_epoch{ep[2:]}.pth' if ep else f'{ENC}/{model}/encoder_final.pth'
 		ds = pp.load_ipd16_model(ck, dev)
 	ds.eval()
 	return (lambda ws: probe._ipd16_batch(ds, ws, 'sc2')), {'ckpt': ck, 'readout': "pretrain_probe._ipd16_batch(.., 'sc2') mean pooling"}
@@ -91,7 +92,7 @@ def main():
 			ids[split] = np.array([r['i'] for r in rows])
 			assert np.isfinite(Z[split]).all(), (split, 'non-finite')
 			print(f'[{model}] {split}: {Z[split].shape} ({time.time() - t0:.0f} s)', flush=True)
-	tag = model + ('_smoke' if smoke else '')
+	tag = model.replace('@', '_') + ('_smoke' if smoke else '')
 	dst = os.path.join(out_dir, f'{tag}.npz')
 	with open(dst + '.part', 'wb') as fh:  # atomic: other jobs' probe step globs *.npz
 		np.savez(fh, **{f'Z_{k}': v for k, v in Z.items()}, **{f'ids_{k}': v for k, v in ids.items()})

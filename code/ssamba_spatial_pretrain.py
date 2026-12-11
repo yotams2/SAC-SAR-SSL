@@ -571,6 +571,9 @@ def main():
 	ap.add_argument('--seg-r2-every', type=int, default=0, help='also log the held-out segment R² every N steps (ridge mode; dry runs)')
 	ap.add_argument('--grad-share-every', type=int, default=0,
 					help='RealMAN λ check (12-09): log each loss term\'s share of the encoder gradient every N steps (diagnostic; default off)')
+	ap.add_argument('--clip-grad-norm', type=float, default=0.0,
+					help='clip the total grad norm over all trainable parameters to this value; 0 = off (12-12)')
+	ap.add_argument('--log-grad-norm', action='store_true', help='write grad_norm.jsonl: total / encoder grad norm before clipping, every step (12-12)')
 	ap.add_argument('--loss-guard', type=float, default=0.0,
 					help='stop (exit 1, GUARD_FIRED.json) if a batch loss is non-finite or > N x the mean of the last 200 steps; 0 = off (12-11)')
 	ap.add_argument('--warmup-head-steps', type=int, default=0,
@@ -699,6 +702,9 @@ def main():
 		total_steps = min(total_steps, args.max_steps)
 	model.train()
 	enc_trainable = [p for p in model.encoder.parameters() if p.requires_grad]
+	all_trainable = [p for p in model.parameters() if p.requires_grad]
+	enc_ids = {id(p) for p in enc_trainable}
+	gnf = open(os.path.join(args.exp_dir, 'grad_norm.jsonl'), 'a') if (args.log_grad_norm or args.clip_grad_norm) else None
 	frozen = None
 
 	def set_warmup(on):
@@ -738,6 +744,18 @@ def main():
 				raise RuntimeError(f'non-finite loss at step {step}: { {k: float(v) for k, v in out.items()} }')
 			opt.zero_grad(set_to_none=True)
 			out['loss'].backward()
+			if gnf is not None:  # total norm over all trainable params (what clipping acts on) + encoder-only, before clipping
+				gs = [(p.grad.detach(), id(p) in enc_ids) for p in all_trainable if p.grad is not None]
+				nt = torch.stack([torch.linalg.vector_norm(g, 2) for g, _ in gs])
+				ne = torch.stack([n for n, (_, e) in zip(nt, gs) if e]) if any(e for _, e in gs) else nt.new_zeros(1)
+				gn, gn_enc = float(torch.linalg.vector_norm(nt, 2)), float(torch.linalg.vector_norm(ne, 2))
+				clipped = bool(args.clip_grad_norm and gn > args.clip_grad_norm)
+				if clipped:
+					c = args.clip_grad_norm / (gn + 1e-6)
+					for g, _ in gs:
+						g.mul_(c)
+				gnf.write(json.dumps({'step': step, 'gn': gn, 'gn_enc': gn_enc, 'clipped': clipped}) + '\n')
+				acc['gn'] = acc.get('gn', 0.0) + gn; acc['clip_frac'] = acc.get('clip_frac', 0.0) + float(clipped)
 			opt.step()
 			step += 1
 			for k, v in out.items():
@@ -748,6 +766,8 @@ def main():
 				if r2_tr_loader is not None and args.seg_r2_every and step % args.seg_r2_every == 0:
 					rec.update(heldout_seg_r2(model, stft_mod, r2_tr_loader, val_loader, device, tg_train, tg_val, args.seg_ridge_c))
 				print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + '\n'); logf.flush()
+				if gnf is not None:
+					gnf.flush()
 				acc, t0 = {}, time.time()
 			if step % steps_per_epoch == 0 or step == total_steps:
 				val = evaluate(model, stft_mod, val_loader, device, targets=tg_val, sac_table=shuf.get('preval'))
