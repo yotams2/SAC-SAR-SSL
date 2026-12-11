@@ -33,8 +33,8 @@ for arm in ('nosac_rm', 'sac_rm'):
 	print(f'[gradnorm] {arm}: steps 100-499 total-norm p50 {res[arm]["p50"]:.4g} p95 {res[arm]["p95"]:.4g} p99 {res[arm]["p99"]:.4g} max {res[arm]["max"]:.4g}; encoder p95 {res[arm]["enc_p95"]:.4g}')
 T = [json.loads(l) for l in open(f'{O}/cliptest/grad_norm.jsonl')]
 tl = [json.loads(l) for l in open(f'{O}/cliptest/log.jsonl')]
-ct = len(T) == 30 and all(t['clipped'] for t in T) and all(math.isfinite(v) for r in tl for v in r.values() if isinstance(v, float)) and abs(tl[-1].get('clip_frac', 0) - 1) < 1e-9
-print(f'[cliptest] 30 steps at C=1e-3: rows {len(T)}, all clipped {all(t["clipped"] for t in T)}, logged clip_frac {tl[-1].get("clip_frac")} -> {"OK" if ct else "FAIL"}'); ok &= ct
+ct = len(T) == 30 and all(t['clipped'] for t in T) and all(math.isfinite(v) for r in tl for v in r.values() if isinstance(v, float)) and len([r for r in tl if 'clip_frac' in r]) > 0 and all(abs(r['clip_frac'] - 1) < 1e-9 for r in tl if 'clip_frac' in r)  # training rows only (the last row is a val row)
+print(f'[cliptest] 30 steps at C=1e-3: rows {len(T)}, all clipped {all(t["clipped"] for t in T)}, logged clip_frac {[r["clip_frac"] for r in tl if "clip_frac" in r]} -> {"OK" if ct else "FAIL"}'); ok &= ct
 C = 2 * max(res['nosac_rm']['p95'], res['sac_rm']['p95'])
 for arm in res:
 	G = [json.loads(l) for l in open(f'{O}/{arm}_clip/grad_norm.jsonl')]
