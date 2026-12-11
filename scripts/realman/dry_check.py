@@ -13,12 +13,17 @@ SAC2X = f'{E}/ipd16_sac_2x/encoder_final.pth'
 ARMS = {'nosac_rm': {'tar': TAR, 'extra_tar': [], 'nepoch': 30, 'lr_patience': 2, 'sac_lambda': 0.0},
         'sac_rm': {'tar': TAR, 'extra_tar': [], 'nepoch': 30, 'lr_patience': 2},
         'sac_sim2rm': {'tar': TAR, 'extra_tar': [], 'nepoch': 30, 'lr_patience': 2, 'init_encoder': SAC2X}}
+ARMS['nosac_rm_r2'] = {**ARMS['nosac_rm'], 'loss_guard': 3.0}  # rerun 12-11
+if len(sys.argv) > 4:  # only these arms
+	ARMS = {a: ARMS[a] for a in sys.argv[4].split(',')}
+else:
+	del ARMS['nosac_rm_r2']
 ok = True
 st2x = json.load(open(f'{E}/ipd16_sac_2x/norm_stats.json'))
 for arm, want in ARMS.items():
 	N = load(f'{O}/{arm}')
 	d = {k: (R.get(k, '<absent>'), N.get(k, '<absent>')) for k in set(R) | set(N) if k not in local and N.get(k, '<absent>') != R.get(k, '<absent>')}
-	NEW_AT_DEFAULT = {'grad_share_every': 0, 'train_subset': None}  # trainer keys newer than sac_2x, at their defaults = off (12-09; train_subset 12-10)
+	NEW_AT_DEFAULT = {'grad_share_every': 0, 'train_subset': None, 'loss_guard': 0.0}  # trainer keys newer than sac_2x, at their defaults = off (12-09; train_subset 12-10)
 	newdef = {k: v for k, v in d.items() if k in NEW_AT_DEFAULT and k not in R and N.get(k) == NEW_AT_DEFAULT[k]}
 	d = {k: v for k, v in d.items() if k not in newdef}
 	print(f'[diff] {arm}: new trainer keys at default (allowed): {newdef or "none"}')
@@ -26,6 +31,14 @@ for arm, want in ARMS.items():
 	miss = {k: v for k, v in want.items() if N.get(k) != v}
 	print(f'[diff] {arm} vs ipd16_sac_2x: {json.dumps({k: v for k, v in d.items() if k not in bad})}; NOT allowed {bad or "none"}; missing {miss or "none"}')
 	ok &= not bad and not miss
+	if arm == 'nosac_rm_r2':  # rerun: identical to the original nosac_rm except the guard
+		P = load(f'{E}/ipd16_nosac_rm')
+		d1 = {k: (P.get(k, '<absent>'), N.get(k, '<absent>')) for k in set(P) | set(N) if k not in local and P.get(k, '<absent>') != N.get(k, '<absent>')}
+		print(f'[diff] {arm} vs ipd16_nosac_rm: {d1}')
+		ok &= set(d1) == {'loss_guard'}
+		sp, sn = (json.load(open(f'{q}/norm_stats.json')) for q in (f'{E}/ipd16_nosac_rm', f'{O}/{arm}'))
+		same = np.allclose(sp['input_mean'], sn['input_mean']) and np.allclose(sp['input_std'], sn['input_std'])
+		print(f'[stats] {arm}: input stats = original nosac_rm {same}'); ok &= same
 	L = [json.loads(l) for l in open(f'{O}/{arm}/log.jsonl')]
 	tr = [r for r in L if 's_per_step' in r]
 	ep, st = tr[-1]['epoch'], tr[-1]['step']
@@ -40,7 +53,7 @@ for arm, want in ARMS.items():
 	print(f'[stats] {arm}: input stats = sac_2x\'s {same_in} (expected {arm == "sac_sim2rm"}); '
 		  f'mean {np.round(ns["input_mean"], 3).tolist()} std {np.round(ns["input_std"], 3).tolist()}')
 	ok &= same_in == (arm == 'sac_sim2rm')
-	if arm != 'nosac_rm':
+	if not arm.startswith('nosac_rm'):
 		for k in ('coherence_low', 'coherence_mid', 'coherence_high', 'gcc_phat_max', 'tdoa'):
 			a, b = st2x['sac_feature_stats'].get(k), ns['sac_feature_stats'].get(k)
 			print(f'[stats]   cue {k:15s}: sim (sac_2x) mean {a["mean"]:.6f} std {a["std"]:.6f} -> RealMAN mean {b["mean"]:.6f} std {b["std"]:.6f}')

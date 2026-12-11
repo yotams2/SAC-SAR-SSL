@@ -49,6 +49,10 @@ rc=0
 "$PYTHON" -u ssamba_spatial_pretrain.py --tar "$TAR" --exp-dir "$EXP" --num-workers 5 "$@" || rc=$?
 echo "$(date) exit $rc"
 if [ "$rc" -eq 0 ] && [ -f "$EXP/encoder_final.pth" ]; then touch "$EXP/.done"; fi  # for pretrain_gate.sbatch (11-30)
+# loss guard fired (12-11): put it at the top of ~/STATUS.md
+if [ "$rc" -ne 0 ] && [ -f "$EXP/GUARD_FIRED.json" ]; then
+	sed -i "1a **!! LOSS GUARD FIRED $(date '+%F %H:%M'): $LABEL (job ${SLURM_JOB_ID:-local}) stopped; see $EXP/GUARD_FIRED.json**" "$HOME/STATUS.md" || true
+fi
 # A crash (Python exits on its own with an error) stops the chain, so a bug can't loop through 12-h pieces.
 # Time limit and preemption kill the job before this line runs, so they keep the next piece.
 if [ "$rc" -ne 0 ] && [ -n "${SLURM_JOB_ID:-}" ] && [ -s "$EXP/.chained_${SLURM_JOB_ID}" ]; then

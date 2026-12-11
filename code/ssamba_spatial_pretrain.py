@@ -48,6 +48,7 @@
 	logged per epoch in ridge mode and every --seg-r2-every steps (RNG state preserved).
 """
 
+import collections
 import argparse
 import io
 import json
@@ -570,6 +571,8 @@ def main():
 	ap.add_argument('--seg-r2-every', type=int, default=0, help='also log the held-out segment R² every N steps (ridge mode; dry runs)')
 	ap.add_argument('--grad-share-every', type=int, default=0,
 					help='RealMAN λ check (12-09): log each loss term\'s share of the encoder gradient every N steps (diagnostic; default off)')
+	ap.add_argument('--loss-guard', type=float, default=0.0,
+					help='stop (exit 1, GUARD_FIRED.json) if a batch loss is non-finite or > N x the mean of the last 200 steps; 0 = off (12-11)')
 	ap.add_argument('--warmup-head-steps', type=int, default=0,
 					help='freeze the whole encoder (incl. its MPG / MPC heads) for the first N steps: only new heads (SAC) train')
 	args = ap.parse_args()
@@ -617,10 +620,12 @@ def main():
 
 	latest = os.path.join(args.exp_dir, 'latest.pth')
 	step, best_val = 0, float('inf')
+	loss_win = collections.deque(maxlen=200)  # --loss-guard: last batch losses
 	if os.path.isfile(latest):
 		st = torch.load(latest, map_location='cpu', weights_only=False)
 		model.load_state_dict(st['model']); opt.load_state_dict(st['opt']); sched.load_state_dict(st['sched'])
 		model.feature_stats, step, best_val = st['feature_stats'], st['step'], st['best_val']
+		loss_win.extend(st.get('loss_win', []))
 		torch.set_rng_state(st['rng'][0]); np.random.set_state(st['rng'][1]); random.setstate(st['rng'][2])
 		print(f'[resume] step {step} = epoch {step // steps_per_epoch}, batch {step % steps_per_epoch}/{steps_per_epoch}', flush=True)
 	else:
@@ -685,7 +690,7 @@ def main():
 
 	def save_latest():
 		save_atomic({'model': model.state_dict(), 'opt': opt.state_dict(), 'sched': sched.state_dict(),
-					 'feature_stats': model.feature_stats, 'step': step, 'best_val': best_val,
+					 'feature_stats': model.feature_stats, 'step': step, 'best_val': best_val, 'loss_win': list(loss_win),
 					 'rng': (torch.get_rng_state(), np.random.get_state(), random.getstate())}, latest)
 
 	logf = open(os.path.join(args.exp_dir, 'log.jsonl'), 'a')
@@ -719,6 +724,16 @@ def main():
 				print(json.dumps(gs), flush=True); logf.write(json.dumps(gs) + '\n'); logf.flush()
 			out = model(reim, tg_train.get(bidx, device) if tg_train is not None else None,
 						sac_feats=sac_feats_of(shuf.get('pretrain'), bidx, device))
+			if args.loss_guard:  # checked before the update, so guard_state.pth holds the weights that produced this loss
+				lv = float(out['loss'])
+				mean = sum(loss_win) / len(loss_win) if len(loss_win) >= 20 else None
+				if not math.isfinite(lv) or (mean is not None and lv > args.loss_guard * mean):
+					g = {'step': step, 'loss': str(lv), 'running_mean': mean, 'factor': args.loss_guard, 'terms': {k: str(float(v)) for k, v in out.items()},
+						 'batch': bidx.tolist(), 'time': time.strftime('%F %T')}
+					json.dump(g, open(os.path.join(args.exp_dir, 'GUARD_FIRED.json'), 'w'), indent=1)
+					save_atomic({'model': model.state_dict(), 'opt': opt.state_dict(), 'step': step}, os.path.join(args.exp_dir, 'guard_state.pth'))
+					raise RuntimeError(f'[GUARD FIRED] step {step}: loss {lv} vs running mean {mean} (limit {args.loss_guard}x)')
+				loss_win.append(lv)
 			if not torch.isfinite(out['loss']):
 				raise RuntimeError(f'non-finite loss at step {step}: { {k: float(v) for k, v in out.items()} }')
 			opt.zero_grad(set_to_none=True)

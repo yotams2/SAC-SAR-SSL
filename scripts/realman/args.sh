@@ -4,5 +4,6 @@
 RM_TAR=/scratch200/yotams2/SAC-SAR-SSL/data/MicSig/realman_pretrain.tar
 SAC2X=/scratch200/yotams2/SAC-SAR-SSL/exp/ssamba_pretrain/ipd16_sac_2x/encoder_final.pth
 ARGS_NOSAC_RM=()
+ARGS_NOSAC_RM_R2=(--loss-guard 3)  # rerun after nosac_rm diverged (Yotam 12-11)
 ARGS_SAC_RM=(--sac-lambda 0.02)
 ARGS_SAC_SIM2RM=(--sac-lambda 0.02 --init-encoder "$SAC2X")

@@ -72,8 +72,9 @@ def main(tar, emb_dir, out, *models):
 		      f"(scene-mean {r.get('test_scene_mean_mae_us', float('nan')):6.1f})  ctx Car-Gasoline {r.get('test_ctx_mae_us', float('nan')):6.1f}  train {r['train_mae_us']:6.1f}", flush=True)
 	t = {m: R[m].get('test_mae_us') for m in R}
 	rules = {}
-	if all(k in t for k in ('ipd16_sac_rm', 'ipd16_nosac_rm')):
-		rules['SAC_HELPS_ON_REAL'] = dict(value=t['ipd16_sac_rm'] / t['ipd16_nosac_rm'], pass_=t['ipd16_sac_rm'] <= 0.95 * t['ipd16_nosac_rm'])
+	# no-SAC arm = the rerun _r2: ipd16_nosac_rm diverged at epoch 16 (decisions 2026-12-11)
+	if all(k in t for k in ('ipd16_sac_rm', 'ipd16_nosac_rm_r2')):
+		rules['SAC_HELPS_ON_REAL'] = dict(value=t['ipd16_sac_rm'] / t['ipd16_nosac_rm_r2'], pass_=t['ipd16_sac_rm'] <= 0.95 * t['ipd16_nosac_rm_r2'])
 	if all(k in t for k in ('ipd16_sac_rm', 'ipd16_sac_sim2rm', 'ipd16_sac_2x')):
 		mn = min(t['ipd16_sac_rm'], t['ipd16_sac_sim2rm'])
 		rules['REAL_DATA_HELPS'] = dict(value=mn / t['ipd16_sac_2x'], pass_=mn <= 0.95 * t['ipd16_sac_2x'])
