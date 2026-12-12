@@ -576,6 +576,8 @@ def main():
 	ap.add_argument('--log-grad-norm', action='store_true', help='write grad_norm.jsonl: total / encoder grad norm before clipping, every step (12-12)')
 	ap.add_argument('--loss-guard', type=float, default=0.0,
 					help='stop (exit 1, GUARD_FIRED.json) if a batch loss is non-finite or > N x the mean of the last 200 steps; 0 = off (12-11)')
+	ap.add_argument('--diag-log', default=None,
+					help='divergence diagnostic (12-12): per-step MPC / Mamba internals + loss terms to this jsonl (diag_hooks.py); default off')
 	ap.add_argument('--warmup-head-steps', type=int, default=0,
 					help='freeze the whole encoder (incl. its MPG / MPC heads) for the first N steps: only new heads (SAC) train')
 	args = ap.parse_args()
@@ -706,6 +708,11 @@ def main():
 	enc_ids = {id(p) for p in enc_trainable}
 	gnf = open(os.path.join(args.exp_dir, 'grad_norm.jsonl'), 'a') if (args.log_grad_norm or args.clip_grad_norm) else None
 	frozen = None
+	diagf = None
+	if args.diag_log:
+		import diag_hooks
+		print(f'[diag] hooks on Mamba layers {diag_hooks.install(model)}; per-step log {args.diag_log}', flush=True)
+		diagf = open(args.diag_log, 'a')
 
 	def set_warmup(on):
 		nonlocal frozen
@@ -728,8 +735,17 @@ def main():
 			if args.grad_share_every and step % args.grad_share_every == 0:
 				gs = {'step': step, **grad_share(model, reim, sac_feats_of(shuf.get('pretrain'), bidx, device))}
 				print(json.dumps(gs), flush=True); logf.write(json.dumps(gs) + '\n'); logf.flush()
+			if diagf is not None:
+				diag_hooks.take(model)  # drop stats from the previous step's checkpoint recompute
 			out = model(reim, tg_train.get(bidx, device) if tg_train is not None else None,
 						sac_feats=sac_feats_of(shuf.get('pretrain'), bidx, device))
+			if diagf is not None:
+				dg = diag_hooks.take(model)
+				for k in ('mpc_clip_argmax', 'mpc_clip_top3'):
+					if k in dg:
+						dg[k.replace('argmax', 'id').replace('top3', 'top3_ids')] = [int(bidx[j]) for j in (dg[k] if isinstance(dg[k], list) else [dg[k]])]
+				diagf.write(json.dumps({'step': step, **{k: float(v) for k, v in out.items()}, **dg,
+										'amp': 'none (fp32; no autocast / GradScaler)', 'batch_first_id': int(bidx[0])}) + '\n'); diagf.flush()
 			if args.loss_guard:  # checked before the update, so guard_state.pth holds the weights that produced this loss
 				lv = float(out['loss'])
 				mean = sum(loss_win) / len(loss_win) if len(loss_win) >= 20 else None
