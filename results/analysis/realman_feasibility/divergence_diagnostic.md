@@ -76,7 +76,29 @@ The no-SAC run also showed two transient 16–40× bursts in layer 23's residual
 
 ## 5. Matched-epoch scale (forward only)
 
-PENDING: job 24066840 (`scale_check.py`): MPC logit scale, prediction norm and layer maxima from `encoder_epoch{2,5,10,20}` of sac_rm, sac_sim2rm, nosac_rm, nosac_rm_r2 and nosac_rm_clip, on 8 fixed batches with the same masks.
+Job 24066840 (`code/scale_check.py`, 0.28 GPU-h) loaded each saved encoder snapshot, MPC head included. It used 8 fixed batches of 64 RealMAN pretrain clips with the same masks for every model, train mode and no gradient. Values are batch means, and the layer maxima are mean per-batch maxima. These are weights only: no optimizer state is involved.
+
+| Run @ epoch | MPC loss | logit std | prediction norm (mean) | layer 12 residual max | layer 23 residual max |
+|---|---|---|---|---|---|
+| sac_rm @2 | 2.77 | 28.2 | 8.3 | 87 | 104 |
+| nosac_rm @2 | 2.71 | 29.1 | 9.1 | 83 | 102 |
+| nosac_rm_r2 @2 | 2.67 | 30.5 | 9.0 | 88 | 115 |
+| sac_rm @5 | 1.67 | 64.7 | 11.4 | 143 | 230 |
+| nosac_rm @5 | 1.65 | 65.4 | 12.3 | 134 | 239 |
+| nosac_rm_r2 @5 | 1.60 | 67.9 | 12.3 | 160 | 278 |
+| sac_rm @10 | 1.23 | **104** | 15.3 | **167** | **400** |
+| nosac_rm @10 | 1.23 | **104** | 16.3 | 217 | 456 |
+| nosac_rm_r2 @10 | 1.22 | 107 | 16.7 | 274 | **1,230** |
+| nosac_rm_clip @10 | 1.18 | 171 | 22.1 | 177 | 868 |
+| sac_rm @20 | 0.93 | 164 | 22.7 | 314 | 993 |
+| nosac_rm @20 (after its collapse near step 6,400) | 4.50 | 147 | 13.8 | **1.0 × 10⁶** | **3.2 × 10⁷** |
+| sac_sim2rm @2 / @5 / @10 / @20 (starts from the sim-pretrained model) | 1.02 / 0.91 / 0.77 / 0.64 | 288 / 299 / 309 / 309 | 30.3 / 32.8 / 34.9 / 35.2 | 217 / 223 / 227 / 209 | 938 / 1,010 / 994 / 798 |
+
+**Reading:**
+
+- **The MPC logit scale does not separate the arms.** At matched epochs, SAC and no-SAC have the same logit std and prediction norms: epochs 2 and 5 are near-identical, and at epoch 10 SAC is at 104 against 104 and 107. The clipped no-SAC run is higher (171), so trajectories that differ only by clipping already diverge by epoch 10.
+- **A large logit scale alone does not cause spikes.** sac_sim2rm runs at about 3× sac_rm's scale (std ≈ 300, prediction norm ≈ 35) from epoch 2 onward and never spiked. Logit-scale growth makes a spike *costly* (section 7, amplifier), but it is not the trigger.
+- **The difference between the arms is in the Mamba residual stream.** By epoch 10 the no-SAC runs carry larger residual outliers: layer 12 at 217 and 274 against 167; layer 23 at 456 and 1,230 against 400. After its collapse, nosac_rm's residual stream reaches 10⁶–10⁷. This fits the trigger in section 2: gradient bursts through the selective-scan parameters, whose state can amplify outlier tokens. The evidence is weak, though. There are four runs at one epoch, and nosac_rm (456) is close to SAC (400).
 
 ## 6. Inputs around the spike
 
@@ -92,7 +114,7 @@ PENDING: job 24066840 (`scale_check.py`): MPC logit scale, prediction norm and l
 2. **Amplifier:** the MPC InfoNCE uses raw dot products between the input patch (norm ≈ 31–52) and the prediction head's output, with no normalisation and no temperature. Healthy logits already have a std of about 190 (no-SAC, step 4,400), so the softmax is saturated, and the loss scales almost linearly with the prediction norm. After the bad step, prediction norms rose from about 26 to 300–430 and MPC went from 1.15 to about 30 on every batch.
 3. **Background:** the logit scale and activations drift upward by about 1–3 % per 100 steps in both arms, so the margin before saturation shrinks as training goes on. That may be why all no-SAC events fall after step 4,400 (or 2,600, counting the survived 3,657 burst).
 4. **Ruled out:** AMP or overflow (fp32 throughout), data (§6), a single pathological clip (§1), and a deterministic state property (§3).
-5. **Open:** why SAC has not spiked. Until section 5 is in, the evidence is that no-SAC reaches a larger logit scale earlier. The burst *rate* up to step 2,039 was the same in both arms.
+5. **Why SAC hasn't spiked (open, weak evidence):** not because of a smaller MPC scale; section 5 shows equal logit scales at matched epochs. The only measured difference is larger Mamba residual-stream outliers in no-SAC by epoch 10, which fits more frequent selective-scan gradient bursts. The SAC term may regularise those layers' activations, but no experiment here tests that. The burst rate up to step 2,039 was equal in both arms.
 
 ## 8. Proposed fix for BOTH arms (not launched)
 
@@ -110,7 +132,7 @@ I'd change the optimizer, which addresses the trigger and leaves the objectives 
 | nosac resume + replay (24065491) | 1.47 |
 | sac resume (24065492) | 1.68 |
 | ep10 embed (24065441) | 0.25 |
-| scale check (24066840) | ≈ 0.2, pending |
-| **Total** | **3.4 + scale check** |
+| scale check (24066840) | 0.28 |
+| **Total** | **3.68** |
 
 Yotam's estimate was about 1 GPU-h. The overrun comes from per-step logging (Python loops over clips), the guard-batch replay, and the SAC arm's 7.4 s/step. CPU jobs: noise_free, param_jump ×2, noise_window.

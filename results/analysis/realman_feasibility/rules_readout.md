@@ -76,3 +76,29 @@ Ratio sac_rm@ep10 / nosac@ep10 (boot 95 %; LOSO range; share of draws ≤ 0.95):
 | DRR | 1.078 (0.930–1.234; 1.034–1.129; 5 %) | 1.091 (0.901–1.573; 1.011–1.282; 11 %) | 1.129 (0.990–1.329; 1.071–1.187; 1 %) |
 
 **Reading (exploratory):** SAC's epoch-10 TDOA advantage holds against all three no-SAC points, but against the clipped run it is 15 %, not 30 %. Every LOSO drop still passes, but the bootstrap upper bound (0.955) touches the threshold. The three no-SAC runs share config and seed, yet span 47.5–58.2 µs at epoch 10. That is about 11 µs, comparable to the SAC gap itself. This spread comes from nondeterminism plus clipping, and it means one no-SAC run is not a stable reference. On distance, SAC is *worse* than the clipped no-SAC run (ratio 1.09; CI excludes 1). On DRR, SAC leans worse against all three (all CIs include 1). Final sac_rm is 38.6 µs (ep10 40.5). None of this is the pre-registered SAC HELPS ON REAL test.
+
+## Seen-room advantage (REPORT-ONLY, 2026-12-12, Yotam)
+
+**Question:** how much easier is the TDOA probe when the test rooms were seen in the probe's training set, as in RealMAN's official split, where scenes are shared and speakers disjoint?
+
+**No new embeddings were computed (CPU only).** The probe's **val** split is exactly that setting: official VAL utterances of the training scenes, with 0 speakers shared with train. Only **9 of its 12 scenes** have training clips (591 clips). BasketballCourt2, Cafeteria3 and OfficeRoom1 (551 clips) are val-only, so they are unseen rooms too, and serve as a within-val control.
+
+**Protocol change for this check:** alpha is chosen by 5-fold speaker-grouped CV on train, so val is not used for selection. Because of that, the test7 numbers differ slightly from the rules table (sac_2x 36.6 here vs 34.8). Code: `scripts/realman/seen_room.py`, job 24067104; `exp/realman_probe/seen_room.json`.
+
+| Model | seen rooms (9 shared scenes, 591 clips) | val-only rooms (3 scenes, 551) | test7, held-out rooms (1,528) | test7 / seen | full val (12 scenes): MAE (boot 95 %) | test7 / full val (boot 95 %) |
+|---|---|---|---|---|---|---|
+| **ipd16_sac_2x** | 32.8 | 33.9 | 36.6 | **×1.12** | 33.3 (30.1–37.8) | 1.10 (0.87–1.35) |
+| **ipd16_nosac_2x** | 49.4 | 63.3 | 60.9 | **×1.23** | 56.1 (48.7–64.0) | 1.08 (0.84–1.39) |
+| **PinnaNet** | 26.3 | 32.6 | 32.9 | **×1.25** | 29.3 (24.5–33.6) | 1.12 (0.86–1.45) |
+| ipd16_sac_sim2rm (context) | 27.3 | 28.4 | 30.9 | ×1.13 | 27.8 (23.3–31.9) | 1.11 (0.92–1.39) |
+| ipd16_sac_rm (context) | 40.5 | 50.0 | 43.6 | ×1.08 | 45.1 (34.6–56.1) | 0.97 (0.71–1.36) |
+| GRAM-T (context) | 102.4 | 111.5 | 118.9 | ×1.16 | 106.8 (98.2–114.7) | 1.11 (0.97–1.26) |
+| *predict the train mean* | — | — | 215.4 | — | 197.4 | — |
+
+**Reading:**
+
+- **The seen-room advantage is modest: test7 error is 12–25 % above seen-room error** for the three requested models. With the full val as "seen", no gap is distinguishable from zero (CIs 0.84–1.45). The 9-scene numbers have no CI, because per-clip errors were not kept; computing them is a rerun of the CPU job.
+- **The gap looks like a real room effect for nosac_2x and PinnaNet but not for sac_2x.** For nosac_2x and PinnaNet, the unseen val-only rooms land near test7 (63.3 vs 60.9; 32.6 vs 32.9). sac_2x is nearly flat across seen, val-only and test7 (32.8 / 33.9 / 36.6).
+- **Caveat on scene mix:** the scene sets differ in TDOA spread (mean |TDOA| 197 µs in val vs 216 in test7), so part of any gap is scene mix. Measured against the predict-the-mean baseline, the ratios are almost equal in seen and unseen (sac_2x 0.169 / 0.170; PinnaNet 0.149 / 0.153).
+- **Implication:** our held-out-scene numbers are a moderately harder setting than the official split. Published shared-scene results would look about 10–25 % better on this probe. That is context only; no rule uses it.
+
