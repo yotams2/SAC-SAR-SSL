@@ -56,20 +56,23 @@ Neither is part of the pre-registered rules. Code: SAC-SAR-SSL `scripts/realman/
 
 RealMAN pretraining does not change distance: sac_rm 0.504 and sac_sim2rm 0.524, against sac_2x 0.503.
 
-## Epoch-10 snapshots, SAC vs no-SAC (EXPLORATORY, 2026-12-12 01:10; no rule; Yotam's night plan item 2)
+## Epoch-10 snapshots, SAC vs no-SAC (EXPLORATORY; no rule; updated 2026-12-12 09:40 with a third no-SAC point)
 
-Epoch 10 = step 3,900, before both no-SAC divergences (nosac_rm step 6,400; nosac_rm_r2 step 4,445), so both no-SAC snapshots are pre-collapse. Same probe protocol (ridge, val-chosen alpha, 7 test scenes / 1,528 clips, scene bootstrap 4,000 draws). Jobs 24060095–98; embeddings `exp/realman_probe_ep10`.
+Epoch 10 = step 3,900, before every no-SAC divergence (nosac_rm 6,400; nosac_rm_r2 4,445; nosac_rm_clip 4,534), so all three no-SAC snapshots are pre-collapse. The three no-SAC runs share config and seed; nosac_rm_clip differs only by gradient clipping at C = 5.52. Before epoch 10 that clipping acted on 7 steps: 0–3, 216, 2,639, and 2,664, where the gradient norm was 3,657. Same probe protocol (ridge, val-chosen alpha, 7 test scenes / 1,528 clips, scene bootstrap 4,000 draws). Jobs 24060095–98 and 24065441–42 (nosac_rm_clip); embeddings `exp/realman_probe_ep10`.
 
-| Model @ ep10 | TDOA µs (boot 95 %) | Distance m | DRR dB |
+| Model @ ep10 | TDOA µs (boot 95 %; LOSO) | Distance m (boot 95 %) | DRR dB (boot 95 %) |
 |---|---|---|---|
-| ipd16_sac_rm | **40.5** (34.5–46.6) | 0.552 | 1.97 |
-| ipd16_nosac_rm (original) | 56.2 (49.9–62.0) | **0.535** | **1.74** |
-| ipd16_nosac_rm_r2 | 58.2 (48.9–69.9) | 0.562 | 1.80 |
+| ipd16_sac_rm | **40.5** (34.5–46.6; 37.9–41.8) | 0.552 (0.39–0.73) | 1.97 (1.47–2.63) |
+| ipd16_nosac_rm_clip | 47.5 (42.0–53.5; 44.8–48.7) | **0.504** (0.37–0.64) | 1.82 (1.42–2.30) |
+| ipd16_nosac_rm (original) | 56.2 (49.9–62.0; 54.7–58.9) | 0.535 (0.34–0.75) | **1.74** (1.29–2.39) |
+| ipd16_nosac_rm_r2 | 58.2 (48.9–69.9; 53.9–61.6) | 0.562 (0.38–0.76) | 1.80 (1.11–2.81) |
 
-| Ratio sac / nosac | vs r2: ratio (boot 95 %, LOSO) | vs original |
-|---|---|---|
-| TDOA | **0.696** (0.59–0.79; LOSO 0.66–0.73, all ≤ 0.95) | **0.721** (0.59–0.85; LOSO 0.68–0.77) |
-| Distance | 0.982 (0.94–1.05) | 1.031 (0.96–1.17) |
-| DRR | 1.091 (0.90–1.57) | 1.129 (0.99–1.33) |
+Ratio sac_rm@ep10 / nosac@ep10 (boot 95 %; LOSO range; share of draws ≤ 0.95):
 
-**Reading (exploratory):** at matched epoch-10 checkpoints SAC gives a ≈ 30 % lower TDOA error on real data, robust to every scene drop and every bootstrap draw. Distance shows no difference, and DRR leans towards no-SAC (CIs include 1). For reference, final sac_rm is 38.6 µs (ep10 40.5). This is not the pre-registered test; the clipped pair is (SAC HELPS ON REAL, clipped).
+| Target | vs nosac_rm_clip | vs nosac_rm_r2 | vs nosac_rm |
+|---|---|---|---|
+| TDOA | **0.852** (0.755–0.955; 0.817–0.885; 97 %) | **0.696** (0.586–0.786; 0.664–0.734; 100 %) | **0.721** (0.587–0.852; 0.677–0.766; 100 %) |
+| Distance | 1.094 (1.020–1.160; 1.063–1.113; 0 %) | 0.982 (0.937–1.052; 0.962–1.005; 9 %) | 1.031 (0.956–1.169; 1.008–1.066; 1 %) |
+| DRR | 1.078 (0.930–1.234; 1.034–1.129; 5 %) | 1.091 (0.901–1.573; 1.011–1.282; 11 %) | 1.129 (0.990–1.329; 1.071–1.187; 1 %) |
+
+**Reading (exploratory):** SAC's epoch-10 TDOA advantage holds against all three no-SAC points, but against the clipped run it is 15 %, not 30 %. Every LOSO drop still passes, but the bootstrap upper bound (0.955) touches the threshold. The three no-SAC runs share config and seed, yet span 47.5–58.2 µs at epoch 10. That is about 11 µs, comparable to the SAC gap itself. This spread comes from nondeterminism plus clipping, and it means one no-SAC run is not a stable reference. On distance, SAC is *worse* than the clipped no-SAC run (ratio 1.09; CI excludes 1). On DRR, SAC leans worse against all three (all CIs include 1). Final sac_rm is 38.6 µs (ep10 40.5). None of this is the pre-registered SAC HELPS ON REAL test.
